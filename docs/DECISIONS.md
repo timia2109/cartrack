@@ -126,6 +126,8 @@ Konkrete Endpunkte sind Vorschläge.
 
 ### Vor fachlichem Datenmodell/UX
 
+- [Review-Punkt 5](REVIEW.md#5-gleichzeitige-änderungen) vollständig übernehmen (Empfehlung). Versionskennung bei Bearbeitungen, Konfliktantwort, Sperren gemeinsamer Fahrzeug-/Kennzeichen-Datensätze für mehrzeilige Regeln und partiell eindeutiger FIN-Index.
+- [Review-Punkt 8](REVIEW.md#8-zeitzone-und-datumsgrenzen) vollständig übernehmen (Empfehlung). Konfigurierbare fachliche Zeitzone mit Standard `Europe/Berlin`, technische Zeitpunkte in UTC, ungenaue Eingaben nur bei eindeutig zukünftigen Daten ablehnen.
 - API-Routen und Verfahren für konkurrierende Änderungen vor der jeweiligen Umsetzung bestätigen.
 - Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 

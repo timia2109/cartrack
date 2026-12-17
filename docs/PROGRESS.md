@@ -605,5 +605,10 @@
 - Zwei lokale ARM64-Single-Images gebaut: einmal mit fiktiver Testversion 0.2.3 und fiktiver 40-stelliger Revision, einmal ohne Build-Argumente. In beiden Fällen Release-Build (0 Warnungen, 0 Fehler) und jeweils alle 160 .NET-Tests bestanden. Der echte Keycloak-Login und die Admin-Statusabfrage in jeweils zwei aufeinanderfolgenden Containern bestätigten die erwartete Version, Revision bzw. `null` und gesunde Datenbank. Keine Veröffentlichung.
 - Commit: `feat: embed container build metadata`
 
+## 17.12.2026 — Etappe 3, durchgängiger Test bis zum PostgreSQL-Staging
+- Fiktive, miteinander verknüpfte CSV-Tabellen als geprüftes Manifest und Archiv über den MeterApp-Downloadpfad geladen. In einer realen PostgreSQL-16-Testdatenbank mit der eingeschränkten Rolle und beiden Importsperren zuerst eine fehlerhafte Quellreferenz über den FK abgelehnt und die Staging-Transaktion zurückgerollt. Ein anschließender Versuch mit gültigem Archiv verarbeitet alle sechs Kernressourcen und liefert über ihre Beziehungen Hersteller, Modell, Typ, Modelljahr und Quellen-/Lizenztext einschließlich großer externer Schlüssel, Umlauten und quotiertem Komma.
+- Release-Build (0 Warnungen, 0 Fehler), alle 161 .NET-Tests inklusive des neuen Tests und des aktivierten Containerwechsel-Tests bestanden. Der dauerhafte Identity-Graph und Delta-Abgleich benötigen weiterhin die Katalogentscheidungen. Die Fragen nach Review-Punkt 5 (gleichzeitige Änderungen) und 8 (Zeitzone und Datumsgrenzen) sind in DECISIONS.md als offene Vorschläge festgehalten.
+- Commit: `feat: verify catalog staging pipeline`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

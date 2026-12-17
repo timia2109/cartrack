@@ -4,8 +4,14 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using CarTrack.Application.Catalog;
+using CarTrack.Infrastructure.Persistence;
 using CarTrack.VehicleCatalog.Providers.MeterApp;
 using CarTrack.VehicleCatalog;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Xunit;
 
 namespace CarTrack.IntegrationTests;
@@ -119,6 +125,81 @@ public sealed class MeterAppArchiveTests
             Assert.Equal(downloadDirectories, TemporaryDownloadDirectories());
         }
         Assert.Equal(catalogDirectories, TemporaryCatalogDirectories());
+    }
+
+    [Fact]
+    public async Task VerifiedSnapshotStagesLinkedCoreRowsAndRejectsAnUnlinkedSource()
+    {
+        await using var postgres = new PostgresFixture();
+        await postgres.InitializeAsync();
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var hostClient = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogCoreStaging>();
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+
+        using var valid = await PrepareLinkedSnapshotAsync("fixture-source");
+        using var invalid = await PrepareLinkedSnapshotAsync("missing-source");
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+
+        await using (var transaction = await db.Database.BeginTransactionAsync(CancellationToken))
+        {
+            var failure = await Assert.ThrowsAsync<PostgresException>(() => staging.StageAsync(invalid.ReadCore(CancellationToken), CancellationToken));
+            Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, failure.SqlState);
+            await transaction.RollbackAsync(CancellationToken);
+        }
+
+        await using var retry = await db.Database.BeginTransactionAsync(CancellationToken);
+        await staging.StageAsync(valid.ReadCore(CancellationToken), CancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT s.source_name, s.license, m.make_name, model.model_name, model.model_id, vt.vehicle_type_name, my.year
+            FROM pg_temp.cartrack_stage_model_year_sources mys
+            JOIN pg_temp.cartrack_stage_sources s USING (source_id)
+            JOIN pg_temp.cartrack_stage_model_years my USING (year, model_id, vehicle_type_id)
+            JOIN pg_temp.cartrack_stage_models model USING (model_id, vehicle_type_id, make_id)
+            JOIN pg_temp.cartrack_stage_makes m ON m.make_id = model.make_id
+            JOIN pg_temp.cartrack_stage_vehicle_types vt USING (vehicle_type_id)
+            """, (NpgsqlConnection)db.Database.GetDbConnection(), (NpgsqlTransaction)retry.GetDbTransaction());
+        await using (var rows = await command.ExecuteReaderAsync(CancellationToken))
+        {
+            Assert.True(await rows.ReadAsync(CancellationToken));
+            Assert.Equal("Fiktive Quelle", rows.GetString(0));
+            Assert.Equal("Fixture license", rows.GetString(1));
+            Assert.Equal("Fiktiv, Hersteller", rows.GetString(2));
+            Assert.Equal("Fiktiv ÄÖ", rows.GetString(3));
+            Assert.Equal(5290000000L, rows.GetInt64(4));
+            Assert.Equal("Fiktiver Typ", rows.GetString(5));
+            Assert.Equal(2020L, rows.GetInt64(6));
+            Assert.False(await rows.ReadAsync(CancellationToken));
+        }
+        await retry.CommitAsync(CancellationToken);
+    }
+
+    private static async Task<PreparedMeterAppSnapshot> PrepareLinkedSnapshotAsync(string yearSourceId)
+    {
+        var fixture = CreateFixture().Select(resource => resource with
+        {
+            Bytes = Encoding.UTF8.GetBytes(string.Join(',', resource.Fields.Select(field => field.Name)) + "\n" +
+                (resource.Name switch
+                {
+                    "sources" => "fixture-source,Fiktive Quelle,https://example.invalid/source,Fixture license,World,Fixture,2026-12-17,2020,2020",
+                    "vehicle_types" => "Fiktiver Typ,2",
+                    "makes" => "\"Fiktiv, Hersteller\",5280000000",
+                    "models" => "\"Fiktiv, Hersteller\",Fiktiv ÄÖ,5290000000,2,5280000000,2020,2020,1",
+                    "model_years" => "2020,5290000000,2,5280000000",
+                    "model_year_sources" => $"{yearSourceId},2020,5290000000,2",
+                    _ => throw new InvalidOperationException("Unknown fixture resource."),
+                }) + "\n"),
+        }).ToArray();
+        var manifestBytes = CreateManifestBytes(fixture);
+        using var tar = CreateArchive(fixture);
+        var archiveBytes = tar.ToArray();
+        using var client = CreateReleaseClient(manifestBytes, archiveBytes);
+        var loader = new MeterAppSnapshotLoader(client, new CatalogSyncOptions());
+        return await loader.PrepareAsync(CreateRelease(manifestBytes, archiveBytes), CancellationToken);
     }
 
     [Theory]
