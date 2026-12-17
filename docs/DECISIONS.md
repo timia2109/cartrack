@@ -50,6 +50,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Zeit- und Größenlimits](CATALOG-SYNC.md#zeit--und-größenlimits) für den Katalogimport bestätigt. Konfigurierbare Grenzen, Streaming und automatische Bereinigung begrenzen den Ressourcenverbrauch auch bei fehlerhaften Archiven.
 - 17.12.2026 – Vollständiges [Fahrzeugprofil](PRODUCT.md#fahrzeugprofil-im-mvp) im MVP. Nur Hersteller und Modell sind Pflicht, damit die Schnellerfassung auch bei unbekannten technischen Daten möglich bleibt.
 - 17.12.2026 – [Metrische Einheiten](DATA-MODEL.md#metrische-einheiten) im MVP. Einheitliche Speicherwerte vermeiden widersprüchliche Angaben bei der Umrechnung zwischen PS und kW sowie Litern und cm³.
+- 17.12.2026 – [Antriebsangaben](PRODUCT.md#optionale-antriebsangaben) im MVP freiwillig und einzeln erfassbar. Mehrere Energieträger bilden Mischantriebe ab. „Sonstige“ erlaubt pro Kategorie optionalen Freitext.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.

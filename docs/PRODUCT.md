@@ -19,7 +19,7 @@ Die Schnellerfassung verlangt für das Fahrzeug nur Hersteller und Modell. Alle 
 |---|---|
 | Grunddaten | Fahrzeugtyp, Generation, Facelift, Baureihencode, Ausstattungsvariante, Baujahr, Modelljahr, Erstzulassung, Farbe, FIN, HSN, TSN, persönlicher Spitzname, Notizen |
 | Motor | Motorcode, Hubraum, Zylinderzahl, Leistung, Drehmoment |
-| Antrieb | Kraftstoffart, Antriebsart, Getriebe, Ganganzahl |
+| Antrieb | Motorisierung, Energieträger, angetriebene Räder, Getriebe, Ganganzahl |
 | Elektromobilität | Batteriekapazität, elektrische Reichweite, Ladeleistung |
 | Fahrleistungen | Höchstgeschwindigkeit, Beschleunigung von 0 auf 100 km/h |
 | Abmessungen | Länge, Breite, Höhe, Radstand |
@@ -27,6 +27,16 @@ Die Schnellerfassung verlangt für das Fahrzeug nur Hersteller und Modell. Alle 
 | Karosserie | Karosserieform, Türen, Sitzplätze |
 
 Katalogwerte können übernommen werden, wenn sie für das ausgewählte Fahrzeug eindeutig belegt sind. Unbekannte oder mehrdeutige Werte bleiben bis zur manuellen Eingabe leer.
+
+## Optionale Antriebsangaben
+Alle vier Kategorien dürfen leer bleiben. Bei „Sonstige“ kann pro Kategorie eine eigene Bezeichnung ergänzt werden.
+
+| Kategorie | Auswahl |
+|---|---|
+| Motorisierung | Verbrennungsmotor, Elektroantrieb (BEV), Mild-Hybrid (MHEV), Vollhybrid (HEV), Plug-in-Hybrid (PHEV), Range Extender (REEV), Brennstoffzelle (FCEV), Sonstige |
+| Energieträger (Mehrfachauswahl) | Benzin, Diesel, Strom, Autogas (LPG), Erdgas (CNG), Wasserstoff, Ethanol, Sonstige |
+| Angetriebene Räder | Frontantrieb (FWD), Heckantrieb (RWD), Allradantrieb (AWD), zuschaltbarer Allradantrieb (4WD), Sonstige |
+| Getriebe | Schaltgetriebe, Automatik, Doppelkupplungsgetriebe, automatisiertes Schaltgetriebe, stufenloses Getriebe (CVT), Einganggetriebe, Sonstige |
 
 ## Maßeinheiten
 Im MVP gelten [metrische Einheiten](DATA-MODEL.md#metrische-einheiten). Leistung lässt sich in PS oder kW eingeben, Hubraum in Litern oder cm³. CarTrack zeigt für beide Angaben jeweils beide Einheiten an. Abmessungen erscheinen in Millimetern oder Metern. Die gewählte Sprache bestimmt die Zahlenformatierung. Imperiale Einheiten sind im MVP nicht vorgesehen.
@@ -44,6 +54,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Ein Plug-in-Hybrid lässt sich mit Benzin und Strom ohne Angaben zu Getriebe oder angetriebenen Rädern speichern. Beim erneuten Öffnen bleiben beide Energieträger ausgewählt. Freitexte zu „Sonstige“ bleiben der jeweiligen Kategorie zugeordnet.
 - 110 kW und 1.968 cm³ erscheinen auf Deutsch als „150 PS (110 kW) · 2,0 l (1.968 cm³)“. Beim Sprachwechsel und erneuten Speichern ohne Änderungen bleiben die ursprünglichen Werte erhalten. Die Eingabe von 1,968 l ergibt denselben Hubraum.
 - Nach der Schnellerfassung lässt sich jedes optionale Profilfeld unabhängig ergänzen, ändern und wieder leeren. Nach erneutem Öffnen bleiben die übrigen Angaben unverändert. Mehrdeutige Katalogdaten führen zu keiner Vorbelegung.
 - Nach Speichern und erneutem Öffnen bleiben beispielsweise `2023`, `03/2023` und `15.03.2023` als drei unterschiedliche Genauigkeiten der Erstzulassung erhalten. Leere Jahresangaben bleiben leer. Bei Baujahr 2022 und Erstzulassung 2021 erscheint eine Warnung, beide Werte lassen sich unverändert speichern.

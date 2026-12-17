@@ -190,5 +190,10 @@
 - Umrechnungsbeispiel rechnerisch geprüft, `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify metric vehicle units and display conversions`
 
+## 17.12.2026 — Etappe 0, Antriebsangaben
+- Vier optionale Kategorien mit Mehrfachauswahl für Energieträger bestätigt.
+- Produktregeln und Datenmodell abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify optional powertrain details and multiple energy sources`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
