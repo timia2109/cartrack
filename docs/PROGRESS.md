@@ -636,5 +636,11 @@
 - Betreiber hat den expliziten Audience-Mapper des vorhandenen Keycloak-Clients korrigiert und die erfolgreiche Anmeldung über die laufende lokale Vorschau bestätigt. Die lokale Konfigurationsfrage ist damit erledigt. Die tatsächlichen Client-Secrets und personenbezogenen Tokeninhalte bleiben außerhalb des Repositories. Start/Health/Redirect wurden zuvor von Codex geprüft; der abschließende Browser-Login wurde vom Betreiber bestätigt.
 - Commit: `chore: record successful Keycloak preview login`
 
+## 17.12.2026 — Etappe 3, vollständiges Mapping des Identity-Graphen
+- Alle 16 Ressourcen über das bestehende lazy CSV-Mapping auf anwendungsinterne Staging-Datensätze abgebildet. Marktzuordnungen, überprüfte Märkte, Marktangebote, Identitäten, Links, Identitäts- und Herstelleraliase, visuelle Kompatibilitätsregeln und Evidenz enthalten die verifizierten Originalfelder. Strukturierte Felder als JSON-Arrays mit Text- bzw. 64-Bit-Integer-Elementen oder als JSON-Objekt validiert; fehlende Spalten, leere Werte und leere JSON-Arrays bleiben unterscheidbar. Keine Identitätsbeziehungen ergänzt oder erraten.
+- Release-Build (0 Warnungen, 0 Fehler), alle 176 .NET-Tests inklusive sieben neuer Graph-/JSON-Fälle und aktivem Containerwechsel-Test bestanden. Die echten Releases v2.154.0 und v2.155.0 erneut vollständig mit dem neuen Reader gemappt: jeweils alle 16 Ressourcen mit 564.287 bzw. 564.354 Zeilen.
+- Bei der Vorbereitung der relationalen Staging-Prüfung zeigen beide Referenzstände jeweils 27 Evidenzdatensätze mit einer in `sources` fehlenden externen `source_id`. Die Original-URL und der Belegtext sind vorhanden. Behandlung fehlender Quellmetadaten zur Bestätigung vorgelegt; keine erfundene Zuordnung. Die übrigen geprüften Graph-FKs einschließlich Evidenz-IDs, Modelljahren und Identity-Parent-Referenzen sind in beiden Ständen belegbar.
+- Commit: `feat: map complete MeterApp identity graph`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

@@ -8,7 +8,8 @@ public sealed class PreparedMeterAppSnapshot(
     public MeterAppRelease Release { get; } = release;
     public string ManifestDigest { get; } = manifestDigest;
     public string ArchiveDigest { get; } = archiveDigest;
-    public CatalogCoreSnapshot ReadCore(CancellationToken cancellationToken) => MeterAppCoreSnapshotReader.Read(archive, cancellationToken);
+    public CatalogCoreSnapshot ReadCore(CancellationToken cancellationToken) => MeterAppSnapshotReader.ReadCore(archive, cancellationToken);
+    public CatalogGraphSnapshot ReadGraph(CancellationToken cancellationToken) => MeterAppSnapshotReader.ReadGraph(archive, cancellationToken);
 
     public void Dispose() => archive.Dispose();
 }

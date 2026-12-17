@@ -78,7 +78,7 @@ public sealed class MeterAppArchiveTests
         var manifest = await ReadManifestAsync(fixture);
         using var tar = CreateArchive(fixture);
         using var archive = await MeterAppArchive.ExtractAsync(tar, manifest, 1024 * 1024, CancellationToken);
-        var snapshot = MeterAppCoreSnapshotReader.Read(archive, CancellationToken);
+        var snapshot = MeterAppSnapshotReader.ReadCore(archive, CancellationToken);
 
         var imported = Assert.Single(snapshot.Models);
         Assert.Equal(5290000000L, imported.ModelId);
@@ -98,6 +98,76 @@ public sealed class MeterAppArchiveTests
         Assert.Single(snapshot.Manufacturers);
         Assert.Single(snapshot.ModelYears);
         Assert.Single(snapshot.ModelYearSources);
+    }
+
+    [Fact]
+    public async Task FullGraphReadsAllResourcesAndPreservesEvidenceAndStructuredIdentityConditions()
+    {
+        var fixture = CreateFixture().Select(resource => resource.Name switch
+        {
+            "model_year_markets" => WithFields(resource, ("year", "2020"), ("market", "DE")),
+            "market_reviewed_makes" => WithFields(resource, ("make_id", "5280000000"), ("reviewed_at", "2026-12-17")),
+            "market_line_names" => WithFields(resource, ("line", "2"), ("model_name", "Fiktiv ÄÖ")),
+            "market_offers" => WithFields(resource, ("offer_id", "fixture-offer"), ("model_names", "[\"Fiktiv ÄÖ\"]"), ("markets", "[\"DE\"]")),
+            "identities" => WithFields(resource, ("identity_id", "fixture:generation"), ("kind", "generation"), ("parent_id", "fixture:line"),
+                ("codes", "[\"F1\"]"), ("specification", "{\"trim\":\"Example\"}"), ("years", "[2020,2021]"), ("markets", "[\"DE\"]"),
+                ("year_basis", "catalog-year"), ("market_basis", "catalog-market"), ("evidence_ids", "[\"fixture-evidence\"]")),
+            "identity_links" => WithFields(resource, ("identity_id", "fixture:generation"), ("model_id", "5290000000"),
+                ("relation", "describes"), ("evidence_ids", "[\"fixture-evidence\"]")),
+            "identity_aliases" => WithFields(resource, ("alias", "3"), ("text", "Fiktiv Alternate"), ("identity_id", "fixture:generation"), ("years", "[]")),
+            "make_aliases" => WithFields(resource, ("alias", "4"), ("make_id", "5280000000"), ("markets", "[\"DE\"]")),
+            "visual_compatibility" => WithFields(resource, ("rule_id", "fixture-rule"), ("requested_identity_id", "fixture:visual-a"),
+                ("asset_identity_id", "fixture:visual-b"), ("decision", "allow"), ("evidence_ids", "[\"fixture-evidence\"]")),
+            "evidence" => WithFields(resource, ("evidence_id", "fixture-evidence"), ("source_id", "fixture-source"),
+                ("url", "https://example.invalid/evidence"), ("note", "Fiktiver Beleg")),
+            _ => resource,
+        }).ToArray();
+        var manifest = await ReadManifestAsync(fixture);
+        using var tar = CreateArchive(fixture);
+        using var archive = await MeterAppArchive.ExtractAsync(tar, manifest, 1024 * 1024, CancellationToken);
+        var graph = MeterAppSnapshotReader.ReadGraph(archive, CancellationToken);
+
+        Assert.Single(graph.Core.Models);
+        Assert.Equal("DE", Assert.Single(graph.ModelYearMarkets).Market);
+        Assert.Equal(5280000000L, Assert.Single(graph.ReviewedMakes).MakeId);
+        Assert.Equal("Fiktiv ÄÖ", Assert.Single(graph.MarketLines).ModelName);
+        Assert.Equal("[\"Fiktiv ÄÖ\"]", Assert.Single(graph.MarketOffers).ModelNames);
+        var identity = Assert.Single(graph.Identities);
+        Assert.Equal("fixture:line", identity.ParentId);
+        Assert.Equal("generation", identity.Kind);
+        Assert.Equal("[\"F1\"]", identity.Codes);
+        Assert.Equal("{\"trim\":\"Example\"}", identity.Specification);
+        Assert.Equal("[2020,2021]", identity.Conditions.Years);
+        Assert.Equal("[\"DE\"]", identity.Conditions.Markets);
+        Assert.Equal("catalog-year", identity.Conditions.YearBasis);
+        Assert.Equal("catalog-market", identity.Conditions.MarketBasis);
+        Assert.Equal("[\"fixture-evidence\"]", identity.Conditions.EvidenceIds);
+        Assert.Equal(5290000000L, Assert.Single(graph.IdentityLinks).ModelId);
+        var alias = Assert.Single(graph.IdentityAliases);
+        Assert.Equal("Fiktiv Alternate", alias.Text);
+        Assert.Equal("[]", alias.Conditions.Years);
+        Assert.Equal(string.Empty, alias.Conditions.Markets);
+        Assert.Equal(5280000000L, Assert.Single(graph.MakeAliases).MakeId);
+        Assert.Equal("fixture:visual-b", Assert.Single(graph.VisualCompatibility).AssetIdentityId);
+        Assert.Equal("fixture-source", Assert.Single(graph.Evidence).SourceId);
+    }
+
+    [Theory]
+    [InlineData("years", "[\"2020\"]")]
+    [InlineData("years", "[2020.5]")]
+    [InlineData("markets", "[1]")]
+    [InlineData("evidence_ids", "malformed")]
+    [InlineData("specification", "[]")]
+    [InlineData("specification", "{\"trim\":\"A\",\"trim\":\"B\"}")]
+    public async Task InvalidStructuredIdentityFieldIsRejected(string field, string value)
+    {
+        var fixture = CreateFixture().Select(resource => resource.Name == "identities"
+            ? WithFields(resource, (field, value)) : resource).ToArray();
+        var manifest = await ReadManifestAsync(fixture);
+        using var tar = CreateArchive(fixture);
+        using var archive = await MeterAppArchive.ExtractAsync(tar, manifest, 1024 * 1024, CancellationToken);
+        var graph = MeterAppSnapshotReader.ReadGraph(archive, CancellationToken);
+        Assert.Throws<InvalidDataException>(() => graph.Identities.ToArray());
     }
 
     [Fact]
@@ -203,6 +273,14 @@ public sealed class MeterAppArchiveTests
     {
         Bytes = Encoding.UTF8.GetBytes(string.Join(',', resource.Fields.Select(field => field.Name)) + "\n" + row + "\n"),
     };
+
+    private static FixtureResource WithFields(FixtureResource resource, params (string Name, string Value)[] replacements)
+    {
+        var values = replacements.ToDictionary(field => field.Name, field => field.Value, StringComparer.Ordinal);
+        var row = resource.Fields.Select(field => values.TryGetValue(field.Name, out var value) ? value : field.Required ? "1" : string.Empty)
+            .Select(value => $"\"{value.Replace("\"", "\"\"")}\"");
+        return WithRow(resource, string.Join(',', row));
+    }
 
     [Theory]
     [InlineData("wrong_version")]
@@ -330,14 +408,15 @@ public sealed class MeterAppArchiveTests
             ["year", "model_id", "vehicle_type_id"]),
         CreateResource("market_reviewed_makes", ["make_id"], ["reviewed_at"], ["make_id", "year_from", "year_to"]),
         CreateResource("market_line_names", ["make_id", "line", "model_name"], ["model_name"], ["make_id", "line"]),
-        CreateResource("market_offers", ["offer_id"], ["offer_id"], ["make_id", "year_from", "year_to"]),
-        CreateResource("identities", ["identity_id"], ["identity_id", "kind", "name"], ["make_id", "vehicle_type_id"], ["years"]),
+        CreateResource("market_offers", ["offer_id"], ["offer_id"], ["make_id", "year_from", "year_to"], ["markets", "model_names"]),
+        CreateResource("identities", ["identity_id"], ["identity_id", "kind", "name"], ["make_id", "vehicle_type_id"],
+            ["parent_id", "body_style", "appearance_revision", "names", "codes", "specification", "exterior_differences", "years", "markets", "year_basis", "market_basis", "evidence_ids"]),
         CreateResource("identity_links", ["identity_id", "year", "model_id", "vehicle_type_id", "relation"], ["identity_id", "relation"],
-            ["year", "model_id", "vehicle_type_id", "make_id"]),
-        CreateResource("identity_aliases", ["alias"], ["text", "identity_id", "kind"], ["alias"]),
-        CreateResource("make_aliases", ["alias"], ["text"], ["alias", "make_id"]),
+            ["year", "model_id", "vehicle_type_id", "make_id"], ["evidence_ids"]),
+        CreateResource("identity_aliases", ["alias"], ["text", "identity_id", "kind"], ["alias"], ["years", "markets", "year_basis", "market_basis", "evidence_ids"]),
+        CreateResource("make_aliases", ["alias"], ["text"], ["alias", "make_id"], ["years", "markets", "year_basis", "market_basis", "evidence_ids"]),
         CreateResource("visual_compatibility", ["rule_id"], ["rule_id", "requested_identity_id", "asset_identity_id", "decision", "rationale",
-            "reviewed_by", "reviewed_at", "revision"], []),
+            "reviewed_by", "reviewed_at", "revision"], [], ["years", "markets", "year_basis", "market_basis", "evidence_ids"]),
         CreateResource("evidence", ["evidence_id"], ["evidence_id", "source_id", "url", "retrieved_at", "note"], []),
     ];
 
@@ -346,7 +425,7 @@ public sealed class MeterAppArchiveTests
         var fields = strings.Select(field => new MeterAppField(field, "string", true))
             .Concat(integers.Select(field => new MeterAppField(field, "integer", true)))
             .Concat((optionalStrings ?? []).Select(field => new MeterAppField(field, "string", false))).ToArray();
-        var csv = string.Join(',', fields.Select(field => field.Name)) + "\n" + string.Join(',', fields.Select(_ => "1")) + "\n";
+        var csv = string.Join(',', fields.Select(field => field.Name)) + "\n" + string.Join(',', fields.Select(field => field.Required ? "1" : string.Empty)) + "\n";
         return new FixtureResource(name, keys, fields, Encoding.UTF8.GetBytes(csv));
     }
 
