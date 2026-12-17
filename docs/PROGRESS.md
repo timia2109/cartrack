@@ -340,5 +340,10 @@
 - Frontend, Benutzermodell und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine UI-Tests in der Spezifikationsphase.
 - Commit: `chore: specify visual design and per-user theme preferences`
 
+## 17.12.2026 — Etappe 0, Frontend-Bibliotheken
+- Routing, API-Datenverwaltung, Formulare, Validierung und Diagramme bestätigt. Kontowechsel als Abnahmekriterium ergänzt.
+- Architektur und Entscheidungsprotokoll abgeglichen. `git diff --check` ohne Befund. Keine Pakete installiert oder UI-Tests ausgeführt.
+- Commit: `chore: specify frontend libraries and session cache isolation`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

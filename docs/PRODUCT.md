@@ -157,6 +157,7 @@ Auf dem Desktop stehen die Ziele in einer einklappbaren linken Seitenleiste. Die
 Auf dem Smartphone bietet die untere Navigationsleiste Dashboard, Garage, Schnellerfassung, Historie und Menü. Das Menü erschließt die übrigen Ziele. Formulare sind für Touchbedienung ausgelegt.
 
 ## MVP-Abnahme
+- Nach Abmeldung und Anmeldung mit einem anderen Konto im selben Browser bleiben persönliche Fahrzeugdaten des ersten Kontos unsichtbar, auch bei verspäteten API-Antworten oder Zurücknavigation.
 - In der Einstellung „System“ folgt die Oberfläche einem Wechsel des Systemdesigns. Eine manuelle Auswahl bleibt nach erneuter Anmeldung erhalten und beeinflusst keine anderen Konten.
 - Auf Desktop, Tablet und Smartphone beide Designs auf lesbare Kontraste prüfen. Navigation, Formulare und Dialoge sind per Tastatur mit sichtbarem Fokus bedienbar. Der Besitzstatus bleibt ohne Farbinformation verständlich.
 - Die Schnellerfassung ist auf dem Desktop über „Fahrt erfassen“ und auf dem Smartphone direkt über die untere Leiste erreichbar. Das Ein- und Ausklappen der Seitenleiste erhält die aktuelle Ansicht. In beiden Layouts sehen nur Administratoren den Administrationsbereich.
