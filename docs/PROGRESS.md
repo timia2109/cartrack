@@ -503,5 +503,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 82 Tests bestanden, davon 16 neue fiktive HTTP-Tests. Zusätzlich echten öffentlichen Latest-Endpunkt und Asset-Downloads mit dem neuen .NET-Client temporär geprüft: GitHub lieferte v2.162.0, 4.037.630 Archivbytes, 16 verifizierte CSV-Ressourcen und 565.153 gelesene Zeilen. Unveränderte bedingte Anfrage lieferte tatsächlich HTTP 304. Keine Originaldaten eingecheckt.
 - Commit: `feat: download and verify MeterApp release assets`
 
+## 17.12.2026 — Etappe 3, zwei PostgreSQL-Sperren
+- `CatalogImportLease` verwendet die bereits bestätigte alleinige Importsperre für den gesamten Lauf und erwirbt die gemeinsame Schemasperre erst für die Datenbankphase ohne Wartezeit. Beide bleiben an dieselbe offene PostgreSQL-Verbindung des Job-DbContext gebunden. Nach Schema-Sperrerwerb werden die angewandten Migrationen erneut exakt geprüft. Verlorene bzw. wiedergeöffnete Verbindungen, Abbruch und inkompatibles Schema beenden die Übernahme und geben die Sperren frei. Feste Schlüssel in CATALOG-SYNC.md dokumentiert.
+- Release-Build (0 Warnungen, 0 Fehler), alle 89 Tests bestanden. Sieben neue reale PostgreSQL-16-Tests prüfen exklusive Importe, tatsächliche Migration während einer Downloadphase, Starttimeout während der Import-Datenbankphase, belegte Schema-Sperre, unbekannte Migration, terminierte und wiedergeöffnete Verbindung sowie Abbruch. Die spätere Import-Transaktion verwendet diese Infrastruktur.
+- Commit: `feat: enforce catalog import and migration locks`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

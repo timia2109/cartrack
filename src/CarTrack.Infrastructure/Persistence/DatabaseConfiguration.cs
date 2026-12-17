@@ -16,6 +16,7 @@ public static class DatabaseConfiguration
             options.UseNpgsql(GetConnectionString(provider.GetRequiredService<IConfiguration>()), ConfigurePostgres));
 
         services.AddScoped<DatabaseMigrator>();
+        services.AddScoped<CatalogImportLease>();
         services.AddScoped<IUserProvisioner, PostgresUserProvisioner>();
         return services;
     }

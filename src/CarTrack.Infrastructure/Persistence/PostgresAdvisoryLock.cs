@@ -7,6 +7,14 @@ public static class PostgresAdvisoryLock
 {
     // The schema lock is shared by startup migrations and the catalog merge.
     public const long Schema = 0x436172547261636B;
+    // The catalog import lock covers download, validation and database work.
+    public const long CatalogImport = 0x436172547261636C;
+
+    public static async Task<bool> TryAcquireAsync(NpgsqlConnection connection, long key, CancellationToken cancellationToken)
+    {
+        await using var command = CreateAcquireCommand(connection, key);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
+    }
 
     public static async Task AcquireAsync(
         NpgsqlConnection connection,
@@ -20,8 +28,7 @@ public static class PostgresAdvisoryLock
 
         try
         {
-            await using var command = new NpgsqlCommand("SELECT pg_try_advisory_lock(@key)", connection);
-            command.Parameters.AddWithValue("key", key);
+            await using var command = CreateAcquireCommand(connection, key);
 
             while (await command.ExecuteScalarAsync(deadline.Token) is not true)
             {
@@ -32,6 +39,13 @@ public static class PostgresAdvisoryLock
         {
             throw new TimeoutException($"Timed out waiting for the CarTrack database {lockName} lock.");
         }
+    }
+
+    private static NpgsqlCommand CreateAcquireCommand(NpgsqlConnection connection, long key)
+    {
+        var command = new NpgsqlCommand("SELECT pg_try_advisory_lock(@key)", connection);
+        command.Parameters.AddWithValue("key", key);
+        return command;
     }
 
     // Always attempt release, even if acquisition was interrupted before the server's reply.
