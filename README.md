@@ -27,7 +27,7 @@ Die Entwicklung erfolgt mit kleinen lokalen Commits auf `main`. Die Arbeitsregel
 - `docs/DELIVERY.md`: Single-Image-Deployment, Konfiguration, CI/CD und Betrieb.
 - `docs/PLAN.md`: inkrementelle Umsetzung und Abnahmekriterien.
 - `docs/DECISIONS.md`: vereinbarte Anforderungen, Vorschläge und offene Entscheidungen.
-- [Empfehlungen zum Spec-Review](docs/REVIEW.md) mit 14 offenen Vorschlägen und Prüffällen.
+- [Empfehlungen zum Spec-Review](docs/REVIEW.md) mit Vorschlägen, Freigaben und Prüffällen.
 - `docs/PROGRESS.md`: fortlaufender Projektstand für neue Codex-Sitzungen.
 - `docs/SOURCES.md`: technische Quellen.
 

@@ -403,5 +403,10 @@
 - README mit dem tatsächlichen lokalen Start aktualisiert. PostgreSQL, Readiness, SPA und weitere Funktionen folgen. Nächster Schritt: Persistenz und Startmigration.
 - Commit: `chore: scaffold the modular ASP.NET Core host`
 
+## 17.12.2026 — Etappe 1, Sperrstrategie
+- Review-Punkt 6 bestätigt: separate Importsperre über den ganzen Lauf, gemeinsame Sperre mit der Startmigration nur in der Datenbankphase. Schemakompatibilitätsprüfung und Verbindungsverlust berücksichtigt. Spezifikation und Abnahmetests entsprechend aktualisiert.
+- Dokumentationsdiff und `git diff --check` geprüft. Laufzeittests der Sperren folgen im Persistenz- und Katalog-Slice.
+- Commit: `chore: refine advisory locking for migrations and imports`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

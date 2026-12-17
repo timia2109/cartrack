@@ -1,6 +1,6 @@
 # Empfehlungen zum Spec-Review vom 17.12.2026
 
-Grundlage ist der Stand `95c6be0`. Alle 14 Punkte sind **offene Vorschläge**. Maßgeblich bleiben die [bisherigen Entscheidungen](DECISIONS.md). Nach jeder Freigabe die Entscheidung mit Begründung dort festhalten und die betroffenen Anforderungen und Abnahmetests aktualisieren. Die Beispiele unten sind vorgeschlagene Prüfungen. Es wurden keine Laufzeittests durchgeführt.
+Grundlage ist der Stand `95c6be0`. Die Punkte sind Vorschläge, bis ihre Freigabe ausdrücklich vermerkt ist. Maßgeblich bleiben die [bisherigen Entscheidungen](DECISIONS.md). Nach jeder Freigabe die Entscheidung mit Begründung dort festhalten und die betroffenen Anforderungen und Abnahmetests aktualisieren. Die Beispiele unten sind vorgeschlagene Prüfungen. Es wurden keine Laufzeittests durchgeführt.
 
 ## 1. Fahrzeuglaufleistung und persönliche Fahrstrecke
 
@@ -50,9 +50,11 @@ Für Bearbeitungen eine Versionskennung mitsenden. Bei veraltetem Stand einen Ko
 
 ## 6. Startmigration und Katalogimport
 
+**Bestätigt am 17.12.2026.** Zwei Sperren gemäß dem folgenden Vorschlag sind verbindlich.
+
 [Betrieb](DELIVERY.md) · [Import](CATALOG-SYNC.md) · [Plan](PLAN.md)
 
-Die beschlossene gemeinsame Sperre umfasst bis zu 30 Minuten Import bei 60 Sekunden Wartezeit für den Host. Ein zweiter Host kann dadurch bereits vor der Schemaprüfung ausfallen.
+Die ursprünglich beschlossene gemeinsame Sperre umfasst bis zu 30 Minuten Import bei 60 Sekunden Wartezeit für den Host. Ein zweiter Host kann dadurch bereits vor der Schemaprüfung ausfallen.
 
 **Änderungsvorschlag zur bisherigen Entscheidung.** Eine eigene Importsperre über den ganzen Lauf halten. Download und Archivprüfung vor der gemeinsamen Sperre ausführen. Für Staging, Abgleich und Übernahme die gemeinsame Sperre anfordern und die Schemakompatibilität erneut prüfen. Bei Verbindungsverlust abbrechen. Auch die Datenbankphase kann länger als 60 Sekunden dauern. Für inkompatible Upgrades die alte Instanz vor der Migration stoppen, da die Sperre laufende API-Zugriffe nicht erfasst.
 

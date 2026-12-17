@@ -36,7 +36,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Die API sichert Kennzeichenzeiträume über EF Core ab. Das genügt für die vorgesehenen Schreibwege. Eine zusätzliche Absicherung direkter SQL-Zugriffe durch Trigger oder Ausschlussconstraints ist nicht erforderlich.
 - 17.12.2026 – [Katalogsuche](ARCHITECTURE.md#katalogsuche) über EF Core mit kombinierten Teilbegriffen, Filtern und exakten Treffern zuerst. Lokale, paginierte Suche ohne Tippfehlerkorrektur im MVP hält den Betrieb unabhängig von Extensions und externen Diensten.
 - 17.12.2026 – Variante A mit eigener Datenbank und einer dedizierten PostgreSQL-Rolle für Migrationen und Betrieb. Ein Connection String vereinfacht die Einrichtung. Die Rolle behält Änderungsrechte an den eigenen Datenbankobjekten im laufenden Betrieb.
-- 17.12.2026 – Ein gemeinsamer exklusiver PostgreSQL Advisory Lock verhindert parallele Migrationen und Katalogimporte über Instanzgrenzen hinweg. Der Host wartet standardmäßig bis zu 60 Sekunden auf die Sperre (konfigurierbar). Bei Timeout oder Migrationsfehler bricht der Start ab.
+- 17.12.2026 – Ursprünglich sollte ein gemeinsamer exklusiver PostgreSQL Advisory Lock parallele Migrationen und Katalogimporte über Instanzgrenzen hinweg verhindern. Die Sperrstrategie wurde später zu zwei Sperren präzisiert. Der Host wartet weiterhin standardmäßig bis zu 60 Sekunden auf die gemeinsame Sperre (konfigurierbar). Bei Timeout oder Migrationsfehler bricht der Start ab.
 - 17.12.2026 – Alle CarTrack-Datenbankobjekte einschließlich der Migrationshistorie liegen in `public`. Die fachliche Trennung bleibt in den .NET-Projekten. Zusätzliche PostgreSQL-Schemas sind damit entbehrlich.
 - 17.12.2026 – UUIDv7 für alle fachlichen Entitäten. Die Erzeugung mit `Guid.CreateVersion7()` in .NET 10 stellt IDs schon vor dem Speichern bereit und erfordert keine PostgreSQL-Extension.
 - 17.12.2026 – Alle verfügbaren Fahrzeugtypen importieren. Persönliche Filter begrenzen nur die Katalogsuche, damit Nutzer die Auswahl später ohne Neuimport erweitern können. Gewünschte Vorauswahl siehe [Fahrzeugtypen](PRODUCT.md#fahrzeugtypen).
@@ -91,13 +91,13 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Pro Fahrzeug höchstens ein aktueller Besitzzeitraum. Wiedererwerb und bestätigter Besitztypwechsel am selben Tag bleiben möglich. Bei bloß möglichen Überschneidungen warnen, damit ungenaue historische Angaben erfasst werden können.
 - 17.12.2026 – Entwicklung direkt auf `main` mit kleinen, lokal geprüften Commits. Für die gemeinsame Entwicklung ist kein zusätzlicher Integrationsbranch nötig. Veröffentlichung und Push bleiben separat freigabepflichtig.
 - 17.12.2026 – Der Katalogpersistenzvertrag liegt in `CarTrack.Application`. Catalog und Infrastructure können diese Schnittstelle über die vorhandenen Projektabhängigkeiten nutzen und implementieren, ohne einen zyklischen Verweis zu erzeugen.
+- 17.12.2026 – Zwei Advisory Locks nach [Review-Punkt 6](REVIEW.md#6-startmigration-und-katalogimport) bestätigt. Eine Importsperre gilt für den gesamten Importlauf; die gemeinsame Sperre von Import und Startmigration gilt nur während der Datenbankphase des Imports. Während des Downloads bleibt die gemeinsame Sperre frei. Vor den Datenbankänderungen erneut die Schemakompatibilität prüfen und bei Verbindungsverlust abbrechen. Die bisherige Entscheidung für eine gemeinsame Sperre während des gesamten Imports wird damit angepasst.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
-### Vor Persistenz / Auth
-- Review-Punkt 6: gemeinsame Sperre für Startmigration und Katalogimport oder zusätzliche Importsperre mit kürzerer gemeinsamer Datenbankphase.
+### Vor Auth
 - Review-Punkt 7: validierte Rollenquelle und Verhalten bei unklarem Ausgang einer Token-Rotation vor Auth-Implementierung bestätigen.
 ### Vor Katalogimplementierung
 - Welche Identity-Daten übernehmen?
