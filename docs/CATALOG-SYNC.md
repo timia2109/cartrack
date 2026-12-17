@@ -36,6 +36,8 @@ Die Releases [v2.155.0](https://github.com/MeterApp/vehicle-db/releases/tag/v2.1
 
 In beiden Referenzständen stimmen die SHA-256-Digests (`resources[].sha256`), Zeilenzahlen (`resources[].rows`) und die Eindeutigkeit der im Manifest definierten Primärschlüssel für **alle 16 CSV-Ressourcen**. Der Vergleich v2.154.0 → v2.155.0 ergibt vier neue und zwei geänderte Modelle sowie je 21 neue Modelljahr-, Markt- und Quellenzuordnungsdatensätze. Es gab in diesem Versionspaar keine entfallenen Schlüssel. Daraus lässt sich keine allgemeine Schlüsselstabilitätsgarantie ableiten.
 
+Die Manifestprüfung verlangt alle 16 bekannten Tabellen mit kompatiblen Primärschlüsseln, Pflichtfeldern und Typen. Fehlende optionale Felder bleiben zulässig. Unbekannte Tabellen oder Spalten erfordern eine erneute Schema-Prüfung des Adapters, bevor der Import fortgesetzt wird.
+
 Numerische externe Schlüssel können 32 Bit überschreiten. In v2.155.0 reicht `make_id` bis 5.288.004.187 und `model_id` bis 5.294.816.480. Der Parser muss mindestens 64-Bit-Ganzzahlen unterstützen.
 
 Die sieben Fahrzeugtypen sind Motorcycle, Passenger Car, Truck, Bus, Multipurpose Passenger Vehicle (MPV), Auto Rickshaw und Other Vehicle. Die Identity-Tabelle enthält 259 `line`, 200 `visual`, 184 `generation`, 13 `derivative` und vier `specification`-Datensätze. Originäre Jahres- und Marktbedingungen sind als strukturierte Arrays mit eigener Basis (`year_basis`, `market_basis`) vorhanden. Identitäts-, Herstelleraliase und Belege besitzen eigene Tabellen und Schlüssel. Die 2.109 Identity-Links tragen die Relationen `describes` oder `offered-on`. Nach Nutzerfreigabe gehören alle 16 oben genannten Ressourcen zum verpflichtenden vollständigen Import.

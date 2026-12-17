@@ -26,6 +26,7 @@ public sealed class MeterAppArchiveTests
         var fixture = CreateFixture();
         var manifest = await ReadManifestAsync(fixture);
         Assert.Equal("1.0.0", manifest.Version);
+        Assert.Equal(16, manifest.Resources.Count);
         using var tar = CreateArchive(fixture);
         var totalBytes = fixture.Sum(resource => resource.Bytes.Length);
         using var archive = await MeterAppArchive.ExtractAsync(tar, manifest, totalBytes, CancellationToken);
@@ -180,19 +181,15 @@ public sealed class MeterAppArchiveTests
 
     private static async Task<PreparedMeterAppSnapshot> PrepareLinkedSnapshotAsync(string yearSourceId)
     {
-        var fixture = CreateFixture().Select(resource => resource with
+        var fixture = CreateFixture().Select(resource => resource.Name switch
         {
-            Bytes = Encoding.UTF8.GetBytes(string.Join(',', resource.Fields.Select(field => field.Name)) + "\n" +
-                (resource.Name switch
-                {
-                    "sources" => "fixture-source,Fiktive Quelle,https://example.invalid/source,Fixture license,World,Fixture,2026-12-17,2020,2020",
-                    "vehicle_types" => "Fiktiver Typ,2",
-                    "makes" => "\"Fiktiv, Hersteller\",5280000000",
-                    "models" => "\"Fiktiv, Hersteller\",Fiktiv ÄÖ,5290000000,2,5280000000,2020,2020,1",
-                    "model_years" => "2020,5290000000,2,5280000000",
-                    "model_year_sources" => $"{yearSourceId},2020,5290000000,2",
-                    _ => throw new InvalidOperationException("Unknown fixture resource."),
-                }) + "\n"),
+            "sources" => WithRow(resource, "fixture-source,Fiktive Quelle,https://example.invalid/source,Fixture license,World,Fixture,2026-12-17,2020,2020"),
+            "vehicle_types" => WithRow(resource, "Fiktiver Typ,2"),
+            "makes" => WithRow(resource, "\"Fiktiv, Hersteller\",5280000000"),
+            "models" => WithRow(resource, "\"Fiktiv, Hersteller\",Fiktiv ÄÖ,5290000000,2,5280000000,2020,2020,1"),
+            "model_years" => WithRow(resource, "2020,5290000000,2,5280000000"),
+            "model_year_sources" => WithRow(resource, $"{yearSourceId},2020,5290000000,2"),
+            _ => resource,
         }).ToArray();
         var manifestBytes = CreateManifestBytes(fixture);
         using var tar = CreateArchive(fixture);
@@ -201,6 +198,11 @@ public sealed class MeterAppArchiveTests
         var loader = new MeterAppSnapshotLoader(client, new CatalogSyncOptions());
         return await loader.PrepareAsync(CreateRelease(manifestBytes, archiveBytes), CancellationToken);
     }
+
+    private static FixtureResource WithRow(FixtureResource resource, string row) => resource with
+    {
+        Bytes = Encoding.UTF8.GetBytes(string.Join(',', resource.Fields.Select(field => field.Name)) + "\n" + row + "\n"),
+    };
 
     [Theory]
     [InlineData("wrong_version")]
@@ -272,6 +274,14 @@ public sealed class MeterAppArchiveTests
 
     [Theory]
     [InlineData("missing_core")]
+    [InlineData("missing_identity")]
+    [InlineData("missing_market")]
+    [InlineData("missing_evidence")]
+    [InlineData("wrong_identity_key")]
+    [InlineData("wrong_alias_type")]
+    [InlineData("wrong_condition_type")]
+    [InlineData("unknown_resource")]
+    [InlineData("unknown_field")]
     [InlineData("duplicate")]
     [InlineData("wrong_key")]
     [InlineData("missing_required_field")]
@@ -316,12 +326,26 @@ public sealed class MeterAppArchiveTests
         CreateResource("model_years", ["year", "model_id", "vehicle_type_id"], [], ["year", "model_id", "vehicle_type_id", "make_id"]),
         CreateResource("model_year_sources", ["year", "model_id", "vehicle_type_id", "source_id"], ["source_id"],
             ["year", "model_id", "vehicle_type_id"]),
+        CreateResource("model_year_markets", ["year", "model_id", "vehicle_type_id", "market"], ["market"],
+            ["year", "model_id", "vehicle_type_id"]),
+        CreateResource("market_reviewed_makes", ["make_id"], ["reviewed_at"], ["make_id", "year_from", "year_to"]),
+        CreateResource("market_line_names", ["make_id", "line", "model_name"], ["model_name"], ["make_id", "line"]),
+        CreateResource("market_offers", ["offer_id"], ["offer_id"], ["make_id", "year_from", "year_to"]),
+        CreateResource("identities", ["identity_id"], ["identity_id", "kind", "name"], ["make_id", "vehicle_type_id"], ["years"]),
+        CreateResource("identity_links", ["identity_id", "year", "model_id", "vehicle_type_id", "relation"], ["identity_id", "relation"],
+            ["year", "model_id", "vehicle_type_id", "make_id"]),
+        CreateResource("identity_aliases", ["alias"], ["text", "identity_id", "kind"], ["alias"]),
+        CreateResource("make_aliases", ["alias"], ["text"], ["alias", "make_id"]),
+        CreateResource("visual_compatibility", ["rule_id"], ["rule_id", "requested_identity_id", "asset_identity_id", "decision", "rationale",
+            "reviewed_by", "reviewed_at", "revision"], []),
+        CreateResource("evidence", ["evidence_id"], ["evidence_id", "source_id", "url", "retrieved_at", "note"], []),
     ];
 
-    private static FixtureResource CreateResource(string name, string[] keys, string[] strings, string[] integers)
+    private static FixtureResource CreateResource(string name, string[] keys, string[] strings, string[] integers, string[]? optionalStrings = null)
     {
         var fields = strings.Select(field => new MeterAppField(field, "string", true))
-            .Concat(integers.Select(field => new MeterAppField(field, "integer", true))).ToArray();
+            .Concat(integers.Select(field => new MeterAppField(field, "integer", true)))
+            .Concat((optionalStrings ?? []).Select(field => new MeterAppField(field, "string", false))).ToArray();
         var csv = string.Join(',', fields.Select(field => field.Name)) + "\n" + string.Join(',', fields.Select(_ => "1")) + "\n";
         return new FixtureResource(name, keys, fields, Encoding.UTF8.GetBytes(csv));
     }
@@ -336,6 +360,10 @@ public sealed class MeterAppArchiveTests
     {
         var resources = fixture.ToList();
         if (corruption == "missing_core") resources.RemoveAt(0);
+        if (corruption == "missing_identity") resources.RemoveAll(resource => resource.Name == "identities");
+        if (corruption == "missing_market") resources.RemoveAll(resource => resource.Name == "model_year_markets");
+        if (corruption == "missing_evidence") resources.RemoveAll(resource => resource.Name == "evidence");
+        if (corruption == "unknown_resource") resources.Add(CreateResource("unknown", ["id"], ["id"], []));
         if (corruption == "duplicate") resources.Add(resources[0]);
 
         return JsonSerializer.SerializeToUtf8Bytes(new
@@ -352,13 +380,17 @@ public sealed class MeterAppArchiveTests
                 {
                     fields = resource.Fields
                         .Where(field => corruption != "missing_required_field" || field.Name != "model_name")
+                        .Concat(corruption == "unknown_field" && resource.Name == "identities" ? [new MeterAppField("unknown", "string", false)] : [])
                         .Select(field => new
                         {
                             name = field.Name,
-                            type = corruption == "wrong_core_type" && field.Name == "model_id" ? "string" : field.Type,
+                            type = (corruption == "wrong_core_type" && field.Name == "model_id") ||
+                                (corruption == "wrong_alias_type" && resource.Name == "identity_aliases" && field.Name == "alias") ? "string" :
+                                corruption == "wrong_condition_type" && resource.Name == "identities" && field.Name == "years" ? "integer" : field.Type,
                             constraints = new { required = field.Required && (corruption != "optional_required_field" || field.Name != "model_name") },
                         }),
-                    primaryKey = corruption == "wrong_key" && resource.Name == "models" ? ["model_id"] : resource.Keys,
+                    primaryKey = corruption == "wrong_key" && resource.Name == "models" ? ["model_id"] :
+                        corruption == "wrong_identity_key" && resource.Name == "identity_links" ? ["identity_id", "year"] : resource.Keys,
                 },
             }),
         });

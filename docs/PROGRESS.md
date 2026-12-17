@@ -621,5 +621,10 @@
 - Dokumentationsdiff und Links geprüft. Keine Laufzeitänderung.
 - Commit: `chore: confirm full catalog and history rules`
 
+## 17.12.2026 — Etappe 3, vollständiges Manifest für den Identity-Graphen
+- Manifestprüfung vom Kernkatalog auf alle 16 bestätigten MeterApp-Ressourcen erweitert. Fehlende Identity-, Markt- und Evidenzressourcen, inkompatible Schlüssel und Feldtypen sowie unbekannte Tabellen oder Spalten werden abgelehnt. Bekannte optionale Felder dürfen fehlen. Testfixtures entsprechend erweitert.
+- Release-Build (0 Warnungen, 0 Fehler), alle 169 .NET-Tests inklusive acht neuer Manifest-Fehlerfälle und aktivem Containerwechsel-Test bestanden. Die echten bereits lokal geprüften Releases v2.154.0 und v2.155.0 erneut mit Produktionsparser entpackt und vollständig gelesen: jeweils 16 kompatible Schemata, 564.287 bzw. 564.354 CSV-Zeilen. Die vollständige relationale Übernahme folgt im nächsten Slice.
+- Commit: `feat: validate full MeterApp graph schema`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
