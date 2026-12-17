@@ -87,6 +87,9 @@ Das integrierte .NET-Logging schreibt strukturiertes JSON auf die Standardausgab
 
 OpenTelemetry ist optional aktivierbar. Der Betrieb setzt keinen externen Monitoring-Dienst voraus. Logs und Telemetrie enthalten auch in Fehlerfällen keine FINs, Kennzeichen, persönlichen Fahrzeugdaten, Passwörter, Tokens, sonstigen Geheimnisse, Querystrings oder vollständigen Request-Bodies.
 
+## Lizenz
+Für den eigenen CarTrack-Quellcode gilt die [MIT-Lizenz](https://opensource.org/license/mit). Vor der Veröffentlichung den Lizenztext mit Copyright-Vermerk in `LICENSE` aufnehmen. Für Fahrzeugdaten, Bilder, Schriftarten und Bibliotheken die jeweiligen Lizenzbedingungen und erforderlichen Quellenangaben separat prüfen und dokumentieren.
+
 ## Geplante Veröffentlichung
 Das GitHub-Repository `<owner>/cartrack` und das GHCR-Paket `ghcr.io/<owner>/cartrack` sollen öffentlich unter dem persönlichen GitHub-Account des Projektinhabers liegen. `<owner>` steht für dessen GitHub-Benutzernamen. Einrichtung und Veröffentlichung stehen bis zur ausdrücklichen Freigabe zurück.
 

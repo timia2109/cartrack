@@ -370,5 +370,10 @@
 - Lokale Git-Remotes und Dokumentation geprüft. `git diff --check` ohne Befund. Keine Remote-Aktionen.
 - Commit: `chore: document planned public repository and container visibility`
 
+## 17.12.2026 — Etappe 0, Quellcodelizenz
+- MIT für den eigenen Quellcode bestätigt. Lizenzdatei mit Copyright-Vermerk und Prüfung der Drittinhalte vor Veröffentlichung ausstehend.
+- Entscheidung und Veröffentlichungsvorgaben abgeglichen. `git diff --check` ohne Befund. Keine Veröffentlichung.
+- Commit: `chore: specify MIT licensing for CarTrack source code`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
