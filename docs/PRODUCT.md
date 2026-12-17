@@ -37,6 +37,8 @@ Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhande
 ## Historische Datumsangaben
 Für Fahrereignisse, Besitz- und Kennzeichenzeiträume sowie die Erstzulassung genügt ein Jahr, ein Monat mit Jahr oder ein vollständiges Datum. Beginn und Ende können unterschiedlich genau sein. Die Historie ordnet Einträge chronologisch ein und zeigt nur die bekannten Datumsbestandteile. Nutzer können Angaben später präzisieren.
 
+Bei Kennzeichen, Besitz und mehrtägigen Fahrten zählt der Endtag mit. Eine Fahrt vom 14. bis 15. Juni umfasst beide Tage.
+
 ## Kennzeichenzuordnungen
 Für eigene Fahrzeuge ist „Bestätigt“ vorausgewählt, für andere „Beobachtet“. Nutzer können die Auswahl ändern. Bei bestätigten Zuordnungen geben sie den Beginn und optional das Ende an. Eine Beobachtung dokumentiert das Kennzeichen bei einer konkreten Fahrt und sperrt keine Zeiträume.
 
@@ -68,6 +70,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Endet die Kennzeichenzuordnung zu A am 15. Juni und beginnt die Zuordnung zu B am selben Tag, erfordert das Speichern eine ausdrückliche Bestätigung. Die Historie kennzeichnet den Wechsel. Die Suche zeigt am 14. Juni A, am 15. Juni beide Fahrzeuge als mögliche Treffer und am 16. Juni B, sofern die Zuordnungen die jeweiligen Nachbartage umfassen.
 - Eine Fahrt aus 2018 und ein Besitzbeginn im Juni 2018 behalten nach erneutem Öffnen ihre Genauigkeit. Nach Präzisierung auf einen Tag aktualisiert sich die zeitliche Einordnung.
 - Endet eine bestätigte Zuordnung im Juni 2018 und beginnt die nächste für ein anderes Fahrzeug am 15. Juni 2018, darf nach Warnung gespeichert werden. Eine Präzisierung des ersten Endes auf den 20. Juni wird abgelehnt, auf den 10. Juni ist sie zulässig.
 - Bei einer zweiten Fahrt mit demselben beobachteten Kennzeichen schlägt CarTrack das bekannte Fahrzeug vor. Nach Auswahl bleiben beide Beobachtungen einzeln sichtbar. Für einen Tag dazwischen zeigt die Suche keine daraus abgeleitete bestätigte Zuordnung.
