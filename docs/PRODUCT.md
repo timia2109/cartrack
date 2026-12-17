@@ -100,7 +100,23 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Aktiv sind `Passenger Car`, `Multipurpose Passenger Vehicle (MPV)`, `Truck` und `Motorcycle`.
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
+## Persönliche Statistiken im MVP
+Die Statistikseite zeigt Kennzahlen auf Übersichtskarten und in interaktiven Diagrammen. Nutzer können nach Zeitraum, Hersteller, Fahrzeugtyp und Nutzungsart filtern sowie eigene und fremde Fahrzeuge getrennt betrachten. Alle Auswertungen beziehen sich ausschließlich auf das angemeldete Benutzerkonto.
+
+| Bereich | Auswertungen |
+|---|---|
+| Fahrzeuge | Anzahl unterschiedlicher gefahrener Fahrzeuge, Hersteller und Modelle sowie aktuell und ehemals besessener Fahrzeuge |
+| Verteilungen | Hersteller, Fahrzeugtypen, Motorisierungen, Energieträger und Getriebe |
+| Technische Rekorde | Leistungsstärkstes Fahrzeug, höchste technisch angegebene Höchstgeschwindigkeit, ältestes und neuestes Fahrzeug |
+| Nutzung und Besitz | Längster Besitzzeitraum, Fahrzeug mit der höchsten dokumentierten Fahrleistung und Fahrzeug mit den meisten Fahrereignissen |
+| Zeitverlauf | Fahrzeuge, Fahrereignisse und gefahrene Kilometer je Jahr, durchschnittliche Besitzdauer und Entwicklung der persönlichen Fahrzeughistorie |
+
+Fehlende Angaben schließen einen Eintrag nur von der jeweils betroffenen Berechnung aus. Bereits durch Kilometerstände erfasste Strecken dürfen durch einzelne Fahrereignisse nicht doppelt zählen.
+
 ## MVP-Abnahme
+- Zwei Fahrereignisse mit demselben Fahrzeug zählen als zwei Ereignisse und ein gefahrenes Fahrzeug. Fehlende Leistungsdaten ändern die Fahrzeuganzahl nicht.
+- Karten und Diagramme berücksichtigen dieselben Filter. Auch bei direkten API-Aufrufen durch Administratoren beeinflussen fremde Konten weder Summen noch Rekorde.
+- Eine Fahrt von 100 km innerhalb einer bereits vollständig erfassten Besitzlaufleistung von 1.000 km erhöht die Gesamtstrecke nicht auf 1.100 km.
 - Bei Übernahme mit 35.000 km und einem aktuellen Stand von 82.500 km beträgt die bisherige Laufleistung 47.500 km. Nach Abgabe mit 120.000 km sind es 85.000 km. Ein nachgetragener Zwischenstand von 52.300 km ergänzt den Verlauf. Eine separat erfasste Fahrt von 100 km ändert die Laufleistung nicht.
 - Eine eintägige Fahrt mit manuell eingetragenen 80 km zeigt nach erneutem Öffnen 80 km und zwei leere Tachostände. Ein einzelner Tachostand ohne Streckenangabe ergibt keine Distanz. Zwei identische Stände ergeben 0 km.
 - Negative Eingaben werden abgewiesen. Bei niedrigerem Endstand erscheint eine Warnung und die Historie zeigt keine negative Distanz.
@@ -143,4 +159,4 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
 
 ## Nachrangig / nicht automatisch Teil des MVP
-Statistiken (gefahrene Autos, Modelle, Marken, stärkstes Auto, Besitzdauer), Duplikat-Merge, eigener Bild-Upload, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
+Duplikat-Merge, eigener Bild-Upload, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
