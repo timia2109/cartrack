@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { resolveLanguage, type AppLanguage } from "./i18n";
 
 type CurrentUser = { id: string; displayName: string | null; language: "de" | "en" | null; isAdmin: boolean };
 
@@ -15,6 +16,8 @@ export function App() {
   const [session, setSession] = useState<SessionState>({ status: "loading" });
   const [csrfToken, setCsrfToken] = useState<string>();
   const [csrfError, setCsrfError] = useState(false);
+  const [savingLanguage, setSavingLanguage] = useState(false);
+  const [languageSaveError, setLanguageSaveError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -27,6 +30,7 @@ export function App() {
     setSession({ status: "loading" });
     setCsrfToken(undefined);
     setCsrfError(false);
+    setLanguageSaveError(false);
 
     async function loadSession() {
       try {
@@ -39,7 +43,7 @@ export function App() {
         if (!response.ok) throw new Error("Session unavailable");
         const user: CurrentUser = await response.json();
         if (signal.aborted) return;
-        if (user.language) void i18nRef.current.changeLanguage(user.language);
+        void i18nRef.current.changeLanguage(user.language ?? resolveLanguage(navigator.languages));
         setSession({ status: "authenticated", user });
 
         try {
@@ -59,6 +63,40 @@ export function App() {
     return () => controller.abort();
   }, [attempt]);
 
+  async function changeLanguagePreference(selected: AppLanguage | "auto") {
+    const preference = selected === "auto" ? null : selected;
+    const displayLanguage = preference ?? resolveLanguage(navigator.languages);
+    if (session.status !== "authenticated") {
+      await i18n.changeLanguage(displayLanguage);
+      return;
+    }
+    if (!csrfToken || savingLanguage) return;
+
+    setSavingLanguage(true);
+    setLanguageSaveError(false);
+    try {
+      const response = await fetch("/api/v1/me/preferences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken },
+        body: JSON.stringify({ language: preference }),
+      });
+      if (response.status === 401) {
+        setSession({ status: "anonymous" });
+        setCsrfToken(undefined);
+        return;
+      }
+      if (!response.ok) throw new Error("Could not save language preference");
+
+      setSession((current) => current.status === "authenticated" && current.user.id === session.user.id
+        ? { status: "authenticated", user: { ...current.user, language: preference } } : current);
+      await i18n.changeLanguage(displayLanguage);
+    } catch {
+      setLanguageSaveError(true);
+    } finally {
+      setSavingLanguage(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-base-200 text-base-content font-sans">
       <header className="navbar border-b border-base-300 bg-base-100 px-4 sm:px-8">
@@ -70,9 +108,11 @@ export function App() {
           <span className="sr-only sm:not-sr-only">{t("language")}</span>
           <select
             className="select select-bordered w-auto"
-            value={language}
-            onChange={(event) => void i18n.changeLanguage(event.target.value)}
+            value={session.status === "authenticated" ? session.user.language ?? "auto" : language}
+            disabled={session.status === "authenticated" && (!csrfToken || savingLanguage)}
+            onChange={(event) => void changeLanguagePreference(event.target.value as AppLanguage | "auto")}
           >
+            {session.status === "authenticated" && <option value="auto">{t("browserLanguage")}</option>}
             <option value="de" lang="de">Deutsch</option>
             <option value="en" lang="en">English</option>
           </select>
@@ -102,6 +142,7 @@ export function App() {
                 {session.user.displayName && <p>{t("signedInAs", { name: session.user.displayName })}</p>}
                 <p className="text-base-content/75">{t("setup")}</p>
                 {csrfError && <p role="alert">{t("logoutUnavailable")}</p>}
+                {languageSaveError && <p role="alert">{t("languageSaveFailed")}</p>}
               </>
             )}
             {(session.status === "unavailable" || csrfError) && (

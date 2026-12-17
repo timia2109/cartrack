@@ -66,6 +66,44 @@ describe("Session UI", () => {
     expect(token?.value).toBe("fictional-request-token");
   });
 
+  test("saves language changes for the signed-in user and supports the browser-language default", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ id: "fixture", displayName: "Example", language: "de", isAdmin: false }));
+    fetchMock.mockResolvedValueOnce(Response.json({ requestToken: "fictional-request-token" }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await renderApp();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Sprache" }), { target: { value: "en" } });
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe("en");
+      expect((screen.getByRole("combobox", { name: "Language" }) as HTMLSelectElement).disabled).toBe(false);
+    });
+    expect(fetchMock.mock.calls).toHaveLength(3);
+    const [url, request] = fetchMock.mock.calls[2]!;
+    expect(url).toBe("/api/v1/me/preferences");
+    expect(request?.method).toBe("PATCH");
+    expect(new Headers(request?.headers).get("X-CSRF-TOKEN")).toBe("fictional-request-token");
+    expect(JSON.parse(request?.body as string)).toEqual({ language: "en" });
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "auto" } });
+    await waitFor(() => expect(document.documentElement.lang).toBe(resolveLanguage(navigator.languages)));
+    await waitFor(() => expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("auto"));
+    expect(fetchMock.mock.calls).toHaveLength(4);
+    expect(JSON.parse(fetchMock.mock.calls[3]![1]?.body as string)).toEqual({ language: null });
+  });
+
+  test("a failed preference change preserves the current language", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ id: "fixture", displayName: "Example", language: "de", isAdmin: false }));
+    fetchMock.mockResolvedValueOnce(Response.json({ requestToken: "fictional-request-token" }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 400 }));
+    await renderApp();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Sprache" }), { target: { value: "en" } });
+    expect(await screen.findByRole("alert")).toBeDefined();
+    expect(document.documentElement.lang).toBe("de");
+    expect((screen.getByRole("combobox", { name: "Sprache" }) as HTMLSelectElement).value).toBe("de");
+  });
+
   test("distinguishes a temporary authentication outage and allows retry", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));

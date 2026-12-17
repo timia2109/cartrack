@@ -1,5 +1,7 @@
 {
   "language": "Language",
+  "browserLanguage": "Browser language",
+  "languageSaveFailed": "The language preference could not be saved.",
   "title": "Your vehicle history",
   "setup": "CarTrack is under development.",
   "loadingSession": "Checking sign-in …",

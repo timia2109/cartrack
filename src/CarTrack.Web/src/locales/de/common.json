@@ -1,5 +1,7 @@
 {
   "language": "Sprache",
+  "browserLanguage": "Browsersprache",
+  "languageSaveFailed": "Die Spracheinstellung konnte nicht gespeichert werden.",
   "title": "Deine Fahrzeughistorie",
   "setup": "CarTrack befindet sich in der Entwicklung.",
   "loadingSession": "Anmeldung wird geprüft …",

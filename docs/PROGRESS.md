@@ -569,5 +569,10 @@
 - `GET /api/v1/admin/status` prüft beide konfigurierten Client-Rollen und liefert Anwendungsversion, Git-Commit soweit im Build vorhanden und Datenbank-Bereitschaft. Release-Build (0 Warnungen, 0 Fehler), alle 149 Tests bestanden. Reale Keycloak-Tests prüfen die Admin-Route direkt für alle sechs Rollenkombinationen und beim Rollenentzug. Ein neuer realer Test prüft fehlenden/falschen CSRF-Token, ungültige Sprache, getrennte Einstellungen auch beim Admin, Ablehnung fremder Benutzer-ID, Erhalt bei erneuter Anmeldung und Rücksetzen auf Browsersprache.
 - Commit: `feat: persist personal language and authorize admin status`
 
+## 17.12.2026 — Etappe 2, persistente Sprachwahl in React
+- Für angemeldete Nutzer speichert die Sprachwahl nun über `PATCH /api/v1/me/preferences` mit dem bereits geladenen CSRF-Request-Token. Die Auswahl der Browsersprache setzt die persönliche Präferenz explizit auf `null`. Die Oberfläche übernimmt das gespeicherte Ergebnis nach Erfolg, bewahrt die bisherige Sprache bei einem API-Fehler und zeigt den lokalisierten Fehler an. Anonyme Nutzer können die aktuelle Sprache weiterhin im Speicher wechseln.
+- Bun-Typecheck, neun Frontend-Tests (zwei neue Fälle für Speichern/Browser-Fallback und Fehler) sowie Produktionsbuild erfolgreich.
+- Commit: `feat: save language preferences from the frontend`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
