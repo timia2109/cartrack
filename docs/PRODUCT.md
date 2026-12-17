@@ -3,6 +3,8 @@
 ## Ziel und Grenzen
 CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und besessener Autos, kein Fahrtenbuch. Keine GPS-Aufzeichnung, keine Aufzeichnung von Routen, keine Pflicht zur Erfassung täglicher Fahrten eigener Autos. Mehrere Benutzer mit privaten, getrennten Daten; gemeinsamer öffentlicher Modellkatalog innerhalb der Installation. Die erste Version benötigt keine kostenpflichtige Fahrzeug-API.
 
+Finanzielle Funktionen sind für die gesamte Anwendung ausgeschlossen. CarTrack erfasst keine Preise, Raten, Zahlungen oder laufenden Kosten und berechnet weder Wertveränderungen noch andere finanzielle Kennzahlen.
+
 ## Kern-Use-Cases
 1. **Gefahrenes Auto erfassen:** Optionales Datum (heute, rückdatiert oder unbekannt), optional Kennzeichen/FIN eingeben, bekannte Fahrzeuge mit zeitlichem Kontext finden, Zuordnung bestätigen oder neues konkretes Fahrzeug anlegen. Fahrzeug per Hersteller/Modell/Jahr im lokalen Katalog auswählen oder manuell erfassen. Nach dem Speichern erscheint ein Fahrereignis in der Historie. Weitere Informationen können später ergänzt werden.
 2. **Dasselbe Auto erneut fahren:** Vorhandenes konkretes Fahrzeug auswählen, zusätzliches Fahrereignis speichern, keine Duplikate des Fahrzeugdatensatzes. Bei unsicherer Identität bewusst neues Fahrzeug anlegen können. Keine automatische Zusammenführung aufgrund gleicher Modellnamen oder Kennzeichen.
@@ -35,7 +37,7 @@ Kennzeichen aus aller Welt sind optional erfassbar. Die Länderauswahl zeigt ISO
 Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhandene Fahrzeug an und bietet an, eine Fahrt oder Besitzperiode hinzuzufügen. Der Benutzer bestätigt die Zuordnung. CarTrack legt kein zweites Fahrzeug mit derselben FIN an und führt keine Datensätze automatisch zusammen.
 
 ## Besitztypen und Garage
-Die Garage umfasst auch Fahrzeuge, die dauerhaft zur Verfügung stehen, etwa persönlich zugewiesene Firmenwagen. Pro Besitzzeitraum ist eine der folgenden Angaben optional: Eigentum, Finanzierung, Leasing, Auto-Abo, Firmenwagen, Langzeitmiete, Familienfahrzeug, Dauerleihgabe oder Sonstige. Bei „Sonstige“ ist eine eigene Beschreibung möglich. Kaufpreis, Leasingrate und Vertragsdaten sind keine Pflichtangaben.
+Die Garage umfasst auch Fahrzeuge, die dauerhaft zur Verfügung stehen, etwa persönlich zugewiesene Firmenwagen. Pro Besitzzeitraum ist eine der folgenden Angaben optional: Eigentum, Finanzierung, Leasing, Auto-Abo, Firmenwagen, Langzeitmiete, Familienfahrzeug, Dauerleihgabe oder Sonstige. Bei „Sonstige“ ist eine eigene Beschreibung möglich. Finanzierung und Leasing beschreiben ausschließlich den Besitztyp.
 
 Der Besitzbeginn darf unbekannt sein. Die Garage unterscheidet „Aktuell“, „Beendet“ mit bekanntem Enddatum und „Beendet, Datum unbekannt“. Auch ohne bekannte Daten erscheint ein abgegebenes Fahrzeug bei den ehemaligen Fahrzeugen.
 
@@ -141,4 +143,4 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
 
 ## Nachrangig / nicht automatisch Teil des MVP
-Statistiken (gefahrene Autos, Modelle, Marken, stärkstes Auto, Besitzdauer), Duplikat-Merge, eigener Bild-Upload, Preise bei Besitzwechseln, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
+Statistiken (gefahrene Autos, Modelle, Marken, stärkstes Auto, Besitzdauer), Duplikat-Merge, eigener Bild-Upload, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.

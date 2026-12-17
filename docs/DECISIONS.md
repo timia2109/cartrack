@@ -65,6 +65,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Mehrtägige Fahrereignisse](PRODUCT.md#fahrereignisse-und-kilometerstände) mit optionalem Enddatum und Kilometerständen zu Beginn und Ende erfassen. Ein zusammenhängender Nutzungszeitraum zählt einmal und erfordert keine täglichen Einträge.
 - 17.12.2026 – Optionale Kilometerstände und automatische Differenz je Fahrereignis. Alternativ die Strecke allein erfassen, damit bekannte Distanzen auch ohne Tachostände erhalten bleiben. Negative Eingaben ablehnen, bei niedrigerem Endstand warnen.
 - 17.12.2026 – Optionale [Kilometerstandshistorie](PRODUCT.md#kilometerstandshistorie) je Besitzzeitraum mit Übernahme, Zwischenständen und Abgabe. Die Differenz der relevanten Stände zeigt die Laufleistung ohne tägliche Fahrteinträge und ohne Doppelzählung.
+- 17.12.2026 – Finanzielle Funktionen sind für die gesamte Anwendung ausgeschlossen. Finanzierung und Leasing bleiben als Besitztypen erhalten, damit die Besitzhistorie ohne finanzielle Angaben abgebildet werden kann.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -77,7 +78,7 @@ GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, Reac
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
-- Löschpolitik und Merge-Verhalten; Preise bei Besitzwechseln und Statistiken gewünscht?
+- Löschpolitik und Merge-Verhalten klären. Welche Statistiken sind gewünscht?
 - Bilder bereits im MVP oder erst danach? Eigene Uploads/Cache/Attribution? Benutzer-Export und Kontolöschung? Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release
 - GHCR-Owner, Sichtbarkeit, Tag-/latest-/edge-Regel, Versionierung und Release-Automation. Kubernetes-Beispiele zusätzlich zu Compose? Lizenz und Drittanbieter-Attribution. Freigabe zur tatsächlichen Veröffentlichung.
