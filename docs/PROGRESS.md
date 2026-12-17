@@ -240,5 +240,10 @@
 - Garage, Historie und Datenmodell abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify undated history entries and explicit ownership status`
 
+## 17.12.2026 — Etappe 0, zukünftige Angaben
+- Zukunftsregeln und automatischer Garagenwechsel bestätigt. Stichtag bei ungenauem geplantem Ende bleibt offen.
+- Besitzstatus, Datumsregeln und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify future date rules and automatic garage transitions`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

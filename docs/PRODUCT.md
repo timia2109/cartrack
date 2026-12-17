@@ -51,6 +51,11 @@ Für Fahrereignisse, Besitz- und Kennzeichenzeiträume sowie die Erstzulassung g
 
 Bei Kennzeichen, Besitz und mehrtägigen Fahrten zählt der Endtag mit. Eine Fahrt vom 14. bis 15. Juni umfasst beide Tage.
 
+## Zukünftige Angaben
+Fahrereignisse, Besitzbeginn, Beginn einer Kennzeichenzuordnung, Erstzulassung und Baujahr dürfen nicht in der Zukunft liegen. Ein zukünftiges Modelljahr ist zulässig. Die Planung von Fahrten oder Anschaffungen gehört nicht zum MVP.
+
+Für laufende Besitzzeiträume und Kennzeichenzuordnungen lässt sich ein künftiges Ende eingeben, ändern oder entfernen. Das Fahrzeug bleibt bis einschließlich des Endtags in der aktuellen Garage und wechselt danach automatisch zu den ehemaligen Fahrzeugen, sofern kein weiterer aktiver Besitzzeitraum besteht.
+
 ## Kennzeichenzuordnungen
 Ein Fahrzeug kann mehrere Kennzeichen gleichzeitig führen. Nutzer können eines der aktiven Kennzeichen als Hauptkennzeichen wählen, die Auswahl ändern oder aufheben. Garage und Fahrzeuglisten zeigen das aktive Hauptkennzeichen bevorzugt an. Alle Kennzeichen bleiben durchsuchbar.
 
@@ -84,6 +89,8 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Ein laufender Besitz mit Enddatum 15. Juni bleibt am 15. Juni aktuell und erscheint ab dem 16. Juni ohne manuelle Änderung als beendet. Wird das geplante Ende vorher entfernt, bleibt der Besitz aktuell.
+- Eine Fahrt mit morgigem Datum wird abgelehnt. Ein Fahrzeug mit dem nächsten Modelljahr lässt sich erfassen, ein Baujahr im nächsten Jahr wird abgelehnt.
 - Ein Fahrzeug mit unbekanntem Besitzbeginn und unbekanntem Abgabedatum erscheint bei beendetem Besitz ausschließlich in der früheren Garage, sofern kein weiterer Besitzzeitraum besteht. Ein aktueller Besitz ohne bekannte Daten erscheint in der aktuellen Garage.
 - Eine undatierte Fahrt mit Kennzeichen bleibt samt Beobachtung ohne zeitliche Zuordnung. Nach Eintragen des Fahrtdatums erscheint die Fahrt chronologisch und die Beobachtung übernimmt das Datum.
 - Nach einem Wechsel von Leasing zu Eigentum erscheint das Fahrzeug einmal in der aktuellen Garage. Der Filter „Eigentum“ findet es, der Filter „Leasing“ zeigt es bei den aktuellen Fahrzeugen nicht mehr. Die Historie zeigt beide Zeiträume mit ihrem jeweiligen Besitztyp.
