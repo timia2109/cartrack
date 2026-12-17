@@ -203,6 +203,6 @@ Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne 
 - Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
 
 ## Nachrangig / nicht automatisch Teil des MVP
-Der persönliche Datenexport ist für das MVP zurückgestellt. Die Sicherung und Wiederherstellung der PostgreSQL-Datenbank bleibt davon unberührt.
+Persönlicher Datenexport und Kontolöschung sind für das MVP zurückgestellt. Einzelne Fahrzeuge und Historieneinträge lassen sich weiterhin über den persönlichen Papierkorb löschen. Die Sicherung und Wiederherstellung der PostgreSQL-Datenbank bleibt davon unberührt.
 
 Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
