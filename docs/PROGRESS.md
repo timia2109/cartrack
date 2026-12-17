@@ -508,5 +508,11 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 89 Tests bestanden. Sieben neue reale PostgreSQL-16-Tests prüfen exklusive Importe, tatsächliche Migration während einer Downloadphase, Starttimeout während der Import-Datenbankphase, belegte Schema-Sperre, unbekannte Migration, terminierte und wiedergeöffnete Verbindung sowie Abbruch. Die spätere Import-Transaktion verwendet diese Infrastruktur.
 - Commit: `feat: enforce catalog import and migration locks`
 
+## 17.12.2026 — Etappe 3, erwartete Core-Schemata
+- Manifestprüfung um die tatsächlich bekannten Pflichtspalten und Datentypen der sechs Core-Ressourcen ergänzt. Bekannte optionale Quellenspalten dürfen fehlen; bei vorhandenen Spalten bleibt deren Format verbindlich. Ein Manifest mit scheinbar gültigen Schlüsseln, aber fehlenden Pflichtspalten, geändertem Typ oder fehlender Pflichtfeldkennzeichnung wird abgelehnt.
+- Release-Build (0 Warnungen, 0 Fehler), alle 92 Tests bestanden; drei neue Manifestfälle ergänzen bestehende Tests. Beide Referenzmanifeste v2.154.0 und v2.155.0 mit der erweiterten .NET-Prüfung erneut erfolgreich geprüft.
+- Nächster Schritt: Die bestätigten, getesteten Komponenten in den fachlichen Katalogimport integrieren, sobald Identity-Umfang, Review-Punkt 10 und Attribution beantwortet sind. Für den Abschluss von Etappe 2 fehlen die Antworten zu den API-Routen und Preview-/Keycloak-Konfiguration sowie die SDK-Entscheidung. Alle derzeit offenen Rückfragen sind in DECISIONS.md festgehalten.
+- Commit: `fix: reject incompatible MeterApp core schemas`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

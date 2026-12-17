@@ -9,14 +9,19 @@ public sealed record MeterAppResource(string Name, string Path, long RowCount, s
 
 public sealed class MeterAppManifest
 {
-    private static readonly Dictionary<string, string[]> CoreKeys = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, CoreSchema> CoreSchemas = new(StringComparer.Ordinal)
     {
-        ["sources"] = ["source_id"],
-        ["vehicle_types"] = ["vehicle_type_id"],
-        ["makes"] = ["make_id"],
-        ["models"] = ["model_id", "vehicle_type_id"],
-        ["model_years"] = ["year", "model_id", "vehicle_type_id"],
-        ["model_year_sources"] = ["year", "model_id", "vehicle_type_id", "source_id"],
+        ["sources"] = new(["source_id"],
+            ["source_id", "source_name", "source_url", "license", "region", "description", "retrieved_at"],
+            ["year_from", "year_to"], ["license_url", "year_basis", "markets"]),
+        ["vehicle_types"] = new(["vehicle_type_id"], ["vehicle_type_name"], ["vehicle_type_id"], []),
+        ["makes"] = new(["make_id"], ["make_name"], ["make_id"], []),
+        ["models"] = new(["model_id", "vehicle_type_id"], ["make_name", "model_name"],
+            ["model_id", "vehicle_type_id", "make_id", "first_year", "last_year", "year_count"], []),
+        ["model_years"] = new(["year", "model_id", "vehicle_type_id"], [],
+            ["year", "model_id", "vehicle_type_id", "make_id"], []),
+        ["model_year_sources"] = new(["year", "model_id", "vehicle_type_id", "source_id"], ["source_id"],
+            ["year", "model_id", "vehicle_type_id"], []),
     };
 
     private MeterAppManifest(string version, IReadOnlyDictionary<string, MeterAppResource> resources)
@@ -48,9 +53,9 @@ public sealed class MeterAppManifest
                     throw new InvalidDataException("Duplicate MeterApp resource.");
             }
 
-            foreach (var (name, keys) in CoreKeys)
+            foreach (var (name, schema) in CoreSchemas)
             {
-                if (!resources.TryGetValue(name, out var resource) || !resource.PrimaryKey.SequenceEqual(keys))
+                if (!resources.TryGetValue(name, out var resource) || !MatchesSchema(resource, schema))
                     throw new InvalidDataException($"Missing or incompatible MeterApp core resource: {name}.");
             }
 
@@ -60,6 +65,17 @@ public sealed class MeterAppManifest
         {
             throw new InvalidDataException("Malformed MeterApp manifest.", exception);
         }
+    }
+
+    private static bool MatchesSchema(MeterAppResource resource, CoreSchema schema)
+    {
+        if (!resource.PrimaryKey.SequenceEqual(schema.Keys))
+            return false;
+
+        var fields = resource.Fields.ToDictionary(field => field.Name, StringComparer.Ordinal);
+        return schema.RequiredStrings.All(name => fields.TryGetValue(name, out var field) && field.Required && field.Type == "string") &&
+            schema.RequiredIntegers.All(name => fields.TryGetValue(name, out var field) && field.Required && field.Type == "integer") &&
+            schema.OptionalStrings.All(name => !fields.TryGetValue(name, out var field) || field.Type == "string");
     }
 
     private static MeterAppResource ParseResource(JsonElement item)
@@ -110,4 +126,6 @@ public sealed class MeterAppManifest
 
     private static bool IsIdentifier(string value) => value.Length > 0 && char.IsAsciiLetterLower(value[0]) &&
         value.All(character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character == '_');
+
+    private sealed record CoreSchema(string[] Keys, string[] RequiredStrings, string[] RequiredIntegers, string[] OptionalStrings);
 }

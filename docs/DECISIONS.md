@@ -108,11 +108,15 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
-### Vor Auth-Integrationstest / lokaler Vorschau
-- Konkrete Keycloak-Version und vorhandenen Testclient einschließlich Audience- und Rollenmapper prüfen. Zugangsdaten ausschließlich in lokaler Secret-Konfiguration setzen.
+### Vor Abschluss von Etappe 2 / lokaler Vorschau
+- Externen Keycloak-Issuer, Client-ID und öffentliche Vorschau-Origin bestätigen. Prüfen, ob der Client bereits besteht und die Audience- und Rollenmapper gesetzt sind. Zugangsdaten ausschließlich in lokaler Secret-Konfiguration setzen.
+- HTTPS-Vorschau über bestehenden vertrauenswürdigen Reverse Proxy (Empfehlung) oder eine ausdrücklich auf die isolierte Loopback-Testvorschau begrenzte HTTP-Ausnahme festlegen. Produktive Cookies bleiben Secure.
+- API-Routen für persönliche Spracheinstellungen (`PATCH /api/v1/me/preferences` empfohlen, alternativ GET/PUT `/api/v1/settings`) und Direktprüfung der Admin-Autorisierung (`GET /api/v1/admin/status`) bestätigen.
+- SDK-Sicherheitsupdate auf 10.0.405 (enthält die korrigierte .NET-Runtime 10.0.16; Empfehlung) oder den bisherigen SDK-Pin 10.0.401 bei Auth-Vorschau im gepatchten Runtime-Container beibehalten. Die transitive OIDC-Sicherheitsabhängigkeit wurde bereits auf die sichere Version korrigiert.
 ### Vor Katalogimplementierung
-- Welche Identity-Daten übernehmen?
-- Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
+- Vollständigen belegten Identity-Graphen einschließlich Quellen, Märkten und Aliasbedingungen (Empfehlung) oder Teilimport mit Generationen/Facelifts und den benötigten Aliasen/Belegen bestätigen. Tatsächlicher Umfang und Feldstruktur sind in CATALOG-SYNC.md dokumentiert.
+- [Review-Punkt 10](REVIEW.md#10-katalogidentität-und-fehlerbehandlung) vollständig übernehmen (Empfehlung) oder die bisherige Spezifikation beibehalten. Die technischen Release-, Archiv-, CSV- und Sperrgrundlagen sind bereits geprüft.
+- Laufzeitimport mit Quellen-/Lizenzbelegen und Attribution in App und README (Empfehlung) oder zunächst README-Attribution und spätere separate Freigabe der In-App-Attribution bestätigen. Die Datenlizenz und Größenlimits wurden anhand konkreter Releases geprüft.
 ### Vor fachlichem Datenmodell/UX
 - API-Routen und Verfahren für konkurrierende Änderungen vor der jeweiligen Umsetzung bestätigen.
 - Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.

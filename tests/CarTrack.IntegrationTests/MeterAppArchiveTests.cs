@@ -74,6 +74,9 @@ public sealed class MeterAppArchiveTests
     [InlineData("missing_core")]
     [InlineData("duplicate")]
     [InlineData("wrong_key")]
+    [InlineData("missing_required_field")]
+    [InlineData("wrong_core_type")]
+    [InlineData("optional_required_field")]
     [InlineData("unsafe_path")]
     [InlineData("invalid_hash")]
     public async Task InvalidManifestsAreRejected(string corruption)
@@ -101,16 +104,24 @@ public sealed class MeterAppArchiveTests
 
     private static FixtureResource[] CreateFixture() =>
     [
-        CreateResource("sources", ["source_id"]),
-        CreateResource("vehicle_types", ["vehicle_type_id"]),
-        CreateResource("makes", ["make_id"]),
-        CreateResource("models", ["model_id", "vehicle_type_id"]),
-        CreateResource("model_years", ["year", "model_id", "vehicle_type_id"]),
-        CreateResource("model_year_sources", ["year", "model_id", "vehicle_type_id", "source_id"]),
+        CreateResource("sources", ["source_id"],
+            ["source_id", "source_name", "source_url", "license", "region", "description", "retrieved_at"], ["year_from", "year_to"]),
+        CreateResource("vehicle_types", ["vehicle_type_id"], ["vehicle_type_name"], ["vehicle_type_id"]),
+        CreateResource("makes", ["make_id"], ["make_name"], ["make_id"]),
+        CreateResource("models", ["model_id", "vehicle_type_id"], ["make_name", "model_name"],
+            ["model_id", "vehicle_type_id", "make_id", "first_year", "last_year", "year_count"]),
+        CreateResource("model_years", ["year", "model_id", "vehicle_type_id"], [], ["year", "model_id", "vehicle_type_id", "make_id"]),
+        CreateResource("model_year_sources", ["year", "model_id", "vehicle_type_id", "source_id"], ["source_id"],
+            ["year", "model_id", "vehicle_type_id"]),
     ];
 
-    private static FixtureResource CreateResource(string name, string[] keys) => new(name, keys,
-        Encoding.UTF8.GetBytes(string.Join(',', keys) + "\n" + string.Join(',', keys.Select(_ => "1")) + "\n"));
+    private static FixtureResource CreateResource(string name, string[] keys, string[] strings, string[] integers)
+    {
+        var fields = strings.Select(field => new MeterAppField(field, "string", true))
+            .Concat(integers.Select(field => new MeterAppField(field, "integer", true))).ToArray();
+        var csv = string.Join(',', fields.Select(field => field.Name)) + "\n" + string.Join(',', fields.Select(_ => "1")) + "\n";
+        return new FixtureResource(name, keys, fields, Encoding.UTF8.GetBytes(csv));
+    }
 
     private static async Task<MeterAppManifest> ReadManifestAsync(FixtureResource[] fixture, string? corruption = null)
     {
@@ -130,7 +141,14 @@ public sealed class MeterAppArchiveTests
                 sha256 = corruption == "invalid_hash" ? "invalid" : Convert.ToHexString(SHA256.HashData(resource.Bytes)),
                 schema = new
                 {
-                    fields = resource.Keys.Select(key => new { name = key, type = "string", constraints = new { required = true } }),
+                    fields = resource.Fields
+                        .Where(field => corruption != "missing_required_field" || field.Name != "model_name")
+                        .Select(field => new
+                        {
+                            name = field.Name,
+                            type = corruption == "wrong_core_type" && field.Name == "model_id" ? "string" : field.Type,
+                            constraints = new { required = corruption != "optional_required_field" || field.Name != "model_name" },
+                        }),
                     primaryKey = corruption == "wrong_key" && resource.Name == "models" ? ["model_id"] : resource.Keys,
                 },
             }),
@@ -171,5 +189,5 @@ public sealed class MeterAppArchiveTests
         tar.WriteEntry(new GnuTarEntry(TarEntryType.RegularFile, name) { DataStream = data });
     }
 
-    private sealed record FixtureResource(string Name, string[] Keys, byte[] Bytes);
+    private sealed record FixtureResource(string Name, string[] Keys, MeterAppField[] Fields, byte[] Bytes);
 }
