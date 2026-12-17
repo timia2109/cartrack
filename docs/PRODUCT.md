@@ -144,6 +144,11 @@ Nur der jeweilige Benutzer darf seinen Papierkorb einsehen, Einträge wiederhers
 ### Wiederherstellung
 Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne Konflikte lässt sich ein Eintrag direkt wiederherstellen. Andernfalls zeigt der Dialog die doppelte FIN oder die betroffenen Kennzeichen- und Besitzzeiträume. Nutzer können die wiederherzustellenden Angaben dort korrigieren. CarTrack überschreibt keine bestehenden Daten und führt keine Fahrzeuge automatisch zusammen.
 
+## Gestaltung
+CarTrack verwendet Anthrazit, Weiß und kräftiges Blau mit dezenten Anleihen an das Automobildesign. Die Oberfläche folgt standardmäßig dem hellen oder dunklen Systemdesign. Jeder Benutzer kann dauerhaft „Hell“, „Dunkel“ oder „System“ wählen.
+
+Auf Desktop, Tablet und Smartphone stehen Fahrzeugbilder im Vordergrund. Abgerundete Karten mit dezenten Schatten zeigen Modellbezeichnung und Kennzeichen, soweit vorhanden. Farbe und Text kennzeichnen aktuelle und ehemalige Fahrzeuge. Die Historie zeigt eine vertikale Zeitleiste, die Statistikseite kombiniert Kennzahlenkarten und Diagramme. Übergänge bleiben dezent.
+
 ## Navigation
 Das Dashboard zeigt Kennzahlen, letzte Aktivitäten und die Schnellerfassung. Die Garage gliedert eigene Fahrzeuge nach aktuellem und früherem Besitz. „Fahrzeuge“ umfasst alle erfassten Fahrzeuge. Die Historie zeigt Fahrereignisse und Besitzzeiträume chronologisch. Weitere Ziele sind Statistiken, Papierkorb und Einstellungen. Nur Administratoren sehen „Administration“.
 
@@ -152,6 +157,8 @@ Auf dem Desktop stehen die Ziele in einer einklappbaren linken Seitenleiste. Die
 Auf dem Smartphone bietet die untere Navigationsleiste Dashboard, Garage, Schnellerfassung, Historie und Menü. Das Menü erschließt die übrigen Ziele. Formulare sind für Touchbedienung ausgelegt.
 
 ## MVP-Abnahme
+- In der Einstellung „System“ folgt die Oberfläche einem Wechsel des Systemdesigns. Eine manuelle Auswahl bleibt nach erneuter Anmeldung erhalten und beeinflusst keine anderen Konten.
+- Auf Desktop, Tablet und Smartphone beide Designs auf lesbare Kontraste prüfen. Navigation, Formulare und Dialoge sind per Tastatur mit sichtbarem Fokus bedienbar. Der Besitzstatus bleibt ohne Farbinformation verständlich.
 - Die Schnellerfassung ist auf dem Desktop über „Fahrt erfassen“ und auf dem Smartphone direkt über die untere Leiste erreichbar. Das Ein- und Ausklappen der Seitenleiste erhält die aktuelle Ansicht. In beiden Layouts sehen nur Administratoren den Administrationsbereich.
 - Nach Auswahl und erfolgreicher Speicherung eines Wikimedia-Bildes die Galerie bei unerreichbarem Bilddienst neu laden. Bild und Quellenangaben bleiben sichtbar. Nicht ausgewählte Vorschläge sind nicht dauerhaft gespeichert.
 - Wählen zwei Benutzer dasselbe öffentliche Bild, bleiben ihre Zuordnungen privat. Das Entfernen einer Zuordnung lässt die andere intakt.

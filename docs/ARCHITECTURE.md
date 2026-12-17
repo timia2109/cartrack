@@ -62,6 +62,8 @@ Die drei Backend-Testprojekte verwenden xUnit mit den integrierten Assertions (`
 Automatisierte Tests mit Datenbankzugriff verwenden über `Testcontainers.PostgreSql` eigene kurzlebige Container mit PostgreSQL 16. Die Datenbank und das Volume der lokalen Vorschau bleiben unangetastet.
 
 ## Frontend
+Die Gestaltung basiert auf Tailwind CSS und daisyUI. Inter wird lokal ausgeliefert, Icons stammen aus Lucide React. CarTrack lädt keine externen Schriftarten und bindet keine Tracking-Dienste ein.
+
 React SPA + TypeScript, Bun als Paketmanager/Bundler/Devserver, Tailwind CSS + daisyUI. `bun install --frozen-lockfile`; Build-Skript via `Bun.build` mit Tailwind-Plugin (nicht blind CLI-Plugin-Flags verwenden). Entwicklungsserver separat, API-Zugriff über begrenzten Dev-Proxy oder explizit konfigurierte Dev-Origin; keine permissive Produktions-CORS. SPA-Routing fallback nur für UI-Routen, API-404 bleibt API-404. Bun ist nicht im Produktionslaufzeitimage erforderlich. React Router/TanStack Query sind Vorschläge; bestätigen.
 
 ## Internationalisierung

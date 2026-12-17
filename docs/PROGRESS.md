@@ -335,5 +335,10 @@
 - Menüziele, Zugriffsregeln und Abnahmekriterien abgeglichen. `git diff --check` ohne Befund. Keine UI-Tests in der Spezifikationsphase.
 - Commit: `chore: specify responsive navigation and quick entry`
 
+## 17.12.2026 — Etappe 0, Gestaltung
+- Gestaltung und persönliche Designwahl bestätigt. Routing und Verwaltung von API-Daten bleiben offen.
+- Frontend, Benutzermodell und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine UI-Tests in der Spezifikationsphase.
+- Commit: `chore: specify visual design and per-user theme preferences`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
