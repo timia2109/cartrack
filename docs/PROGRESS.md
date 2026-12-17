@@ -185,5 +185,10 @@
 - Profilfelder, Datenmodell und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify optional vehicle profile fields for the MVP`
 
+## 17.12.2026 — Etappe 0, Maßeinheiten
+- Metrische Speicherwerte, Eingabealternativen und lokalisierte Anzeige bestätigt.
+- Umrechnungsbeispiel rechnerisch geprüft, `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify metric vehicle units and display conversions`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

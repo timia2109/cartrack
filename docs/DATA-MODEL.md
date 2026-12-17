@@ -32,14 +32,19 @@ erDiagram
 | OwnershipPeriod | Id, VehicleId, From, Until?; optional OwnershipType/Notes; Preise/Kilometerstände nur nach Freigabe |
 | LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
 | PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, FirstObservedOn?, LastObservedOn?; ausdrücklicher Status für bestätigte vs. lediglich beobachtete Zuordnung empfohlen |
-| TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, FuelType?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, GearCount?, BatteryCapacityKWh?, ElectricRange?, ChargingPower?, TopSpeed?, Acceleration0To100Kmh?, Length?, Width?, Height?, Wheelbase?, CurbWeight?, GrossVehicleWeightRating?, BodyStyle?, DoorCount?, SeatCount? |
+| TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, FuelType?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, GearCount?, BatteryCapacityKWh?, ElectricRangeKm?, ChargingPowerKw?, TopSpeedKmh?, Acceleration0To100KmhSeconds?, LengthMm?, WidthMm?, HeightMm?, WheelbaseMm?, CurbWeightKg?, GrossVehicleWeightRatingKg?, BodyStyle?, DoorCount?, SeatCount? |
 | VehicleImage | Id, VehicleId, SourceType, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, optional CacheReference, CreatedAt; bei Bildfeature |
 
 Bei der ersten berechtigten Anmeldung erhalten `CreatedAt` und `LastLoginAt` den Anmeldezeitpunkt. Auch bei parallelen Erstanmeldungen entsteht genau ein Benutzer pro `(Issuer, Subject)`. Folgeanmeldungen aktualisieren `DisplayName` aus Keycloak und `LastLoginAt`. Die persönliche Sprachwahl (`de`, `en` oder ohne Auswahl die Browsersprache mit englischem Fallback) und `CreatedAt` bleiben erhalten. Die Benutzertabelle speichert keine Passwörter, E-Mail-Adressen oder Rollen.
 
 Die Fahrzeugtypauswahl ist eine persönliche Einstellung des Benutzers. Sie verändert weder gemeinsame Katalogdaten noch bestehende Fahrzeugzuordnungen.
 
-Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindestens Hersteller und Modell; Referenzen können fehlen. Keine Ableitung nicht vorhandener Motor-/Ausstattungsdaten. Leistung in PS kann aus kW berechnet werden (metrische PS). Freitext ggf. für nicht abgedeckte Fahrzeugtypen statt falscher Pflichtwerte.
+Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindestens Hersteller und Modell; Referenzen können fehlen. Keine Ableitung nicht vorhandener Motor-/Ausstattungsdaten. Freitext ggf. für nicht abgedeckte Fahrzeugtypen statt falscher Pflichtwerte.
+
+## Metrische Einheiten
+Pro Messgröße wird ein Wert gespeichert. Leistung und Ladeleistung in kW, Batteriekapazität in kWh und Beschleunigungszeit in Sekunden unterstützen Dezimalwerte. Für Hubraum gilt cm³, für Drehmoment Nm, für Reichweite km, für Höchstgeschwindigkeit km/h, für Abmessungen mm und für Gewicht kg.
+
+Bei Eingabe in metrischen PS oder Litern rechnet CarTrack in die Speichereinheit um (1 PS = 0,73549875 kW, 1 l = 1.000 cm³). Rundung für die Anzeige darf den gespeicherten Wert nicht verändern.
 
 ## Baujahr, Modelljahr und Erstzulassung
 Alle drei Angaben sind unabhängig und optional. Baujahr und Modelljahr sind Jahreszahlen. Das Modelljahr kann auch ohne Katalogreferenz erfasst werden. Die Erstzulassung behält beim Speichern, Lesen und Bearbeiten die eingegebene Genauigkeit (Jahr, Monat mit Jahr oder vollständiges Datum). Fehlende Bestandteile bleiben unbekannt. Kein Feld wird aus einem anderen abgeleitet.

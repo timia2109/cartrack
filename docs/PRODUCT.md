@@ -28,6 +28,9 @@ Die Schnellerfassung verlangt für das Fahrzeug nur Hersteller und Modell. Alle 
 
 Katalogwerte können übernommen werden, wenn sie für das ausgewählte Fahrzeug eindeutig belegt sind. Unbekannte oder mehrdeutige Werte bleiben bis zur manuellen Eingabe leer.
 
+## Maßeinheiten
+Im MVP gelten [metrische Einheiten](DATA-MODEL.md#metrische-einheiten). Leistung lässt sich in PS oder kW eingeben, Hubraum in Litern oder cm³. CarTrack zeigt für beide Angaben jeweils beide Einheiten an. Abmessungen erscheinen in Millimetern oder Metern. Die gewählte Sprache bestimmt die Zahlenformatierung. Imperiale Einheiten sind im MVP nicht vorgesehen.
+
 ## Jahresangaben und Erstzulassung
 Das Baujahr bezeichnet das Herstellungsjahr. Das Modelljahr des Herstellers kann manuell angegeben oder aus dem Katalog gewählt werden. Für die Erstzulassung genügt je nach Kenntnis das Jahr, Monat und Jahr oder ein vollständiges Datum. Alle drei Angaben können leer bleiben. Bei ungewöhnlichen Kombinationen wie einer Erstzulassung vor dem Baujahr zeigt CarTrack eine Warnung und erlaubt das Speichern.
 
@@ -41,6 +44,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- 110 kW und 1.968 cm³ erscheinen auf Deutsch als „150 PS (110 kW) · 2,0 l (1.968 cm³)“. Beim Sprachwechsel und erneuten Speichern ohne Änderungen bleiben die ursprünglichen Werte erhalten. Die Eingabe von 1,968 l ergibt denselben Hubraum.
 - Nach der Schnellerfassung lässt sich jedes optionale Profilfeld unabhängig ergänzen, ändern und wieder leeren. Nach erneutem Öffnen bleiben die übrigen Angaben unverändert. Mehrdeutige Katalogdaten führen zu keiner Vorbelegung.
 - Nach Speichern und erneutem Öffnen bleiben beispielsweise `2023`, `03/2023` und `15.03.2023` als drei unterschiedliche Genauigkeiten der Erstzulassung erhalten. Leere Jahresangaben bleiben leer. Bei Baujahr 2022 und Erstzulassung 2021 erscheint eine Warnung, beide Werte lassen sich unverändert speichern.
 - Ein Fahrzeug lässt sich allein mit Hersteller und Modell anlegen. Passen im Übergangsjahr mehrere Generationen oder Facelift-Stände, bleiben sie zur Auswahl und die Zuordnung bleibt bis zur Bestätigung offen. Manuelle Ergänzungen verändern den gemeinsamen Katalog nicht.
