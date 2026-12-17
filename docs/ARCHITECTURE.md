@@ -69,7 +69,7 @@ Automatisierte Tests mit Datenbankzugriff verwenden über `Testcontainers.Postgr
 ## Frontend
 Die Gestaltung basiert auf Tailwind CSS und daisyUI. Inter wird lokal ausgeliefert, Icons stammen aus Lucide React. CarTrack lädt keine externen Schriftarten und bindet keine Tracking-Dienste ein.
 
-React SPA + TypeScript, Bun als Paketmanager/Bundler/Devserver, Tailwind CSS + daisyUI. `bun install --frozen-lockfile`; Build-Skript via `Bun.build` mit Tailwind-Plugin. Entwicklungsserver separat mit einem begrenzten Bun-Dev-Proxy für API- und Authentifizierungsrouten unter derselben Browser-Origin. Keine permissive Produktions-CORS. SPA-Routing fallback nur für UI-Routen, API-404 bleibt API-404. Bun ist nicht im Produktionslaufzeitimage erforderlich.
+React SPA + TypeScript 7, Bun als Paketmanager/Bundler/Devserver, Tailwind CSS + daisyUI. `bun install --frozen-lockfile`; Build-Skript via `Bun.build` mit Tailwind-Plugin. Entwicklungsserver separat mit einem begrenzten Bun-Dev-Proxy für API- und Authentifizierungsrouten unter derselben Browser-Origin. Keine permissive Produktions-CORS. SPA-Routing fallback nur für UI-Routen, API-404 bleibt API-404. Bun ist nicht im Produktionslaufzeitimage erforderlich.
 
 React Router steuert die Navigation. TanStack Query verwaltet API-Abfragen, Aktualisierungen und den flüchtigen Cache. HTTP-Anfragen verwenden die native `fetch`-API. Persönliche Fahrzeugdaten dürfen im Browser nur im Arbeitsspeicher zwischengespeichert werden. Bei Abmeldung oder Kontowechsel den persönlichen Cache leeren und verhindern, dass verspätete Antworten Daten des vorherigen Kontos einblenden.
 

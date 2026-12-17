@@ -430,5 +430,12 @@
 - Release-Build mit 0 Fehlern und 0 Warnungen, alle zwölf Integrationstests gegen PostgreSQL 16 bestanden. Temporäre Testdateien prüften Auslieferung von HTML und JavaScript, Fallback für verschachtelte UI-Routen und fehlende Assets. Der echte Bun-Build folgt im nächsten Slice.
 - Commit: `feat: serve SPA routes through the API host`
 
+## 17.12.2026 — Etappe 1, Bun-SPA und Internationalisierung
+- TypeScript 7 bestätigt. React 19.3.1, TypeScript 7.0.2, Tailwind 4.3.5, daisyUI 5.8.3, i18next/react-i18next und Testbibliotheken über Bun 1.4.4 mit Lockfile eingerichtet. Deklarative deutsche und englische Sprachressourcen, Browsersprachauswahl, Sprachwechsel im Speicher und englischer Fallback. Systemdesign, lokale Inter-Schrift und deren mitgelieferter Lizenztext.
+- Bun-Build über die JavaScript-API mit Tailwind-Plugin generiert das `wwwroot` des ASP.NET-Core-Hosts. Separater lokaler Devserver mit begrenztem Proxy, der Redirects und Cookies erhält und fremde Forwarded-Header entfernt.
+- `bun install --frozen-lockfile`, `bun run typecheck`, `bun run build` erfolgreich. Vier Tests mit `bun test` bestanden (Sprachauswahl und Wechsel, Proxy-Route, Redirects/Cookies und Header). HTTP-Smoke-Test des tatsächlichen Bun-Devservers mit lokalem Test-Backend: HTML, verschachtelte UI-Route und Health-Proxy jeweils HTTP 200; unbekannte API-Route HTTP 404. Die zwölf Host-Integrationstests des vorigen Checkpoints wurden ebenfalls erfolgreich ausgeführt.
+- Anmeldung, dauerhafte persönliche Spracheinstellungen und fachliche Ansichten folgen. Nächster Schritt: gemeinsames Docker-Image und isolierte Test-Compose-Vorschau.
+- Commit: `feat: scaffold the localized Bun frontend`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

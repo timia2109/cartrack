@@ -95,6 +95,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – xUnit v3 als einheitliche Testframework-Generation für die neuen .NET-10-Testprojekte bestätigt.
 - 17.12.2026 – [Review-Punkt 13](REVIEW.md#13-vorschau-backup-und-upgrades) vollständig bestätigt. Explizites Test-Compose-Projekt, getrennte lokale Konfiguration, eingeschränkte Anwendungsrolle, Startabbruch bei inkompatiblem Schema, Backup vor Upgrade und Wiederherstellung mit passender Anwendungsversion begrenzen versehentliche Änderungen und ermöglichen einen sicheren Rückweg. Nach Rücksicherung vor Freigabe alte Sitzungen invalidieren.
 - 17.12.2026 – Begrenzter Bun-Dev-Proxy für API- und Authentifizierungsrouten bestätigt. Browser-Anfragen und Cookies verwenden so in der getrennten lokalen Entwicklung dieselbe Origin. Produktionsbetrieb bleibt beim gemeinsamen ASP.NET-Core-Host.
+- 17.12.2026 – TypeScript 7 als stabile Hauptversion für den nativen Typecheck bestätigt. Bun bleibt für Paketverwaltung, Bundling, Entwicklungsserver und Frontendtests zuständig.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Konkrete Endpunkte sind Vorschläge.

@@ -1,12 +1,23 @@
 # CarTrack
 
-Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Etappe 1 (Host und PostgreSQL-Persistenz).
+Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Etappe 1 (Host, PostgreSQL-Persistenz und SPA-Basis).
 
 CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughistorie: gefahrene Fahrzeuge, eigene Fahrzeuge mit Besitzzeiträumen und wiederverwendbare Kennzeichen mit zeitlicher Zuordnung. Der Fahrzeugkatalog wird lokal in PostgreSQL gehalten.
 
 ## Lokaler Entwicklungsstart
 
-Der Host benötigt das in `global.json` fixierte .NET SDK und eine eigene PostgreSQL-16-Datenbank mit den [Berechtigungen aus der Spezifikation](docs/DELIVERY.md#datenbankberechtigungen). `ConnectionStrings__CarTrack` über die lokale, nicht eingecheckte Konfiguration bereitstellen.
+Der Host benötigt das in `global.json` fixierte .NET SDK, Bun 1.4.4 und eine eigene PostgreSQL-16-Datenbank mit den [Berechtigungen aus der Spezifikation](docs/DELIVERY.md#datenbankberechtigungen). `ConnectionStrings__CarTrack` über die lokale, nicht eingecheckte Konfiguration bereitstellen.
+
+Frontend vorbereiten und in das generierte `wwwroot` des Hosts bauen.
+
+```sh
+cd src/CarTrack.Web
+bun install --frozen-lockfile
+bun run typecheck
+bun test
+bun run build
+cd ../..
+```
 
 ```sh
 dotnet restore CarTrack.slnx --locked-mode
@@ -14,7 +25,9 @@ dotnet build CarTrack.slnx --no-restore
 dotnet run --project src/CarTrack.Api --no-build -- --urls http://127.0.0.1:8080
 ```
 
-`http://127.0.0.1:8080/health/live` prüft die Reaktionsfähigkeit des Prozesses. `http://127.0.0.1:8080/health/ready` prüft die Datenbank und den Migrationsstand. Die Migrationen erfolgen automatisch beim Start. Anmeldung und SPA folgen in den nächsten Checkpoints.
+Die bisherige SPA ist unter `http://127.0.0.1:8080/` erreichbar. `http://127.0.0.1:8080/health/live` prüft die Reaktionsfähigkeit des Prozesses. `http://127.0.0.1:8080/health/ready` prüft die Datenbank und den Migrationsstand. Die Migrationen erfolgen automatisch beim Start. Die Anmeldung folgt in Etappe 2.
+
+Für die getrennte Frontend-Entwicklung den Host wie oben starten und in einem zweiten Terminal `cd src/CarTrack.Web` und `bun run dev` ausführen. Die SPA ist unter `http://127.0.0.1:3000/` erreichbar. Der lokale Dev-Proxy leitet API-, Auth- und Health-Routen an den Backend-Origin `http://127.0.0.1:8080` weiter. Bei Bedarf konfiguriert `CARTRACK_API_ORIGIN` einen anderen lokalen HTTP(S)-Origin.
 
 Die Startup-Integrationstests benötigen Docker und verwenden eigene kurzlebige PostgreSQL-16-Container.
 
