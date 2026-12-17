@@ -15,6 +15,7 @@ Die separate Datei `compose.test.yaml` im Repository-Stamm startet CarTrack und 
 ## Konfigurationsvertrag (Namen Vorschläge)
 - `ConnectionStrings__CarTrack`
 - `Authentication__Authority`, `Authentication__ClientId`, `Authentication__ClientSecret` für den vertraulichen Keycloak-Client (nur serverseitig)
+- `Authentication__IdleTimeout` (7 Tage), `Authentication__AbsoluteTimeout` (30 Tage), `Authentication__RevalidationInterval` (15 Minuten)
 - `CatalogSync__Enabled`, `CatalogSync__Interval`, `CatalogSync__RunOnStartup`, `CatalogSync__Repository`, Timeouts/Größenlimits und optional GitHub-Token mit minimalen Rechten
 - `VehicleImages__Enabled`, Cache-Konfiguration (wenn umgesetzt)
 - Logging und optional OTLP-Endpoint (keine Pflicht)

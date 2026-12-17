@@ -25,6 +25,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Zugang nur mit der Rolle `user` des konfigurierten CarTrack-Clients. So lässt sich der Zugriff in Keycloak gezielt vergeben, auch wenn weitere Anwendungen denselben Realm nutzen.
 - 17.12.2026 – JIT-Provisioning nach Rollenprüfung mit dem [lokalen Benutzermodell](DATA-MODEL.md#private-entitäten-kern). Die Zuordnung über `(Issuer, Subject)` hält Fahrzeuge und Einstellungen auch bei Namensänderungen mit derselben Identität verbunden. Rollenentzug löscht keine Daten.
 - 17.12.2026 – Technische Administration im MVP erfordert die CarTrack-Client-Rollen `user` und `admin`. Importsteuerung und Betriebsinformationen sind damit von privaten Fahrzeugdaten getrennt. Benutzer und Rollen bleiben in Keycloak, Systemeinstellungen in der Deployment-Konfiguration.
+- 17.12.2026 – [Laufende Sitzungen](ARCHITECTURE.md#laufende-sitzungen) mit konfigurierbaren Grenzen von 7 Tagen Inaktivität und 30 Tagen Gesamtdauer. Die erneute Prüfung nach 15 Minuten bei Nutzung begrenzt die Dauer veralteter Rechte. Bei fälliger Prüfung ohne erreichbaren IdP bleibt der Zugriff gesperrt.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -32,7 +33,7 @@ Separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
 - Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend).
-- Keycloak: Speicherort der Data-Protection-Schlüssel, Realm/Issuer/Client-Konfiguration und Verhalten laufender Sitzungen bei Rollenentzug. Keine Geheimnisse im Chat/Repo voraussetzen.
+- Keycloak: Speicherort der Data-Protection-Schlüssel, Realm/Issuer/Client-Konfiguration und technisches Verfahren zur erneuten Prüfung von Kontostatus und Rollen. Keine Geheimnisse im Chat/Repo voraussetzen.
 - PostgreSQL-Zielversion, Rechte für Migrationen und Extensions sowie Absicherung paralleler Starts. Für den Produktivbetrieb vorhandene Instanz oder Compose-Beispiel (beides unterstützbar).
 ### Vor Katalogimplementierung
 - Welche Fahrzeugtypen/Länder anzeigen? Passenger Car und MPV initial naheliegend, keine anderen Typen ohne Klärung ausschließen. Welche Alias-/Identity-/Generationsdaten übernehmen, Umgang mit Modelljahr vs Baujahr.

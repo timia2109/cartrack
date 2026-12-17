@@ -111,5 +111,11 @@ Der Host verlangt für jeden Admin-Endpunkt beide Client-Rollen `user` und `admi
 
 Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. Nutzer dürfen keine fremden Fahrzeuge/Kennzeichen verknüpfen. Unbefugte IDs ohne Informationsleck behandeln. Keine sensitiven Request-Bodies, Querystrings, FIN/Kennzeichen oder Tokens in Logs/Telemetry. Ein gemeinsamer Katalog enthält niemals private Daten.
 
+### Laufende Sitzungen
+- Nach 7 Tagen Inaktivität endet die Sitzung. Aktivität verlängert die Inaktivitätsfrist automatisch, höchstens bis 30 Tage nach der ursprünglichen Anmeldung. Kürzere Keycloak-Grenzen gelten weiterhin. Alle drei Zeitlimits einschließlich des Prüfintervalls sind konfigurierbar.
+- Sobald seit der letzten erfolgreichen Berechtigungsprüfung 15 Minuten vergangen sind, prüft der Host vor dem nächsten geschützten Zugriff den aktuellen Kontostatus und die Client-Rollen bei Keycloak. Aktivität allein verschiebt diesen Prüfzeitpunkt nicht.
+- Bei deaktiviertem Konto oder fehlender Rolle `user` endet die lokale Sitzung. Fehlt nur `admin`, entfallen die Admin-Rechte vor Ausführung der Anfrage. Die normale Nutzung bleibt möglich.
+- Ist Keycloak bei fälliger Prüfung nicht erreichbar, verweigert der Host geschützte Zugriffe bis zur erfolgreichen Prüfung. Fehlversuche setzen das Prüfintervall nicht zurück. Abgelaufene Sitzungen erfordern eine neue Anmeldung.
+
 ## Ausfallverhalten
-Externe Katalog-/Bilddienste gehören nicht zum kritischen Request-Pfad. API startet mit DB und vorhandenen Daten, erster Import im Hintergrund. Ohne Katalog manuelle Eingabe; Datenstand anzeigen. Keycloak ist für Login/ggf. Tokenerneuerung erforderlich. In Produktion ist keine dauerhaft verfügbare Internetverbindung für Fahrzeugdaten nötig; keine echte Client-Offline-Funktion vereinbart.
+Externe Katalog-/Bilddienste gehören nicht zum kritischen Request-Pfad. API startet mit DB und vorhandenen Daten, erster Import im Hintergrund. Ohne Katalog manuelle Eingabe; Datenstand anzeigen. Keycloak ist für Anmeldung und fällige Berechtigungsprüfungen erforderlich. In Produktion ist keine dauerhaft verfügbare Internetverbindung für Fahrzeugdaten nötig; keine echte Client-Offline-Funktion vereinbart.

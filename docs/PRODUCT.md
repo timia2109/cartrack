@@ -23,7 +23,7 @@ CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und be
 - Auch Administratoren können über CarTrack weder auf fremde private Daten zugreifen noch deren Existenz anhand direkt eingegebener IDs feststellen.
 - Alle zugelassenen Nutzer können den Katalog durchsuchen und den aktuellen Datenstand sehen. Nur mit beiden CarTrack-Rollen `user` und `admin` ist der Administrationsbereich zugänglich. Dort können Administratoren den Katalogimport starten und Importhistorie, Fehler, Systemstatus und Anwendungsversion einsehen. Die Anzeigen enthalten keine personenbezogenen Daten oder Geheimnisse.
 - Benutzer und Rollen werden in Keycloak verwaltet. Systemeinstellungen bleiben im MVP der Deployment-Konfiguration vorbehalten.
-- Suche und Historie funktionieren bei ausgefallener Fahrzeugdaten-/Bildquelle, sobald lokale Daten verfügbar sind; manuelle Eingabe auch ohne ersten Import. Keycloak bleibt für neue Anmeldungen eine eigene Abhängigkeit. Kein Versprechen einer offlinefähigen Browser-PWA.
+- Suche und Historie funktionieren bei ausgefallener Fahrzeugdaten-/Bildquelle, sobald lokale Daten verfügbar sind; manuelle Eingabe auch ohne ersten Import. Keycloak ist für neue Anmeldungen und fällige Berechtigungsprüfungen erforderlich. Kein Versprechen einer offlinefähigen Browser-PWA.
 - Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
 
 ## Nachrangig / nicht automatisch Teil des MVP

@@ -13,6 +13,9 @@ Jede Etappe in kleine funktionierende Slices teilen. AGENTS.md gilt; echte lokal
 | 6 – Bilder/Optionen | Nur freigegebene optionale Features; ggf. Wikimedia mit Lizenzanzeige, Offline-Fallback. | `feat: add optional model image search` |
 | 7 – Delivery | Produktionspaket und Upgrade mit Startmigration prüfen, Health/Logging, CI/CD und Installationsanleitung. Smoke-Test AMD64/ARM64 soweit Umgebung erlaubt. Keine ungefragte Veröffentlichung. | `build: package single application image`, `ci: configure multi-arch builds`, `docs: add self-hosting guide` |
 
+### Sitzungsprüfungen in Etappe 2
+Mit kontrollierter Zeit Inaktivität, automatische Verlängerung und absolute Laufzeit prüfen. Rollenentzug für beide Rollen, Kontodeaktivierung sowie Keycloak-Ausfall vor und bei Fälligkeit simulieren. Wiederzugriff erst nach erfolgreicher Prüfung innerhalb der gültigen Sitzung testen.
+
 ## Definition of Done pro Slice
 - Anforderungen erfüllt, keine ungeklärte fachliche Entscheidung; Fehlerpfade und Datenschutz berücksichtigt.
 - Relevante Unit-/Integration-/UI-Tests tatsächlich ausgeführt, Build/Lint/Typecheck nach Bedarf. PostgreSQL-spezifische Funktionen gegen PostgreSQL getestet.
