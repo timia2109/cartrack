@@ -70,5 +70,10 @@
 - Konfigurationsvorschlag, Ausfallverhalten und Testplan abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify session limits and Keycloak revalidation`
 
+## 17.12.2026 — Etappe 0, Schlüsselspeicher
+- PostgreSQL als Speicher für den Data-Protection-Schlüsselring bestätigt. Verschlüsselung im Ruhezustand bleibt offen.
+- Architektur, Datenmodell, Betrieb und Testplan abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify PostgreSQL storage for Data Protection keys`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

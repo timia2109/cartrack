@@ -48,5 +48,8 @@ Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindest
 ## Katalog- und Sync-Entitäten (Vorschlag)
 Manufacturer, Model (inkl. VehicleType), ModelYear, optionale Generation/Identity, Alias, Source/Provenance, ExternalReference mit Provider/EntityType/CanonicalExternalKey, Lifecycle/Active-Status, optional CanonicalHash. ProviderState (letzte erfolgreiche Version/Hashes), SyncRun (Start/End/Status/Counts/Fehler ohne private Inhalte). Upstream-Schlüssel sind keine internen Primärschlüssel. Entfallene Katalogdatensätze bleiben referenzierbar; persönliche Snapshots/Referenzen niemals durch Import überschreiben. Reaktivierung/Umbenennung bewahren interne Identität, wenn externe Zuordnung belastbar ist.
 
+## Technische Daten
+Die Tabelle `DataProtectionKeys` enthält den Schlüsselring von ASP.NET Core Data Protection. Sie gehört zum bestehenden `CarTrackDbContext` und wird über dessen gemeinsame EF-Core-Migrationen angelegt.
+
 ## Datenbankregeln
 FKs/Indices, unique `(issuer, subject)`, private Parent-/Child-Ownership sicherstellen (ggf. Composite FK mit UserId für beide Seiten einer Zuordnung), Katalog-FKs kein Cascade auf private Fahrzeuge. Löschpolitik, Export/Benutzerlöschung und Datenaufbewahrung vor Implementierung klären. Indizes für UserId, Fahrzeugdatum, Kennzeichen-Suche, Modellnamen; pg_trgm bei bestätigter Extension-Verfügbarkeit. Keine ungescopten globalen VIN/Kennzeichen-Lookups. EF-Migrationen beinhalten Constraints; Tests gegen echtes PostgreSQL, inklusive paralleler konkurrierender Änderungen.

@@ -99,7 +99,7 @@ Nur POST-Lookup mit Body für Kennzeichen/FIN implementieren. Atomare Use-Cases 
 ## Authentifizierung und Sicherheit
 Der ASP.NET-Core-Host übernimmt als Backend for Frontend (BFF) die Anmeldung über Keycloak. Er verwendet als vertraulicher OIDC-Client den Authorization Code Flow mit PKCE und Client Secret. Er prüft Aussteller, Zielgruppe, Signatur und Gültigkeit des ID-Tokens. Client Secret, Access- und Refresh-Tokens bleiben im Backend. React erhält keine Tokens zur Anmeldung und speichert sie auch nicht im Local Storage.
 
-Der Browser authentifiziert API-Aufrufe über ein mit ASP.NET Core Data Protection geschütztes Sitzungscookie (Secure, HttpOnly, SameSite passend zum OIDC-Ablauf). Die Schlüssel bleiben über Containerwechsel hinweg erhalten. Schreibende Anfragen erfordern CSRF-Schutz. Beim Abmelden beendet der Host die lokale Sitzung und leitet zur zentralen Abmeldung bei Keycloak weiter.
+Der Browser authentifiziert API-Aufrufe über ein mit ASP.NET Core Data Protection geschütztes Sitzungscookie (Secure, HttpOnly, SameSite passend zum OIDC-Ablauf). Der Host speichert den Schlüsselring über `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` im bestehenden `CarTrackDbContext` in PostgreSQL. Die Schlüssel bleiben über Containerwechsel hinweg erhalten. Schreibende Anfragen erfordern CSRF-Schutz. Beim Abmelden beendet der Host die lokale Sitzung und leitet zur zentralen Abmeldung bei Keycloak weiter.
 
 Keine lokale Passwortverwaltung. Lokale Nutzeridentität anhand `(issuer, subject)` statt E-Mail/Name. Kein Vertrauen in frei gesetzte Forwarded Headers. Trusted Proxies konfigurieren.
 
