@@ -32,6 +32,7 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 - `Authentication__IdleTimeout` (7 Tage), `Authentication__AbsoluteTimeout` (30 Tage), `Authentication__RevalidationInterval` (15 Minuten)
 - `CatalogSync__Enabled` (Standard `true`), `CatalogSync__Interval` (24 Stunden)
 - `CatalogSync__RetryDelays__0` (15 Minuten), `CatalogSync__RetryDelays__1` (1 Stunde), `CatalogSync__RetryDelays__2` (6 Stunden)
+- `CatalogSync__MaxRetirementPercent` (Standard 10, Prozentwert je Gruppe)
 - `CatalogSync__Repository`, Timeouts/Größenlimits und optional GitHub-Token mit minimalen Rechten
 - `VehicleImages__Enabled`, Cache-Konfiguration (wenn umgesetzt)
 - Logging und optional OTLP-Endpoint (keine Pflicht)

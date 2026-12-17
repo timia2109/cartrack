@@ -46,6 +46,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Generationen und Facelifts](PRODUCT.md#generationen-und-facelifts) optional unterstützen. Belegte Baureihencodes und Produktionszeiträume erleichtern die Auswahl nach Baujahr, ohne die Erfassung bei lückenhaften Katalogdaten zu blockieren.
 - 17.12.2026 – Baujahr, Modelljahr und Erstzulassung getrennt und optional erfassen. Die Erstzulassung bewahrt die bekannte Genauigkeit bis hin zur reinen Jahresangabe. Warnungen bei ungewöhnlichen Kombinationen ermöglichen die Erfassung unsicherer historischer Angaben ohne erfundene Daten.
 - 17.12.2026 – [Katalogzeitplan](CATALOG-SYNC.md#zeitplan) standardmäßig aktiv mit Erstimport im Hintergrund, danach alle 24 Stunden prüfen. Wartezeiten von 15 Minuten, einer Stunde und sechs Stunden ermöglichen zeitnahe Wiederholungen ohne dauernde Anfragen. Alle Intervalle sind per Umgebungsvariable konfigurierbar.
+- 17.12.2026 – Konfigurierbare Entfallgrenze von 10 % pro Gruppe (Hersteller, Modelle, Modelljahre). Bei Überschreitung in einer Gruppe den gesamten Import abbrechen, damit Zuwächse keine Verluste verdecken. Beim Erstimport fehlt die Vergleichsbasis.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -56,7 +57,7 @@ GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, Reac
 - Zusätzliches Compose-Beispiel für den Produktivbetrieb?
 ### Vor Katalogimplementierung
 - Welche Identity-Daten übernehmen?
-- Schutzschwelle bei unerwarteten Entfällen und HTTP-Timeouts; Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
+- HTTP-Timeouts; Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
 - Kennzeichen initial Deutschland oder international? Genauigkeit von Fahrereignissen, Besitz- und Kennzeichenzeiträumen (Tag vs Monat/Jahr), inklusives Enddatum und gleichentags Wechsel; Umgang mit beobachteten, nicht bestätigten Zeiträumen. Gleichzeitig mehrere Kennzeichen pro Auto?
 - Welche technischen Felder, Nutzungsarten und Besitztypen im MVP? Pflichtdatum, zukünftige Daten, Mehrtagesfahrten, Besitzbeginn unbekannt? FIN-Validierung historischer Fahrzeuge und Duplikatregeln. Löschpolitik und Merge-Verhalten; Preise/Kilometerstände/Statistiken gewünscht?
