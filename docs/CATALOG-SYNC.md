@@ -5,6 +5,9 @@ MeterApp/vehicle-db: GitHub Releases liefern vollständige CSV-Archive `vehicle-
 
 Core-Tabellen laut Upstream: sources, vehicle_types, makes, models, model_years, model_year_sources. Schlüssel eines Modelljahres: `(year, model_id, vehicle_type_id)`; bei Modellen Fahrzeugtyp in Identität berücksichtigen und tatsächliches Manifest prüfen. Markets/Identity/Alias-Daten nach belegter Verfügbarkeit und fachlicher Relevanz importieren. Generationen/Facelifts sind nicht lückenlos, fehlende Informationen null/manuell. Quellen- und Lizenzinformationen erhalten. Die Code-Lizenz (ISC) ist nicht gleich Datenlizenz (Kompilation CC BY 4.0 und jeweilige Quellenbedingungen). Siehe DATA-LICENSE.md; konkrete Lizenzanforderungen vor Redistribution prüfen und in App/README ausweisen.
 
+## Fahrzeugtypen
+Alle im Snapshot enthaltenen Typen und die zugehörigen Modelle importieren. Persönliche Filter wirken ausschließlich auf die lokale Katalogsuche. Die [MeterApp-Dokumentation](https://github.com/MeterApp/vehicle-db) nennt sieben Typen, darunter `Passenger Car`, `Multipurpose Passenger Vehicle (MPV)` und `Truck`. Pick-ups und Transporter sind dort keine eigenen Typen. Die Zuordnung für das gewählte Release prüfen und keine Karosserieform aus Modellnamen ableiten.
+
 ## Ablauf
 1. BackgroundService registrieren; ein Durchlauf gleichzeitig, pro Durchlauf DI-Scope für DbContext; Cancellation respektieren. Intervall konfigurierbar (Vorschlag 24h) und beim Start bei fehlendem/überfälligem Stand. Keine API-Startblockade durch Netzwerkimport.
 2. Manuelle und geplante Importe fordern denselben exklusiven PostgreSQL Advisory Lock mit festem, dokumentiertem Schlüssel wie die Startmigration an. Läuft bereits ein Import oder eine Migration, überspringt der Import den Lauf ohne Wartezeit. Die Sitzung hält die Sperre über den gesamten Lauf und gibt sie auch bei Fehler oder Abbruch vor Rückgabe der Verbindung an den Pool frei.

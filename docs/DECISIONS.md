@@ -39,6 +39,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Ein gemeinsamer exklusiver PostgreSQL Advisory Lock verhindert parallele Migrationen und Katalogimporte über Instanzgrenzen hinweg. Der Host wartet standardmäßig bis zu 60 Sekunden auf die Sperre (konfigurierbar). Bei Timeout oder Migrationsfehler bricht der Start ab.
 - 17.12.2026 – Alle CarTrack-Datenbankobjekte einschließlich der Migrationshistorie liegen in `public`. Die fachliche Trennung bleibt in den .NET-Projekten. Zusätzliche PostgreSQL-Schemas sind damit entbehrlich.
 - 17.12.2026 – UUIDv7 für alle fachlichen Entitäten. Die Erzeugung mit `Guid.CreateVersion7()` in .NET 10 stellt IDs schon vor dem Speichern bereit und erfordert keine PostgreSQL-Extension.
+- 17.12.2026 – Alle verfügbaren Fahrzeugtypen importieren. Persönliche Filter begrenzen nur die Katalogsuche, damit Nutzer die Auswahl später ohne Neuimport erweitern können. Gewünschte Vorauswahl siehe [Fahrzeugtypen](PRODUCT.md#fahrzeugtypen).
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -48,7 +49,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend).
 - Zusätzliches Compose-Beispiel für den Produktivbetrieb?
 ### Vor Katalogimplementierung
-- Welche Fahrzeugtypen/Länder anzeigen? Passenger Car und MPV initial naheliegend, keine anderen Typen ohne Klärung ausschließen. Welche Alias-/Identity-/Generationsdaten übernehmen, Umgang mit Modelljahr vs Baujahr.
+- Vorauswahl für gemischte Quelltypen wie `Truck`? Welche Länder anzeigen? Welche Alias-/Identity-/Generationsdaten übernehmen, Umgang mit Modelljahr vs Baujahr.
 - Importintervall und Schutzschwelle bei unerwarteten Entfällen, Retry/Timeouts; Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
 - Kennzeichen initial Deutschland oder international? Genauigkeit historischer Daten (Tag vs Monat/Jahr), inklusives Enddatum und gleichentags Wechsel; Umgang mit beobachteten, nicht bestätigten Zeiträumen. Gleichzeitig mehrere Kennzeichen pro Auto?

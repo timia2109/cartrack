@@ -135,5 +135,10 @@
 - Datenmodell und Katalogtests abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify application-generated UUIDv7 domain identifiers`
 
+## 17.12.2026 — Etappe 0, Fahrzeugtypen
+- Vollständiger Typimport und persönliche Suchfilter bestätigt. Vorauswahl bei fehlender Trennung von Pick-ups, Transportern und Lkw offen.
+- MeterApp-Dokumentation und Spezifikation abgeglichen. `git diff --check` ohne Befund. Prüfung des konkreten Release-Archivs steht aus.
+- Commit: `chore: specify vehicle type imports and personal search filters`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

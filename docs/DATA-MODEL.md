@@ -35,6 +35,8 @@ erDiagram
 
 Bei der ersten berechtigten Anmeldung erhalten `CreatedAt` und `LastLoginAt` den Anmeldezeitpunkt. Auch bei parallelen Erstanmeldungen entsteht genau ein Benutzer pro `(Issuer, Subject)`. Folgeanmeldungen aktualisieren `DisplayName` aus Keycloak und `LastLoginAt`. Die persönliche Sprachwahl (`de`, `en` oder ohne Auswahl die Browsersprache mit englischem Fallback) und `CreatedAt` bleiben erhalten. Die Benutzertabelle speichert keine Passwörter, E-Mail-Adressen oder Rollen.
 
+Die Fahrzeugtypauswahl ist eine persönliche Einstellung des Benutzers. Sie verändert weder gemeinsame Katalogdaten noch bestehende Fahrzeugzuordnungen.
+
 Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindestens Hersteller und Modell; Referenzen können fehlen. Katalogjahr, Baujahr und Erstzulassung sind unterschiedliche Fakten. Keine Ableitung nicht vorhandener Motor-/Ausstattungsdaten. Leistung in PS kann aus kW berechnet werden (metrische PS). Freitext ggf. für nicht abgedeckte Fahrzeugtypen statt falscher Pflichtwerte.
 
 ## Zeitintervalle und Identität
