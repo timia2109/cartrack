@@ -11,6 +11,8 @@ erDiagram
     MANUFACTURER ||--o{ MODEL : makes
     MODEL ||--o{ MODEL_YEAR : includes
     MODEL ||--o{ GENERATION : includes
+    GENERATION ||--o{ FACELIFT : includes
+    FACELIFT o|--o{ VEHICLE : describes
     MODEL o|--o{ VEHICLE : references
     GENERATION o|--o{ VEHICLE : describes
     VEHICLE ||--o{ DRIVING_EVENT : has
@@ -25,7 +27,7 @@ erDiagram
 | Entität | Felder / Bedeutung |
 |---|---|
 | User | Id (UUIDv7), Issuer, Subject, DisplayName?, Language?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
-| Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, Notizen?, CreatedAt, UpdatedAt |
+| Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/FaceliftId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, Notizen?, CreatedAt, UpdatedAt |
 | DrivingEvent | Id, VehicleId, Date, optional EndDate, UsageType?, Notes?; Datum ist fachlich, kein GPS/Tracking |
 | OwnershipPeriod | Id, VehicleId, From, Until?; optional OwnershipType/Notes; Preise/Kilometerstände nur nach Freigabe |
 | LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
@@ -50,7 +52,9 @@ Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindest
 - Lookup mit Datum liefert bestätigte Zuordnung, vergangene Zuordnungen und unsichere Beobachtungen klar getrennt. Keine automatische Fahrzeug-Zusammenführung.
 
 ## Katalog- und Sync-Entitäten (Vorschlag)
-Manufacturer, Model (inkl. VehicleType), ModelYear, optionale Generation/Identity, Alias, Source/Provenance, ExternalReference mit Provider/EntityType/CanonicalExternalKey, Lifecycle/Active-Status, optional CanonicalHash. ProviderState (letzte erfolgreiche Version/Hashes), SyncRun (Start/End/Status/Counts/Fehler ohne private Inhalte). Upstream-Schlüssel sind keine internen Primärschlüssel. Entfallene Katalogdatensätze bleiben referenzierbar; persönliche Snapshots/Referenzen niemals durch Import überschreiben. Reaktivierung/Umbenennung bewahren interne Identität, wenn externe Zuordnung belastbar ist.
+Manufacturer, Model (inkl. VehicleType), ModelYear, Generation, Facelift, optionale Identity, Alias, Source/Provenance, ExternalReference mit Provider/EntityType/CanonicalExternalKey, Lifecycle/Active-Status, optional CanonicalHash. ProviderState (letzte erfolgreiche Version/Hashes), SyncRun (Start/End/Status/Counts/Fehler ohne private Inhalte). Upstream-Schlüssel sind keine internen Primärschlüssel. Entfallene Katalogdatensätze bleiben referenzierbar; persönliche Snapshots/Referenzen niemals durch Import überschreiben. Reaktivierung/Umbenennung bewahren interne Identität, wenn externe Zuordnung belastbar ist.
+
+Generationen und Facelift-Stände können Baureihencodes und belegte Produktionszeiträume tragen. Katalogreferenzen eines Fahrzeugs müssen zum selben Modell und zur selben Generation passen. Manuelle Angaben zu Generation, Facelift und Baureihencode gehören zum privaten Fahrzeug und erfordern keine Katalogreferenz.
 
 Die eigene Alias-Tabelle speichert alternative Bezeichnungen mit ihrer Quelle und dem belegten Bezug zum Hersteller oder Modell. Aliase dienen der Suche und ersetzen keine Identitätsschlüssel.
 

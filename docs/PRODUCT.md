@@ -10,7 +10,10 @@ CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und be
 4. **Kennzeichenhistorie:** Ein Auto kann verschiedene Kennzeichen tragen, dasselbe Kennzeichen zu unterschiedlichen Zeiten an verschiedene Autos vergeben sein. Beispiel: HER-CT 123 vom 01.01.2021 bis einschließlich 14.07.2022 an Auto A, später an B. Historische Suche nutzt das relevante Datum und zeigt Unsicherheit an. Nutzer bestätigt eine Zuordnung. Unbekannte Gültigkeit von Mietwagenkennzeichen darf nicht zu einer erfundenen dauerhaften Zuordnung werden.
 5. **Details ergänzen:** Farbe, Ausstattung, FIN, Baujahr/Modelljahr/Erstzulassung, Hubraum, Leistung usw. freiwillig; eigene Fahrzeuge können detaillierter erfasst werden. Felder dürfen leer sein, kein Raten aus Modellname oder Bild.
 6. **Historie betrachten:** Liste/Zeitleiste mit Fahrereignissen und Besitzperioden, getrennte Garage für aktuelle/ehemalige eigene Autos, Fahrzeugdetail mit Kennzeichenhistorie, technischen Angaben und optionalem Bild. Suche und Filter. Keine Anzeige fremder Nutzerinformationen.
-7. **Bilder optional:** Modellbilder über Wikidata/Wikimedia Commons recherchieren, Nutzer wählt passenden Kandidaten. Eigenes Bild hat Vorrang, sofern Upload-Scope freigegeben. Platzhalter bei fehlendem Bild. Bilder dürfen nie das Anlegen/Lesen eines Fahrzeugs blockieren. Exakte Generation/Farbe/Ausstattung nicht garantieren. Kein Kennzeichen/FIN in externe Suchanfrage.
+7. **Bilder optional:** Modellbilder über Wikidata/Wikimedia Commons recherchieren, Nutzer wählt passenden Kandidaten. Eigenes Bild hat Vorrang, sofern Upload-Scope freigegeben. Platzhalter bei fehlendem Bild. Bilder dürfen nie das Anlegen/Lesen eines Fahrzeugs blockieren. Bei der Bildersuche nach Möglichkeit die gewählte Generation und das Facelift berücksichtigen. Exakte Generation/Farbe/Ausstattung nicht garantieren. Kein Kennzeichen/FIN in externe Suchanfrage.
+
+## Generationen und Facelifts
+Bei der Erfassung können Nutzer nach der Modellwahl optional eine Generation und einen Facelift-Stand auswählen. Verfügbare Baureihencodes und belegte Produktionszeiträume helfen bei der Auswahl. Ein angegebenes Baujahr grenzt die Vorschläge ein. Fehlende Angaben lassen sich am eigenen Fahrzeug manuell ergänzen.
 
 ## Fahrzeugtypen
 Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in seinen Einstellungen einzelne Typen für die Katalogsuche aktivieren oder deaktivieren. Ohne persönliche Auswahl gelten folgende Standardwerte für die sieben MeterApp-Typen.
@@ -19,6 +22,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Ein Fahrzeug lässt sich allein mit Hersteller und Modell anlegen. Passen im Übergangsjahr mehrere Generationen oder Facelift-Stände, bleiben sie zur Auswahl und die Zuordnung bleibt bis zur Bestätigung offen. Manuelle Ergänzungen verändern den gemeinsamen Katalog nicht.
 - Die Suche findet passende Modelle aus allen Ländern sowie Modelle ohne Marktzuordnung. Es gibt keinen Länderfilter. Ein Wechsel der Oberflächensprache verändert die Treffermenge nicht.
 - Bei je einem passenden Katalogeintrag pro Typ liefert die Suche ohne persönliche Auswahl nur die vier aktiven Typen. Deaktiviert Benutzer A Motorräder, bleiben sie für Benutzer B mit Standardauswahl sichtbar. Bereits erfasste Fahrzeuge bleiben in Garage und Historie sichtbar. Die manuelle Erfassung ist unabhängig vom Filter möglich.
 - Im lokalen Katalog findet `VoLkS goL` den Volkswagen Golf. Bei der Suche nach `Golf` steht das Modell Golf vor Golf Plus. Hersteller-, Modell- und Modelljahrfilter lassen sich kombinieren. Die Live-Suche wartet 300 ms nach der letzten Eingabe und zeigt die Ergebnisse seitenweise an.
