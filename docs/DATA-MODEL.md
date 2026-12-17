@@ -35,7 +35,7 @@ erDiagram
 | LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
 | PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, Status (Confirmed oder Observed), IsPrimary. Einzelne Beobachtungen bleiben über die zugehörigen Fahrereignisse nachvollziehbar. |
 | TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, PowertrainType?, EnergySources?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, GearCount?, BatteryCapacityKWh?, ElectricRangeKm?, ChargingPowerKw?, TopSpeedKmh?, Acceleration0To100KmhSeconds?, LengthMm?, WidthMm?, HeightMm?, WheelbaseMm?, CurbWeightKg?, GrossVehicleWeightRatingKg?, BodyStyle?, DoorCount?, SeatCount? |
-| VehicleImage | Id, VehicleId, SourceType, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, optional CacheReference, CreatedAt; bei Bildfeature |
+| VehicleImage | Id, VehicleId, SourceType (Upload oder Modellbild), IsPrimary, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, CreatedAt. Höchstens ein Hauptbild pro Fahrzeug. Herkunft und Lizenz für externe Bilder erhalten. |
 
 Bei der ersten berechtigten Anmeldung erhalten `CreatedAt` und `LastLoginAt` den Anmeldezeitpunkt. Auch bei parallelen Erstanmeldungen entsteht genau ein Benutzer pro `(Issuer, Subject)`. Folgeanmeldungen aktualisieren `DisplayName` aus Keycloak und `LastLoginAt`. Die persönliche Sprachwahl (`de`, `en` oder ohne Auswahl die Browsersprache mit englischem Fallback) und `CreatedAt` bleiben erhalten. Die Benutzertabelle speichert keine Passwörter, E-Mail-Adressen oder Rollen.
 

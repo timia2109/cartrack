@@ -12,7 +12,12 @@ Finanzielle Funktionen sind für die gesamte Anwendung ausgeschlossen. CarTrack 
 4. **Kennzeichenhistorie:** Ein Auto kann verschiedene Kennzeichen tragen, dasselbe Kennzeichen zu unterschiedlichen Zeiten an verschiedene Autos vergeben sein. Beispiel: HER-CT 123 vom 01.01.2021 bis einschließlich 14.07.2022 an Auto A, später an B. Historische Suche nutzt das relevante Datum und zeigt Unsicherheit an. Nutzer bestätigt eine Zuordnung. Unbekannte Gültigkeit von Mietwagenkennzeichen darf nicht zu einer erfundenen dauerhaften Zuordnung werden.
 5. **Details ergänzen:** Farbe, Ausstattung, FIN, Baujahr/Modelljahr/Erstzulassung, Hubraum, Leistung usw. freiwillig; eigene Fahrzeuge können detaillierter erfasst werden. Felder dürfen leer sein, kein Raten aus Modellname oder Bild.
 6. **Historie betrachten:** Liste/Zeitleiste mit Fahrereignissen und Besitzperioden, getrennte Garage für aktuelle/ehemalige eigene Autos, Fahrzeugdetail mit Kennzeichenhistorie, technischen Angaben und optionalem Bild. Suche und Filter. Keine Anzeige fremder Nutzerinformationen.
-7. **Bilder optional:** Modellbilder über Wikidata/Wikimedia Commons recherchieren, Nutzer wählt passenden Kandidaten. Eigenes Bild hat Vorrang, sofern Upload-Scope freigegeben. Platzhalter bei fehlendem Bild. Bilder dürfen nie das Anlegen/Lesen eines Fahrzeugs blockieren. Bei der Bildersuche nach Möglichkeit die gewählte Generation und das Facelift berücksichtigen. Exakte Generation/Farbe/Ausstattung nicht garantieren. Kein Kennzeichen/FIN in externe Suchanfrage.
+7. **Fahrzeugbilder verwalten:** Eigene Fotos hochladen, Modellbilder auswählen und ein Hauptbild festlegen. Fahrzeuge lassen sich jederzeit ohne Bild erfassen und ansehen.
+
+## Fahrzeugbilder im MVP
+Die Fahrzeugdetailansicht enthält eine Galerie für mehrere Bilder. Eigene Fotos sind ausschließlich für den jeweiligen Benutzer sichtbar und haben Vorrang vor öffentlichen Modellbildern. Nutzer bestimmen das Hauptbild selbst.
+
+Die Bildersuche über Wikidata und Wikimedia Commons schlägt Bilder anhand öffentlicher Katalogdaten zu Modell, Generation und gegebenenfalls Facelift vor. Erst nach manueller Auswahl wird ein Bild zugeordnet. Die Ansicht zeigt Quelle, Urheber und Lizenz des externen Bildes. Die Suche übermittelt weder FIN noch Kennzeichen, eigene Fotos oder andere private Daten. Bei fehlendem oder nicht verfügbarem Bild erscheint ein Platzhalter.
 
 ## Fahrzeugprofil im MVP
 Die Schnellerfassung verlangt für das Fahrzeug nur Hersteller und Modell. Alle übrigen Angaben können einzeln und später ergänzt werden. Die technischen Kategorien sind unabhängig voneinander aufklappbar.
@@ -132,6 +137,8 @@ Nur der jeweilige Benutzer darf seinen Papierkorb einsehen, Einträge wiederhers
 Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne Konflikte lässt sich ein Eintrag direkt wiederherstellen. Andernfalls zeigt der Dialog die doppelte FIN oder die betroffenen Kennzeichen- und Besitzzeiträume. Nutzer können die wiederherzustellenden Angaben dort korrigieren. CarTrack überschreibt keine bestehenden Daten und führt keine Fahrzeuge automatisch zusammen.
 
 ## MVP-Abnahme
+- Mehrere eigene Fotos hochladen, in der Galerie anzeigen und das Hauptbild wechseln. Auch mit direkter Bild-URL haben andere Konten einschließlich Administratoren keinen Zugriff auf private Fotos.
+- Eine Suche allein fügt kein Modellbild hinzu. Nach Auswahl sind Herkunft und Lizenz sichtbar. Bei Ausfall der Bildersuche bleiben eigene Bilder, Fahrzeugerfassung und Historie verfügbar.
 - Nach dem Löschen eines Fahrzeugs lassen sich dessen FIN und Kennzeichen erneut verwenden. Bei einem Wiederherstellungsversuch mit beiden Konflikten genügt die Korrektur der FIN allein nicht. Bei Abbruch bleibt die gesamte gelöschte Historie unverändert im Papierkorb. Erst nach Lösung aller Konflikte wird sie mit dem Fahrzeug wiederhergestellt.
 - Ein zwischen Prüfung im Dialog und Speichern entstandener Konflikt verhindert auch bei parallelen Anfragen eine teilweise Wiederherstellung.
 - Nach dem Löschen und konfliktfreien Wiederherstellen eines Besitzzeitraums sind seine Kilometerstände wieder sichtbar. Separat gespeicherte Fahrereignisse bleiben durchgehend erhalten.
@@ -184,4 +191,4 @@ Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne 
 - Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
 
 ## Nachrangig / nicht automatisch Teil des MVP
-Eigener Bild-Upload, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
+Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.

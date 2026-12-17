@@ -11,7 +11,7 @@ flowchart LR
     subgraph C[Ein CarTrack-Container / Prozess]
         H --> A[History / Application]
         H --> Q[Catalog Query]
-        H --> I[Optional Image Search]
+        H --> I[Vehicle Images]
         W[Catalog BackgroundService] --> P[MeterApp Adapter]
         A --> D[Persistence / EF Core]
         Q --> D
@@ -124,6 +124,9 @@ Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. N
 - Pro Sitzung darf nur eine Erneuerung gleichzeitig laufen. Bei Rotation ersetzt der Host das bisherige Refresh-Token atomar durch das neue. Lehnt Keycloak die Sitzung endgültig ab, beendet der Host die lokale Sitzung und verlangt eine erneute Anmeldung.
 - Bei deaktiviertem Konto oder fehlender Rolle `user` endet die lokale Sitzung. Fehlt nur `admin`, entfallen die Admin-Rechte vor Ausführung der Anfrage. Die normale Nutzung bleibt möglich.
 - Ist Keycloak bei fälliger Prüfung nicht erreichbar, verweigert der Host geschützte Zugriffe bis zur erfolgreichen Prüfung. Fehlversuche setzen das Prüfintervall nicht zurück. Abgelaufene Sitzungen erfordern eine neue Anmeldung.
+
+## Fahrzeugbilder
+`CarTrack.VehicleImages` unterstützt private Uploads und die Suche nach öffentlichen Modellbildern. Der Host prüft bei jedem Zugriff auf private Bilder die Zugehörigkeit des Fahrzeugs zum angemeldeten Benutzer. Die externe Suche verwendet ausschließlich öffentliche Katalogangaben.
 
 ## Ausfallverhalten
 Externe Katalog-/Bilddienste gehören nicht zum kritischen Request-Pfad. API startet mit DB und vorhandenen Daten, erster Import im Hintergrund. Ohne Katalog manuelle Eingabe; Datenstand anzeigen. Keycloak ist für Anmeldung und fällige Berechtigungsprüfungen erforderlich. In Produktion ist keine dauerhaft verfügbare Internetverbindung für Fahrzeugdaten nötig; keine echte Client-Offline-Funktion vereinbart.

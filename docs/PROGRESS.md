@@ -300,5 +300,10 @@
 - Produktumfang und Entscheidungsprotokoll abgeglichen. `git diff --check` ohne Befund.
 - Commit: `chore: exclude manual vehicle merging from the MVP`
 
+## 17.12.2026 — Etappe 0, Fahrzeugbilder
+- Gesamten Bildumfang ins MVP aufgenommen. Speicherort und Upload-Grenzen bleiben offen.
+- Produktumfang, Architektur, Datenmodell und Abnahmeplan abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: include private galleries and Wikimedia image search in the MVP`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
