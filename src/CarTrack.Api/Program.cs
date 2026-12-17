@@ -1,4 +1,5 @@
 using CarTrack.Api.Authentication;
+using CarTrack.Api.Catalog;
 using CarTrack.Api.Endpoints;
 using CarTrack.Api.Errors;
 using CarTrack.Api.Health;
@@ -43,6 +44,7 @@ builder.Services.AddOptions<DatabaseOptions>()
         "Database__MigrationLockTimeout must be positive.")
     .ValidateOnStart();
 builder.Services.AddCarTrackAuthentication(builder.Configuration);
+builder.Services.AddMeterAppHttp(builder.Configuration);
 builder.Services.AddHostedService<DatabaseMigrationService>();
 builder.Services.AddHostedService<SessionCleanupService>();
 builder.Services.AddHealthChecks().AddCheck<DatabaseReadinessCheck>("database", tags: ["ready"]);

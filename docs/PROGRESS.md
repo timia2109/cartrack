@@ -498,5 +498,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 66 Tests bestanden. 14 neue CSV-Fälle mit fiktiven Daten prüfen Unicode, Quotes, optionale Spalten, ungültige Zeilenzahl/Spalten, Integerüberlauf, ungültiges UTF-8 und Abbruch. Zusätzlich wurden mit dem .NET-Reader alle 16 Dateien beider tatsächlicher Referenzstände gelesen: 564.287 Zeilen in v2.154.0 und 564.354 in v2.155.0. Keine neue Bibliothek, keine realen Katalogdaten in Git.
 - Commit: `feat: stream and validate MeterApp CSV rows`
 
+## 17.12.2026 — Etappe 3, GitHub-Release-Transport
+- Über IHttpClientFactory registrierter MeterApp-Client liest das stabile GitHub-Release mit ETag, prüft Release- und Asset-IDs, Größe und verfügbaren SHA-256-Digest. Der Download streamt die tatsächlich gelesenen Bytes, erzwingt die konfigurierte Grenze auch ohne Content-Length und akzeptiert Redirects nur zu bekannten HTTPS-GitHub-Assethosts; ein optionaler GitHub-Token bleibt beim API-Host. Metadaten-/Downloadzeit getrennt begrenzt, Rate-Limit-Zeitpunkte erfasst. Der Transport ist vorbereitet; erst der spätere Importdienst entscheidet über Fälligkeit bzw. Übernahme eines gesehenen Releases.
+- Release-Build (0 Warnungen, 0 Fehler), alle 82 Tests bestanden, davon 16 neue fiktive HTTP-Tests. Zusätzlich echten öffentlichen Latest-Endpunkt und Asset-Downloads mit dem neuen .NET-Client temporär geprüft: GitHub lieferte v2.162.0, 4.037.630 Archivbytes, 16 verifizierte CSV-Ressourcen und 565.153 gelesene Zeilen. Unveränderte bedingte Anfrage lieferte tatsächlich HTTP 304. Keine Originaldaten eingecheckt.
+- Commit: `feat: download and verify MeterApp release assets`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
