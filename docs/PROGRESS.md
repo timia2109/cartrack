@@ -437,5 +437,10 @@
 - Anmeldung, dauerhafte persönliche Spracheinstellungen und fachliche Ansichten folgen. Nächster Schritt: gemeinsames Docker-Image und isolierte Test-Compose-Vorschau.
 - Commit: `feat: scaffold the localized Bun frontend`
 
+## 17.12.2026 — Etappe 1, PostgreSQL-Initialisierung für Compose
+- Wiederverwendbares Datenbank-Initialisierungsskript unter `deploy/postgres/init-cartrack.sh` erstellt. Es nutzt die Bootstrap-Anmeldung für die Anlage der eingeschränkten Rolle `cartrack` und gibt ihr die benötigten Rechte auf `public` ohne Superuser-, Datenbankerstellungs- oder Rollenverwaltungsrechte. Das Passwort stammt aus der Umgebung.
+- `sh -n` und Ausführung in einem kurzlebigen PostgreSQL-16.16-Testcontainer geprüft. Anwendungsrolle, eingeschränkte Rechte, `USAGE`/`CREATE` auf `public`, fehlendes `CREATE` auf Datenbankebene sowie erfolgreiche Tabellenanlage verifiziert. Testcontainer anschließend beendet.
+- Commit: `feat: initialize the restricted PostgreSQL application role`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
