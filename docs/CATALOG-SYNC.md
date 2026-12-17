@@ -16,6 +16,11 @@ Die automatische Prüfung ist standardmäßig aktiv. Beim ersten Start prüft de
 
 Nach einem Fehler wartet der Dienst bis zum ersten Wiederholungsversuch 15 Minuten, nach dessen Fehlschlag eine Stunde und nach dem nächsten Fehlschlag sechs Stunden. Scheitert auch der dritte Wiederholungsversuch, gilt wieder das reguläre Intervall. Erfolg beendet die Fehlerfolge. Ein Neustart berücksichtigt die ausstehende Wartezeit auch bei fehlgeschlagenem Erstimport. Administratoren können unabhängig vom Zeitplan einen Lauf anstoßen. Die Sperrregeln bleiben wirksam.
 
+## Zeit- und Größenlimits
+Die [konfigurierbaren Grenzwerte](DELIVERY.md#weitere-konfiguration-namen-vorgeschlagen) gelten für automatische und manuelle Läufe. Das Gesamtzeitlimit umfasst alle Phasen eines Versuchs. Vor der Implementierung die Größenlimits anhand eines konkreten MeterApp-Releases prüfen.
+
+Archiv und CSV-Dateien als Stream verarbeiten. Beim Download die tatsächlich gelesenen Archivbytes zählen, beim Entpacken die Summe über alle Dateien. Bei Überschreitung eines Limits den Lauf abbrechen, den letzten gültigen Katalog unverändert lassen und den betroffenen Grenzwert im Administrationsbereich melden. Temporäre Dateien bei Erfolg, Fehler und Abbruch automatisch entfernen.
+
 ## Ablauf
 1. BackgroundService registrieren; ein Durchlauf gleichzeitig, pro Durchlauf DI-Scope für DbContext; Cancellation respektieren. Keine API-Startblockade durch Netzwerkimport.
 2. Manuelle und geplante Importe fordern denselben exklusiven PostgreSQL Advisory Lock mit festem, dokumentiertem Schlüssel wie die Startmigration an. Läuft bereits ein Import oder eine Migration, überspringt der Import den Lauf ohne Wartezeit. Die Sitzung hält die Sperre über den gesamten Lauf und gibt sie auch bei Fehler oder Abbruch vor Rückgabe der Verbindung an den Pool frei.
@@ -35,6 +40,7 @@ Bis einschließlich 10 % Entfall je Gruppe darf der Import die fehlenden Einträ
 Administratoren mit beiden Client-Rollen `user` und `admin` können den Import anstoßen. Für manuelle und geplante Läufe gelten dieselben Sperren, Validierungen, Schutzschwellen und Transaktionsregeln. Der manuelle Start erlaubt keine Umgehung dieser Prüfungen.
 
 ## Akzeptanztests (reales PostgreSQL)
+- Jedes Zeitlimit separat auslösen. Beide Größenlimits exakt an der Grenze und ein Byte darüber prüfen, auch bei unbekannter Downloadlänge und über mehrere entpackte Dateien hinweg. Nach Abbruch unveränderten Katalogstand, Fehleranzeige, Bereinigung und Freigabe der Sperre prüfen.
 - Mit kontrollierter Uhr Erststart, Neustart vor und nach Fälligkeit, unveränderte Releases ohne Archivdownload sowie die drei Wartezeiten und Rückkehr zum regulären Intervall prüfen. Bei fehlgeschlagenem Erstimport bleibt die manuelle Fahrzeugerfassung möglich.
 - Beim Erstimport interne UUIDv7 und Referenzen über die Suche prüfen. Ein erneuter Import desselben Snapshots erhält die IDs und schreibt keine fachlichen Änderungen.
 - Folgeversion: neuer, geänderter, entfallener und wieder aktiver Datensatz; private Fahrzeugreferenzen und gespeicherte Modellnamen bleiben bestehen.

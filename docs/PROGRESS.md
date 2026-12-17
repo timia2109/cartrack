@@ -175,5 +175,10 @@
 - Importregeln, Konfiguration und Grenzfälle abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify catalog retirement thresholds by entity type`
 
+## 17.12.2026 — Etappe 0, Importlimits
+- Vier Zeitlimits und zwei Größenlimits bestätigt. Abgleich mit einem konkreten Release vor Implementierung steht aus.
+- Konfigurationswerte und Abbruchtests abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify catalog import timeouts and size limits`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

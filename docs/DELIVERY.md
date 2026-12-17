@@ -33,7 +33,17 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 - `CatalogSync__Enabled` (Standard `true`), `CatalogSync__Interval` (24 Stunden)
 - `CatalogSync__RetryDelays__0` (15 Minuten), `CatalogSync__RetryDelays__1` (1 Stunde), `CatalogSync__RetryDelays__2` (6 Stunden)
 - `CatalogSync__MaxRetirementPercent` (Standard 10, Prozentwert je Gruppe)
-- `CatalogSync__Repository`, Timeouts/Größenlimits und optional GitHub-Token mit minimalen Rechten
+- `CatalogSync__Repository` und optional GitHub-Token mit minimalen Rechten
+
+| Umgebungsvariable (Vorschlag) | Geltungsbereich | Standard |
+|---|---|---|
+| `CatalogSync__ConnectTimeout` | HTTP-Verbindungsaufbau | 15 Sekunden |
+| `CatalogSync__MetadataTimeout` | Abruf der Release-Metadaten | 30 Sekunden |
+| `CatalogSync__DownloadTimeout` | Download des Katalogarchivs | 10 Minuten |
+| `CatalogSync__ImportTimeout` | Gesamter Importversuch | 30 Minuten |
+| `CatalogSync__MaxArchiveBytes` | Komprimiertes Archiv | 500 MB (500 000 000 Bytes) |
+| `CatalogSync__MaxExtractedBytes` | Alle entpackten Dateien zusammen | 2 GB (2 000 000 000 Bytes) |
+
 - `VehicleImages__Enabled`, Cache-Konfiguration (wenn umgesetzt)
 - Logging und optional OTLP-Endpoint (keine Pflicht)
 
