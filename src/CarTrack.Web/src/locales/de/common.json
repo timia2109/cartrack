@@ -1,5 +1,13 @@
 {
   "language": "Sprache",
   "title": "Deine Fahrzeughistorie",
-  "setup": "CarTrack befindet sich in der Entwicklung."
+  "setup": "CarTrack befindet sich in der Entwicklung.",
+  "loadingSession": "Anmeldung wird geprüft …",
+  "loginDescription": "Melde dich an, um auf deine Fahrzeughistorie zuzugreifen.",
+  "login": "Anmelden",
+  "logout": "Abmelden",
+  "signedInAs": "Angemeldet als {{name}}",
+  "sessionUnavailable": "Die Anmeldung kann momentan nicht geprüft werden.",
+  "logoutUnavailable": "Die Abmeldung ist momentan nicht verfügbar.",
+  "retry": "Erneut versuchen"
 }

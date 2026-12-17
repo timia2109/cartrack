@@ -473,5 +473,10 @@
 - Release-Build (0 Warnungen, 0 Fehler) und alle 35 PostgreSQL-Integrationstests bestanden. Neun Tests nutzen einen isolierten echten Keycloak 26.8.3 über TLS mit fiktivem Realm. Alle sechs Rollenkombinationen einschließlich fremder Client- und Realm-Rolle, echte Token-Erneuerung mit Rollenentzug und erneuter Freigabe, Kontodeaktivierung, Referenz-Cookie und CSRF-geschützter zentraler Logout geprüft. Statische Dateien und fehlende Assets weiterhin geprüft. Der Containerwechsel mit echtem Sitzungscookie, direkter Admin-Endpunkt, Sprachpersistenz und lokale Vorschau mit vorhandenem Keycloak stehen noch aus; die sichere Preview-Origin und Keycloak-Konfiguration müssen bestätigt werden.
 - Commit: `feat: integrate Keycloak authentication`
 
+## 17.12.2026 — Etappe 2, SPA-Anmeldung und Abmeldung
+- Die SPA lädt die aktuelle Sitzung über `/api/v1/me`, bietet anonymen Nutzern die Anmeldenavigation und authentifizierten Nutzern ein CSRF-geschütztes POST-Logout-Formular. Deutsche und englische Texte, persönliche Sprachvorauswahl, signifikanter temporärer Fehlerzustand und erneuter Versuch. Sitzung und CSRF-Request-Token bleiben im Arbeitsspeicher der Seite.
+- Bun-Typecheck, sieben Frontend-Tests (darunter drei neue Tests für Anmeldung, Sprachauswahl/Logout-Formular und temporäre Auth-Fehler) sowie Produktions-Build erfolgreich. Die serverseitige Sprachänderung und Browserprüfung mit realem Keycloak folgen nach Bestätigung der API-Routen bzw. Preview-Konfiguration.
+- Commit: `feat: connect the frontend to user sessions`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

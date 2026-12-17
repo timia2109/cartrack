@@ -1,5 +1,13 @@
 {
   "language": "Language",
   "title": "Your vehicle history",
-  "setup": "CarTrack is under development."
+  "setup": "CarTrack is under development.",
+  "loadingSession": "Checking sign-in …",
+  "loginDescription": "Sign in to access your vehicle history.",
+  "login": "Sign in",
+  "logout": "Sign out",
+  "signedInAs": "Signed in as {{name}}",
+  "sessionUnavailable": "Your sign-in cannot be checked right now.",
+  "logoutUnavailable": "Signing out is currently unavailable.",
+  "retry": "Try again"
 }
