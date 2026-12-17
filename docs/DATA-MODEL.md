@@ -90,6 +90,9 @@ Generationen und Facelift-Stände können Baureihencodes und belegte Produktions
 
 Die eigene Alias-Tabelle speichert alternative Bezeichnungen mit ihrer Quelle und dem belegten Bezug zum Hersteller oder Modell. Aliase dienen der Suche und ersetzen keine Identitätsschlüssel.
 
+## Bildspeicher
+Private Uploads und alle weiteren lokal gespeicherten Bildinhalte liegen als Binärdaten in PostgreSQL. Die Zuordnung zum Fahrzeug und die Metadaten bleiben beim Bild erhalten. Beim Verschieben eines Fahrzeugs in den Papierkorb bleiben seine privaten Bilder für die Wiederherstellung erhalten. Beim endgültigen Löschen werden die zugehörigen privaten Bilddaten mit entfernt.
+
 ## Technische Daten
 Die Tabelle `UserSessions` im bestehenden `CarTrackDbContext` enthält pro Sitzung einen Datensatz. `Id` identifiziert die Sitzung, `UserId` verweist auf den Benutzer. `EncryptedRefreshToken` enthält das mit ASP.NET Core Data Protection verschlüsselte Refresh-Token. `CreatedAt`, `LastActivityAt`, `LastValidatedAt` und `ExpiresAt` erfassen Beginn, letzte Aktivität, letzte erfolgreiche Berechtigungsprüfung und Ablaufzeitpunkt.
 

@@ -126,7 +126,7 @@ Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. N
 - Ist Keycloak bei fälliger Prüfung nicht erreichbar, verweigert der Host geschützte Zugriffe bis zur erfolgreichen Prüfung. Fehlversuche setzen das Prüfintervall nicht zurück. Abgelaufene Sitzungen erfordern eine neue Anmeldung.
 
 ## Fahrzeugbilder
-`CarTrack.VehicleImages` unterstützt private Uploads und die Suche nach öffentlichen Modellbildern. Der Host prüft bei jedem Zugriff auf private Bilder die Zugehörigkeit des Fahrzeugs zum angemeldeten Benutzer. Die externe Suche verwendet ausschließlich öffentliche Katalogangaben.
+`CarTrack.VehicleImages` unterstützt private Uploads und die Suche nach öffentlichen Modellbildern. Der Host speichert Bilddaten und Metadaten über den gemeinsamen `CarTrackDbContext` in PostgreSQL. Listen und Suchergebnisse laden die Bildinhalte nur auf gesonderte Anfrage. Der Host prüft bei jedem Zugriff auf private Bilder die Zugehörigkeit des Fahrzeugs zum angemeldeten Benutzer. Die externe Suche verwendet ausschließlich öffentliche Katalogangaben.
 
 ## Ausfallverhalten
 Externe Katalog-/Bilddienste gehören nicht zum kritischen Request-Pfad. API startet mit DB und vorhandenen Daten, erster Import im Hintergrund. Ohne Katalog manuelle Eingabe; Datenstand anzeigen. Keycloak ist für Anmeldung und fällige Berechtigungsprüfungen erforderlich. In Produktion ist keine dauerhaft verfügbare Internetverbindung für Fahrzeugdaten nötig; keine echte Client-Offline-Funktion vereinbart.

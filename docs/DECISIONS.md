@@ -73,6 +73,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Gelöschte Einträge reservieren weder FIN noch Zeiträume. So können Nutzer Fehler während der Aufbewahrungsfrist korrigieren. Konflikte im [Wiederherstellungsdialog](PRODUCT.md#wiederherstellung) lösen und alle Änderungen gemeinsam übernehmen.
 - 17.12.2026 – Keine manuelle Zusammenführung im MVP. Die Auswahl eines vorhandenen Fahrzeugs bleibt möglich, damit weitere Fahrten dessen Historie ergänzen können.
 - 17.12.2026 – [Fahrzeugbilder im MVP](PRODUCT.md#fahrzeugbilder-im-mvp) mit privaten Uploads, Galerie, Hauptbild und manueller Auswahl lizenzierter Wikimedia-Bilder. Eigene Fotos haben Vorrang. Die Fahrzeugverwaltung bleibt unabhängig von der externen Suche.
+- 17.12.2026 – Variante B für den [Bildspeicher](DATA-MODEL.md#bildspeicher). PostgreSQL enthält Bilddaten und Metadaten im selben Backup. Dadurch entfällt ein eigenes Volume, die Datenbank wächst mit den Bildern.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -85,6 +86,6 @@ GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, Reac
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
-- Bildspeicher, Upload-Formate und Größenlimits, Cache oder Direktabruf sowie konkrete Lizenz- und Attributionsregeln klären. Benutzer-Export und Kontolöschung? Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
+- Upload-Formate und Größenlimits, Cache oder Direktabruf sowie konkrete Lizenz- und Attributionsregeln klären. Benutzer-Export und Kontolöschung? Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release
 - GHCR-Owner, Sichtbarkeit, Tag-/latest-/edge-Regel, Versionierung und Release-Automation. Kubernetes-Beispiele zusätzlich zu Compose? Lizenz und Drittanbieter-Attribution. Freigabe zur tatsächlichen Veröffentlichung.

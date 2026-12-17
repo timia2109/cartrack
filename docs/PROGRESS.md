@@ -305,5 +305,10 @@
 - Produktumfang, Architektur, Datenmodell und Abnahmeplan abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: include private galleries and Wikimedia image search in the MVP`
 
+## 17.12.2026 — Etappe 0, Bildspeicher
+- PostgreSQL als Bildspeicher bestätigt. Formate, Größenlimits und Umgang mit externen Bildern bleiben offen.
+- Datenmodell, Backup und Löschregeln abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify PostgreSQL storage for vehicle images`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
