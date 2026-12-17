@@ -44,7 +44,7 @@ builder.Services.AddOptions<DatabaseOptions>()
         "Database__MigrationLockTimeout must be positive.")
     .ValidateOnStart();
 builder.Services.AddCarTrackAuthentication(builder.Configuration);
-builder.Services.AddMeterAppHttp(builder.Configuration);
+builder.Services.AddCarTrackCatalog(builder.Configuration);
 builder.Services.AddHostedService<DatabaseMigrationService>();
 builder.Services.AddHostedService<SessionCleanupService>();
 builder.Services.AddHealthChecks().AddCheck<DatabaseReadinessCheck>("database", tags: ["ready"]);

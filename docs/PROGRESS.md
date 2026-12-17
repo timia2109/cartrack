@@ -529,5 +529,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 110 Tests bestanden. Sieben neue Regeltests prüfen exakte und überschrittene Grenzen je Gruppe, konfigurierten Grenzwert, fehlende Vergleichsbasis, mehrere gleichzeitig betroffene Gruppen sowie 64-Bit-Anzahlen. Der End-to-End-Abgleich mit neuen, reaktivierten und fehlenden Einträgen folgt nach Bestätigung des dauerhaften Datenmodells.
 - Commit: `feat: enforce catalog retirement limits`
 
+## 17.12.2026 — Etappe 3, Katalogzeitplan und Konfiguration
+- `CatalogSyncOptions` erfasst die bestätigten Intervalle, Retry-Wartezeiten, Entfallgrenze, Repository und HTTP-/Importgrenzen zentral und validiert diese beim Hoststart. Einzelne Retry-Indizes sind über Konfiguration überschreibbar. `CatalogSyncSchedule` berechnet Fälligkeit, Erfolg, die drei Fehler-Wartezeiten, anschließendes reguläres Intervall und späteste erlaubte Fälligkeit bei Rate-Limits über TimeProvider. Die automatische Prüfung kann deaktiviert werden; der Zeitplan ist unabhängig von manuellen Starts. Der persistierte Laufzustand und das Verhalten bei belegten Sperren folgen nach den offenen Sync-Entscheidungen.
+- Release-Build (0 Warnungen, 0 Fehler), alle 116 Tests bestanden. Sechs neue Tests prüfen kontrollierte Zeit, Wiederverwendung des Zustands in einer neuen Scheduler-Instanz, Reset nach Erfolg, reguläres Intervall nach erschöpften Retries, Rate-Limits, Deaktivierung und einzelne Konfigurationsüberschreibungen. Der tatsächliche persistente Neustarttest erfolgt nach Verdrahtung des Importdienstes.
+- Commit: `feat: calculate catalog sync deadlines`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

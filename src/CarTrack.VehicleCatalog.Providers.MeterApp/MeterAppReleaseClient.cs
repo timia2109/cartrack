@@ -28,9 +28,7 @@ public sealed class MeterAppReleaseClient : IDisposable
 
     public MeterAppReleaseClient(HttpClient http, string repository, string? token, TimeProvider timeProvider)
     {
-        var parts = repository.Split('/');
-        if (parts.Length != 2 || parts.Any(part => string.IsNullOrEmpty(part) || part is "." or ".." ||
-                part.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not ('-' or '_' or '.'))))
+        if (!CatalogSyncOptions.IsValidRepository(repository))
             throw new ArgumentException("GitHub repository must be an owner/name pair.", nameof(repository));
 
         this.http = http;
