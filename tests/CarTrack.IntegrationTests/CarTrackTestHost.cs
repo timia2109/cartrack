@@ -13,5 +13,9 @@ internal static class CarTrackTestHost
                 {
                     ["ConnectionStrings:CarTrack"] = connectionString,
                     ["Database:MigrationLockTimeout"] = timeout,
+                    ["Authentication:Authority"] = "https://identity.example.invalid/realms/fictional",
+                    ["Authentication:ClientId"] = "cartrack-tests",
+                    ["Authentication:ClientSecret"] = Guid.NewGuid().ToString("N"),
+                    ["App:PublicUrl"] = "https://cartrack.example.invalid",
                 })));
 }

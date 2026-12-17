@@ -1,3 +1,5 @@
+using CarTrack.Api.Authentication;
+using CarTrack.Api.Endpoints;
 using CarTrack.Api.Errors;
 using CarTrack.Api.Health;
 using CarTrack.Application.Authentication;
@@ -17,6 +19,8 @@ builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.None);
 builder.Logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None);
+builder.Logging.AddFilter("Microsoft.AspNetCore.Authentication", LogLevel.None);
+builder.Logging.AddFilter("Microsoft.IdentityModel", LogLevel.None);
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
 builder.Logging.AddFilter("Npgsql", LogLevel.None);
 builder.Services.AddProblemDetails();
@@ -38,13 +42,32 @@ builder.Services.AddOptions<DatabaseOptions>()
     .Validate(options => options.MigrationLockTimeout > TimeSpan.Zero,
         "Database__MigrationLockTimeout must be positive.")
     .ValidateOnStart();
+builder.Services.AddCarTrackAuthentication(builder.Configuration);
 builder.Services.AddHostedService<DatabaseMigrationService>();
+builder.Services.AddHostedService<SessionCleanupService>();
 builder.Services.AddHealthChecks().AddCheck<DatabaseReadinessCheck>("database", tags: ["ready"]);
 
 var app = builder.Build();
 
+app.UseCarTrackForwardedHeaders();
 app.UseExceptionHandler();
+app.UseRouting();
 app.UseStaticFiles();
+app.Use(async (context, next) =>
+{
+    if (context.GetEndpoint() is null)
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    await next(context);
+});
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+app.UseMiddleware<ApiAntiforgeryMiddleware>();
+app.MapAuthenticationEndpoints();
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false,
@@ -54,13 +77,13 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
     Predicate = registration => registration.Tags.Contains("ready"),
 }).AllowAnonymous();
 
-app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallback("/auth/{**path}", () => Results.NotFound());
-app.MapFallback("/health/{**path}", () => Results.NotFound());
-app.MapFallback("/signin-oidc", () => Results.NotFound());
-app.MapFallback("/signout-oidc", () => Results.NotFound());
-app.MapFallback("/signout-callback-oidc", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
+app.MapFallback("/api/{**path}", () => Results.NotFound()).AllowAnonymous();
+app.MapFallback("/auth/{**path}", () => Results.NotFound()).AllowAnonymous();
+app.MapFallback("/health/{**path}", () => Results.NotFound()).AllowAnonymous();
+app.MapFallback("/signin-oidc", () => Results.NotFound()).AllowAnonymous();
+app.MapFallback("/signout-oidc", () => Results.NotFound()).AllowAnonymous();
+app.MapFallback("/signout-callback-oidc", () => Results.NotFound()).AllowAnonymous();
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();
 

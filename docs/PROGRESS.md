@@ -468,5 +468,10 @@
 - Der Sitzungsspeicher wird im nächsten Slice mit dem echten OIDC-Adapter, Cookie-Sitzungen, Autorisierung, CSRF, geplantem Cleanup und realem Keycloak-Integrationstest verbunden. Lokale Compose-Vorschau läuft noch auf der vorherigen geprüften Benutzermigration.
 - Commit: `feat: add encrypted persistent user sessions`
 
+## 17.12.2026 — Etappe 2, OIDC und Cookie-Authentifizierung
+- ASP.NET-Core-OIDC-Adapter mit Authorization Code und PKCE, validierten Access-Token-Client-Rollen einschließlich Audience und lokaler Provisionierung in einer Transaktion. Geschütztes Cookie enthält nur die Sitzungsreferenz, Rollen für den aktuellen Request stammen aus dem Sitzungsspeicher. Auth-Routen, native CSRF-Prüfung, zentraler Logout und periodische Sitzungsbereinigung registriert. Sichere Cookies, HTTPS-Issuer und HTTPS-öffentliche Origin vorausgesetzt, explizite Vertrauensliste für Reverse Proxys. Transitive Sicherheitsabhängigkeit Microsoft.Bcl.Cryptography auf 10.0.16 korrigiert (NuGet-Audit).
+- Release-Build (0 Warnungen, 0 Fehler) und alle 35 PostgreSQL-Integrationstests bestanden. Neun Tests nutzen einen isolierten echten Keycloak 26.8.3 über TLS mit fiktivem Realm. Alle sechs Rollenkombinationen einschließlich fremder Client- und Realm-Rolle, echte Token-Erneuerung mit Rollenentzug und erneuter Freigabe, Kontodeaktivierung, Referenz-Cookie und CSRF-geschützter zentraler Logout geprüft. Statische Dateien und fehlende Assets weiterhin geprüft. Der Containerwechsel mit echtem Sitzungscookie, direkter Admin-Endpunkt, Sprachpersistenz und lokale Vorschau mit vorhandenem Keycloak stehen noch aus; die sichere Preview-Origin und Keycloak-Konfiguration müssen bestätigt werden.
+- Commit: `feat: integrate Keycloak authentication`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

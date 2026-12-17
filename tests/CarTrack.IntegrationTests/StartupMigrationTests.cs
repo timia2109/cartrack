@@ -211,7 +211,6 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
     [InlineData("/api")]
     [InlineData("/api/v1/nonexistent")]
     [InlineData("/auth/nonexistent")]
-    [InlineData("/signin-oidc")]
     [InlineData("/health/nonexistent")]
     public async Task UnknownBackendRouteDoesNotFallBackToSpa(string path)
     {
@@ -220,6 +219,16 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
         using var client = host.CreateClient();
         using var response = await client.GetAsync(path, CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task OidcCallbackWithoutStateIsRejected()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        using var response = await client.GetAsync("/signin-oidc", CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

@@ -6,6 +6,9 @@
     <ProjectReference Include="../CarTrack.VehicleCatalog.Providers.MeterApp/CarTrack.VehicleCatalog.Providers.MeterApp.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <!-- Pin the patched version of the OIDC transitive dependency (CVE-2026-128145). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

@@ -1,0 +1,67 @@
+using System.Security.Claims;
+using CarTrack.Api.Authentication;
+using CarTrack.Application.Authentication;
+using CarTrack.Infrastructure.Persistence.Authentication;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Options;
+
+namespace CarTrack.Api.Endpoints;
+
+internal static class AuthenticationEndpoints
+{
+    public static void MapAuthenticationEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var auth = endpoints.MapGroup("/auth");
+        auth.MapGet("/login", () => Results.Challenge(new AuthenticationProperties { RedirectUri = "/" },
+            [CarTrackAuthenticationNames.Oidc])).AllowAnonymous();
+        auth.MapGet("/csrf", GetCsrfToken).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+        auth.MapPost("/logout", LogoutAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+        endpoints.MapGet("/api/v1/me", GetMe).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+    }
+
+    private static IResult GetMe(HttpContext context, IOptions<CarTrackSessionOptions> options)
+    {
+        if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
+            return Results.Unauthorized();
+
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new
+        {
+            user.Id,
+            user.DisplayName,
+            user.Language,
+            Theme = user.Theme.ToString(),
+            user.DefaultPlateCountryCode,
+            IsAdmin = context.User.IsInRole(options.Value.AdminRole),
+        });
+    }
+
+    private static IResult GetCsrfToken(HttpContext context, IAntiforgery antiforgery)
+    {
+        var token = antiforgery.GetAndStoreTokens(context);
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new { token.RequestToken });
+    }
+
+    private static async Task<IResult> LogoutAsync(HttpContext context, IAntiforgery antiforgery,
+        UserSessionService sessions, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await antiforgery.ValidateRequestAsync(context);
+        }
+        catch (AntiforgeryValidationException)
+        {
+            return Results.Problem(statusCode: 400,
+                extensions: new Dictionary<string, object?> { ["code"] = "csrf_invalid" });
+        }
+
+        if (!Guid.TryParse(context.User.FindFirstValue(CarTrackAuthenticationNames.SessionIdClaim), out var sessionId))
+            return Results.Unauthorized();
+
+        await sessions.EndAsync(sessionId, cancellationToken);
+        return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" },
+            [CarTrackAuthenticationNames.Cookie, CarTrackAuthenticationNames.Oidc]);
+    }
+}

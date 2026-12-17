@@ -1,0 +1,132 @@
+using System.Net;
+using CarTrack.Application.Authentication;
+using CarTrack.Infrastructure.Persistence.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+
+namespace CarTrack.Api.Authentication;
+
+internal static class AuthenticationRegistration
+{
+    public static IServiceCollection AddCarTrackAuthentication(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<KeycloakOptions>()
+            .Bind(configuration.GetSection("Authentication"))
+            .Validate(options => !string.IsNullOrWhiteSpace(options.ClientId), "Authentication__ClientId is required.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.ClientSecret), "Authentication__ClientSecret is required.")
+            .Validate(options => ValidAuthority(options.Authority),
+                "Authentication__Authority must be a valid HTTPS issuer URL.")
+            .ValidateOnStart();
+        services.AddOptions<AppOriginOptions>()
+            .Bind(configuration.GetSection("App"))
+            .Validate(options => ValidPublicOrigin(options.PublicUrl), "App__PublicUrl must be an HTTPS origin.")
+            .Validate(options => options.TrustedProxies.All(address => IPAddress.TryParse(address, out _)) &&
+                options.TrustedNetworks.All(network => System.Net.IPNetwork.TryParse(network, out _)),
+                "App__TrustedProxies and App__TrustedNetworks must contain IP addresses or CIDR networks.")
+            .ValidateOnStart();
+
+        services.AddScoped<KeycloakTokenClient>();
+        services.AddScoped<IIdentityProviderSessionClient>(provider => provider.GetRequiredService<KeycloakTokenClient>());
+        services.AddScoped<UserSessionService>();
+        services.AddScoped<KeycloakOidcEvents>();
+        services.AddScoped<CarTrackCookieEvents>();
+        services.AddHttpClient(KeycloakTokenClient.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+            client.MaxResponseContentBufferSize = 1024 * 1024;
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
+        services.AddAuthentication(options =>
+        {
+            options.DefaultScheme = CarTrackAuthenticationNames.Cookie;
+            options.DefaultChallengeScheme = CarTrackAuthenticationNames.Cookie;
+        })
+        .AddCookie(CarTrackAuthenticationNames.Cookie, options =>
+        {
+            options.Cookie.Name = "__Host-CarTrack.Session";
+            options.Cookie.Path = "/";
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.SlidingExpiration = false;
+            options.EventsType = typeof(CarTrackCookieEvents);
+        })
+        .AddOpenIdConnect(CarTrackAuthenticationNames.Oidc, options =>
+        {
+            options.SignInScheme = CarTrackAuthenticationNames.Cookie;
+            options.ResponseType = OpenIdConnectResponseType.Code;
+            options.UsePkce = true;
+            options.SaveTokens = false;
+            options.MapInboundClaims = false;
+            options.BackchannelTimeout = TimeSpan.FromSeconds(15);
+            options.Scope.Clear();
+            options.Scope.Add("openid");
+            options.Scope.Add("profile");
+            options.EventsType = typeof(KeycloakOidcEvents);
+        });
+
+        services.AddOptions<OpenIdConnectOptions>(CarTrackAuthenticationNames.Oidc)
+            .Configure<IOptions<KeycloakOptions>>((options, keycloak) =>
+            {
+                options.Authority = keycloak.Value.Authority.TrimEnd('/');
+                options.ClientId = keycloak.Value.ClientId;
+                options.ClientSecret = keycloak.Value.ClientSecret;
+                options.RequireHttpsMetadata = true;
+            });
+
+        services.AddAuthorization(options =>
+        {
+            var roles = configuration.GetSection("Authentication").Get<CarTrackSessionOptions>() ?? new();
+            options.AddPolicy(CarTrackAuthenticationNames.UserPolicy,
+                policy => policy.RequireAuthenticatedUser().RequireRole(roles.UserRole));
+            options.AddPolicy(CarTrackAuthenticationNames.AdminPolicy,
+                policy => policy.RequireAuthenticatedUser().RequireRole(roles.UserRole).RequireRole(roles.AdminRole));
+            options.DefaultPolicy = options.GetPolicy(CarTrackAuthenticationNames.UserPolicy)!;
+            options.FallbackPolicy = options.GetPolicy(CarTrackAuthenticationNames.UserPolicy);
+        });
+        services.AddAntiforgery(options =>
+        {
+            options.HeaderName = CarTrackAuthenticationNames.CsrfHeader;
+            options.Cookie.Name = "__Host-CarTrack.Antiforgery";
+            options.Cookie.Path = "/";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+        });
+        return services;
+    }
+
+    public static void UseCarTrackForwardedHeaders(this WebApplication app)
+    {
+        var origin = app.Services.GetRequiredService<IOptions<AppOriginOptions>>().Value;
+        if (origin.TrustedProxies.Length == 0 && origin.TrustedNetworks.Length == 0)
+            return;
+
+        var forwarded = new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedProto,
+            ForwardLimit = 1,
+        };
+        forwarded.KnownProxies.Clear();
+        forwarded.KnownIPNetworks.Clear();
+        foreach (var address in origin.TrustedProxies)
+            forwarded.KnownProxies.Add(IPAddress.Parse(address));
+        foreach (var network in origin.TrustedNetworks)
+            forwarded.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+
+        app.UseForwardedHeaders(forwarded);
+    }
+
+    private static bool ValidAuthority(string authority) =>
+        Uri.TryCreate(authority, UriKind.Absolute, out var uri) &&
+        uri.Scheme == Uri.UriSchemeHttps &&
+        string.IsNullOrEmpty(uri.UserInfo) && string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
+
+    private static bool ValidPublicOrigin(string origin) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
+        uri.AbsolutePath == "/" && string.IsNullOrEmpty(uri.UserInfo) &&
+        string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
+}

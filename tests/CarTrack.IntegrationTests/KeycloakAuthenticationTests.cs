@@ -1,0 +1,317 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using CarTrack.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Xunit;
+
+namespace CarTrack.IntegrationTests;
+
+public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, KeycloakFixture keycloak)
+    : IClassFixture<PostgresFixture>, IClassFixture<KeycloakFixture>
+{
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+    private static Uri PublicOrigin => new(KeycloakFixture.PublicUrl);
+
+    [Theory]
+    [InlineData("basic", true, false)]
+    [InlineData("administrator", true, true)]
+    [InlineData("admin-only", false, false)]
+    [InlineData("realm-user", false, false)]
+    [InlineData("other-user", false, false)]
+    [InlineData("no-role", false, false)]
+    public async Task LoginRequiresTheCarTrackClientUserRole(string username, bool allowed, bool admin)
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var client = CreateBrowserClient(host);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
+
+        using var login = await LoginAsync(client, username);
+        Assert.Equal(allowed ? HttpStatusCode.Redirect : HttpStatusCode.Forbidden, login.Callback.StatusCode);
+        using var result = await client.GetAsync("/api/v1/me", CancellationToken);
+        Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, result.StatusCode);
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        Assert.Equal(allowed ? 1 : 0, await db.Users.CountAsync(CancellationToken));
+        if (!allowed)
+            return;
+
+        var me = await result.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(admin, me.GetProperty("isAdmin").GetBoolean());
+        Assert.Equal(7, me.GetProperty("id").GetGuid().Version);
+        AssertReferenceOnlyCookie(host.Services, login.Callback);
+    }
+
+    [Fact]
+    public async Task RealRotationAppliesRoleRevocationAndNewLoginRetainsTheLocalIdentity()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        await using var host = CreateHost(connectionString, clock);
+        using var client = CreateBrowserClient(host);
+        using var login = await LoginAsync(client, "revocable");
+        Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
+        var before = await GetMeAsync(client);
+        Assert.True(before.GetProperty("isAdmin").GetBoolean());
+
+        await keycloak.SetClientRoleAsync("revocable", "admin", false, CancellationToken);
+        clock.Advance(TimeSpan.FromMinutes(15));
+        var downgraded = await GetMeAsync(client);
+        Assert.False(downgraded.GetProperty("isAdmin").GetBoolean());
+
+        await keycloak.SetClientRoleAsync("revocable", "user", false, CancellationToken);
+        clock.Advance(TimeSpan.FromMinutes(15));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
+
+        await keycloak.SetClientRoleAsync("revocable", "user", true, CancellationToken);
+        using var nextLogin = await LoginAsync(client, "revocable");
+        Assert.Equal(HttpStatusCode.Redirect, nextLogin.Callback.StatusCode);
+        Assert.Equal(before.GetProperty("id").GetGuid(), (await GetMeAsync(client)).GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task DisabledKeycloakAccountLosesAccessAtRevalidation()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        await using var host = CreateHost(connectionString, clock);
+        using var client = CreateBrowserClient(host);
+        using var login = await LoginAsync(client, "deactivatable");
+        Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
+        await GetMeAsync(client);
+
+        await keycloak.SetEnabledAsync("deactivatable", false, CancellationToken);
+        clock.Advance(TimeSpan.FromMinutes(15));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
+        await using var scope = host.Services.CreateAsyncScope();
+        Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<CarTrackDbContext>().Users.CountAsync(CancellationToken));
+    }
+
+    [Fact]
+    public async Task LogoutRequiresCsrfAndPerformsCentralKeycloakLogout()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var client = CreateBrowserClient(host);
+        using var login = await LoginAsync(client, "logout-user");
+        Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
+        AssertReferenceOnlyCookie(host.Services, login.Callback);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/auth/logout",
+            new FormUrlEncodedContent([]), CancellationToken)).StatusCode);
+        await GetMeAsync(client);
+
+        var csrf = await client.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken);
+        var requestToken = csrf.GetProperty("requestToken").GetString()!;
+        using var logout = await client.PostAsync("/auth/logout", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["__RequestVerificationToken"] = requestToken }), CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        var location = logout.Headers.Location!;
+        AssertKeycloakOrigin(location);
+        var query = QueryHelpers.ParseQuery(location.Query);
+        Assert.Equal(KeycloakFixture.ClientId, query["client_id"].ToString());
+        Assert.Equal($"{KeycloakFixture.PublicUrl}/signout-callback-oidc", query["post_logout_redirect_uri"].ToString());
+        Assert.False(query.ContainsKey("id_token_hint"));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
+
+        using var page = await login.KeycloakBrowser.GetAsync(location, CancellationToken);
+        if (page.StatusCode == HttpStatusCode.OK)
+        {
+            var html = await page.Content.ReadAsStringAsync(CancellationToken);
+            var form = ExtractForms(html).Single(candidate => candidate.Contains("name=\"confirmLogout\""));
+            var action = FormAction(location, form);
+            AssertKeycloakOrigin(action);
+            var fields = HiddenFields(form);
+            fields.Add(new("confirmLogout", "Logout"));
+            using var confirmed = await login.KeycloakBrowser.PostAsync(action, new FormUrlEncodedContent(fields), CancellationToken);
+            await CompleteLogoutCallbackAsync(client, confirmed);
+        }
+        else
+        {
+            await CompleteLogoutCallbackAsync(client, page);
+        }
+    }
+
+    private static async Task CompleteLogoutCallbackAsync(HttpClient client, HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var callback = response.Headers.Location!;
+        Assert.Equal(PublicOrigin.GetLeftPart(UriPartial.Authority), callback.GetLeftPart(UriPartial.Authority));
+        Assert.Equal("/signout-callback-oidc", callback.AbsolutePath);
+        using var result = await client.GetAsync(callback, CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, result.StatusCode);
+    }
+
+    private WebApplicationFactory<Program> CreateHost(string connectionString, TestClock clock) =>
+        CarTrackTestHost.Create(connectionString).WithWebHostBuilder(builder => builder
+            .UseEnvironment("Testing")
+            .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Authentication:Authority"] = keycloak.Authority,
+                ["Authentication:ClientId"] = KeycloakFixture.ClientId,
+                ["Authentication:ClientSecret"] = keycloak.ClientSecret,
+                ["App:PublicUrl"] = KeycloakFixture.PublicUrl,
+            }))
+            .ConfigureServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(clock);
+                services.Configure<OpenIdConnectOptions>("Keycloak", options =>
+                    options.BackchannelHttpHandler = keycloak.CreateHandler());
+                services.AddHttpClient("KeycloakTokenEndpoint").ConfigurePrimaryHttpMessageHandler(keycloak.CreateHandler);
+            }));
+
+    private static HttpClient CreateBrowserClient(WebApplicationFactory<Program> host) => host.CreateClient(
+        new WebApplicationFactoryClientOptions { BaseAddress = PublicOrigin, AllowAutoRedirect = false, HandleCookies = true });
+
+    private async Task<LoginResult> LoginAsync(HttpClient client, string username)
+    {
+        using var challenge = await client.GetAsync("/auth/login", CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
+        var location = challenge.Headers.Location!;
+        AssertKeycloakOrigin(location);
+
+        var browser = new HttpClient(keycloak.CreateHandler());
+        try
+        {
+            using var page = await GetKeycloakLoginPageAsync(browser, location);
+            location = page.RequestMessage!.RequestUri!;
+            var html = await page.Content.ReadAsStringAsync(CancellationToken);
+            Assert.True(page.StatusCode == HttpStatusCode.OK,
+                $"Keycloak login page returned {(int)page.StatusCode}. " +
+                string.Join(", ", new[] { "Cookie not found", "Invalid parameter", "Invalid redirect", "Invalid request", "HTTPS required", "Restart login", "Login timeout", "Authentication session" }
+                    .Where(message => html.Contains(message, StringComparison.OrdinalIgnoreCase))));
+            var form = ExtractForms(html).Single(candidate => Attribute(candidate, "id") == "kc-form-login");
+            var action = FormAction(location, form);
+            AssertKeycloakOrigin(action);
+            var fields = HiddenFields(form);
+            fields.Add(new("username", username));
+            fields.Add(new("password", keycloak.UserPassword));
+
+            using var auth = await browser.PostAsync(action, new FormUrlEncodedContent(fields), CancellationToken);
+            HttpResponseMessage callback;
+            if (auth.StatusCode == HttpStatusCode.Redirect)
+            {
+                var target = auth.Headers.Location!;
+                AssertCallback(target);
+                Assert.True(QueryHelpers.ParseQuery(target.Query).ContainsKey("state"), "The callback query must contain state.");
+                callback = await client.GetAsync(target, CancellationToken);
+            }
+            else
+            {
+                Assert.Equal(HttpStatusCode.OK, auth.StatusCode);
+                var callbackHtml = await auth.Content.ReadAsStringAsync(CancellationToken);
+                var callbackForm = ExtractForms(callbackHtml).Single();
+                var target = FormAction(action, callbackForm);
+                AssertCallback(target);
+                var callbackFields = HiddenFields(callbackForm);
+                Assert.True(callbackFields.Any(field => field.Key == "state" && field.Value.Length > 0), "The callback form must contain state.");
+                callback = await client.PostAsync(target, new FormUrlEncodedContent(callbackFields), CancellationToken);
+            }
+
+            return new LoginResult(callback, browser);
+        }
+        catch
+        {
+            browser.Dispose();
+            throw;
+        }
+    }
+
+    private async Task<HttpResponseMessage> GetKeycloakLoginPageAsync(HttpClient browser, Uri location)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            AssertKeycloakOrigin(location);
+            var response = await browser.GetAsync(location, CancellationToken);
+            if (response.StatusCode != HttpStatusCode.Redirect)
+                return response;
+
+            var redirect = new Uri(location, response.Headers.Location!);
+            response.Dispose();
+            location = redirect;
+        }
+
+        throw new InvalidOperationException("Keycloak did not reach the login form.");
+    }
+
+    private static void AssertCallback(Uri uri)
+    {
+        Assert.Equal(PublicOrigin.GetLeftPart(UriPartial.Authority), uri.GetLeftPart(UriPartial.Authority));
+        Assert.Equal("/signin-oidc", uri.AbsolutePath);
+    }
+
+    private void AssertKeycloakOrigin(Uri uri) =>
+        Assert.Equal(new Uri(keycloak.Authority).GetLeftPart(UriPartial.Authority), uri.GetLeftPart(UriPartial.Authority));
+
+    private static async Task<JsonElement> GetMeAsync(HttpClient client) =>
+        await client.GetFromJsonAsync<JsonElement>("/api/v1/me", CancellationToken);
+
+    private static void AssertReferenceOnlyCookie(IServiceProvider services, HttpResponseMessage response)
+    {
+        var cookie = response.Headers.GetValues("Set-Cookie").Single(value =>
+            value.StartsWith("__Host-CarTrack.Session=", StringComparison.Ordinal));
+        Assert.True(cookie.Contains("secure", StringComparison.OrdinalIgnoreCase), "Session cookie must be Secure.");
+        Assert.True(cookie.Contains("httponly", StringComparison.OrdinalIgnoreCase), "Session cookie must be HttpOnly.");
+        var encoded = cookie.Split(';')[0]["__Host-CarTrack.Session=".Length..];
+        var format = services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get("CarTrackCookie").TicketDataFormat;
+        var ticket = format.Unprotect(encoded);
+        Assert.NotNull(ticket);
+        var claim = Assert.Single(ticket.Principal.Claims);
+        Assert.Equal("cartrack:session_id", claim.Type);
+        Assert.True(Guid.TryParse(claim.Value, out _));
+        Assert.True(!ticket.Properties.GetTokens().Any(), "Session cookie must contain no identity provider tokens.");
+    }
+
+    private static IEnumerable<string> ExtractForms(string html) =>
+        Regex.Matches(html, "<form\\b[^>]*>.*?</form>", RegexOptions.IgnoreCase | RegexOptions.Singleline,
+            TimeSpan.FromSeconds(1)).Select(match => match.Value);
+
+    private static string? Attribute(string element, string name)
+    {
+        var startTag = element[..(element.IndexOf('>') + 1)];
+        var match = Regex.Match(startTag, $"\\b{Regex.Escape(name)}\\s*=\\s*[\"']([^\"']*)[\"']",
+            RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        return match.Success ? WebUtility.HtmlDecode(match.Groups[1].Value) : null;
+    }
+
+    private static Uri FormAction(Uri baseUri, string form) => new(baseUri, Attribute(form, "action")!);
+
+    private static List<KeyValuePair<string, string>> HiddenFields(string form) =>
+        Regex.Matches(form, "<input\\b[^>]*>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1))
+            .Select(match => match.Value)
+            .Where(input => string.Equals(Attribute(input, "type"), "hidden", StringComparison.OrdinalIgnoreCase) &&
+                Attribute(input, "name") is not null)
+            .Select(input => new KeyValuePair<string, string>(Attribute(input, "name")!, Attribute(input, "value") ?? string.Empty))
+            .ToList();
+
+    private sealed class LoginResult(HttpResponseMessage callback, HttpClient keycloakBrowser) : IDisposable
+    {
+        public HttpResponseMessage Callback { get; } = callback;
+        public HttpClient KeycloakBrowser { get; } = keycloakBrowser;
+        public void Dispose()
+        {
+            Callback.Dispose();
+            KeycloakBrowser.Dispose();
+        }
+    }
+
+    private sealed class TestClock : TimeProvider
+    {
+        private long ticks = DateTimeOffset.UtcNow.UtcTicks;
+        public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref ticks), TimeSpan.Zero);
+        public void Advance(TimeSpan span) => Interlocked.Add(ref ticks, span.Ticks);
+    }
+}
