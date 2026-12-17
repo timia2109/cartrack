@@ -1,0 +1,179 @@
+using System.Net;
+using CarTrack.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Xunit;
+
+namespace CarTrack.IntegrationTests;
+
+public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+{
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task ConcurrentFirstStartsAndRestartUseOneMigration()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var first = CreateHost(connectionString);
+        await using var second = CreateHost(connectionString);
+
+        var clients = await Task.WhenAll(
+            Task.Run(first.CreateClient, CancellationToken),
+            Task.Run(second.CreateClient, CancellationToken));
+
+        foreach (var client in clients)
+        {
+            using (client)
+            {
+                Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
+            }
+        }
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(CancellationToken);
+        Assert.Equal(1L, await ScalarAsync(connection, "SELECT count(*) FROM public.\"__EFMigrationsHistory\""));
+        Assert.Equal(2L, await ScalarAsync(connection, """
+            SELECT count(*) FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name IN ('DataProtectionKeys', '__EFMigrationsHistory')
+            """));
+        Assert.Equal(true, await ScalarAsync(connection, """
+            SELECT NOT (rolsuper OR rolcreatedb OR rolcreaterole)
+            FROM pg_roles WHERE rolname = current_user
+            """));
+        Assert.Equal(false, await ScalarAsync(connection, "SELECT has_database_privilege(current_database(), 'CREATE')"));
+        Assert.Equal(16, await ScalarAsync(connection, "SELECT current_setting('server_version_num')::integer / 10000"));
+
+        await ExecuteAsync(connection, """
+            INSERT INTO public."DataProtectionKeys" ("FriendlyName", "Xml") VALUES ('fictional-key', '<fixture/>')
+            """);
+        await first.DisposeAsync();
+        await second.DisposeAsync();
+
+        await using var restart = CreateHost(connectionString);
+        using var restartedClient = restart.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await restartedClient.GetAsync("/health/ready", CancellationToken)).StatusCode);
+        Assert.Equal(1L, await ScalarAsync(connection, "SELECT count(*) FROM public.\"DataProtectionKeys\""));
+        Assert.Equal(1L, await ScalarAsync(connection, "SELECT count(*) FROM public.\"__EFMigrationsHistory\""));
+    }
+
+    [Fact]
+    public async Task OccupiedSchemaLockAbortsStartupAndReleaseAllowsASecondStart()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var holder = new NpgsqlConnection(connectionString);
+        await holder.OpenAsync(CancellationToken);
+        await ExecuteAsync(holder, $"SELECT pg_advisory_lock({PostgresAdvisoryLock.Schema})");
+
+        await using var blocked = CreateHost(connectionString, "00:00:00.500");
+        var error = Assert.ThrowsAny<Exception>(() => blocked.CreateClient());
+        Assert.Contains("Timed out waiting for the CarTrack database schema lock", error.ToString());
+
+        await ExecuteAsync(holder, $"SELECT pg_advisory_unlock({PostgresAdvisoryLock.Schema})");
+        await using var retry = CreateHost(connectionString);
+        using var client = retry.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task FailedMigrationAbortsStartupAndReleasesSchemaLock()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(CancellationToken);
+        await ExecuteAsync(connection, "CREATE TABLE public.\"DataProtectionKeys\" (unexpected integer)");
+
+        await using var broken = CreateHost(connectionString);
+        var error = Assert.ThrowsAny<Exception>(() => broken.CreateClient());
+        Assert.Contains("PostgreSQL SQLSTATE 42P07", error.ToString());
+        Assert.Equal(true, await ScalarAsync(connection, $"SELECT pg_try_advisory_lock({PostgresAdvisoryLock.Schema})"));
+        await ExecuteAsync(connection, $"SELECT pg_advisory_unlock({PostgresAdvisoryLock.Schema})");
+        await ExecuteAsync(connection, "DROP TABLE public.\"DataProtectionKeys\"");
+
+        await using var retry = CreateHost(connectionString);
+        using var client = retry.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task CancelledMigrationWaitAllowsRetry()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString);
+        using var client = host.CreateClient();
+        await using var holder = new NpgsqlConnection(connectionString);
+        await holder.OpenAsync(CancellationToken);
+        await ExecuteAsync(holder, $"SELECT pg_advisory_lock({PostgresAdvisoryLock.Schema})");
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var migrator = scope.ServiceProvider.GetRequiredService<DatabaseMigrator>();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromMilliseconds(250));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => migrator.MigrateAsync(cancellation.Token));
+
+        await ExecuteAsync(holder, $"SELECT pg_advisory_unlock({PostgresAdvisoryLock.Schema})");
+        await migrator.MigrateAsync(CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task UnknownAppliedMigrationRejectsOlderHost()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using (var first = CreateHost(connectionString))
+        {
+            using var client = first.CreateClient();
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
+        }
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(CancellationToken);
+        await ExecuteAsync(connection, """
+            INSERT INTO public."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+            VALUES ('99990101000000_FutureMigration', '99.0.0')
+            """);
+
+        await using var incompatible = CreateHost(connectionString);
+        var error = Assert.ThrowsAny<Exception>(() => incompatible.CreateClient());
+        Assert.Contains("database schema is incompatible", error.ToString());
+    }
+
+    [Fact]
+    public async Task UnavailableSchemaDegradesReadinessButNotLiveness()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString);
+        using var client = host.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(CancellationToken);
+        await ExecuteAsync(connection, "DROP TABLE public.\"DataProtectionKeys\"");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live", CancellationToken)).StatusCode);
+    }
+
+    private static WebApplicationFactory<Program> CreateHost(string connectionString, string timeout = "00:00:10") =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:CarTrack"] = connectionString,
+                    ["Database:MigrationLockTimeout"] = timeout,
+                })));
+
+    private static async Task<object?> ScalarAsync(NpgsqlConnection connection, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        return await command.ExecuteScalarAsync(CancellationToken);
+    }
+
+    private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(CancellationToken);
+    }
+}

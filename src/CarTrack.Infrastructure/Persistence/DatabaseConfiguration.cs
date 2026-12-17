@@ -1,0 +1,50 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
+
+namespace CarTrack.Infrastructure.Persistence;
+
+public static class DatabaseConfiguration
+{
+    public static IServiceCollection AddCarTrackPersistence(this IServiceCollection services)
+    {
+        services.AddDbContext<CarTrackDbContext>((provider, options) =>
+            options.UseNpgsql(GetConnectionString(provider.GetRequiredService<IConfiguration>()), ConfigurePostgres));
+
+        services.AddScoped<DatabaseMigrator>();
+        return services;
+    }
+
+    private static string GetConnectionString(IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("CarTrack");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("ConnectionStrings__CarTrack is required.");
+
+        NpgsqlConnectionStringBuilder connection;
+        try
+        {
+            connection = new NpgsqlConnectionStringBuilder(connectionString)
+            {
+                IncludeErrorDetail = false,
+                LogParameters = false,
+                Multiplexing = false,
+                NoResetOnClose = false,
+            };
+        }
+        catch (ArgumentException)
+        {
+            throw new InvalidOperationException("ConnectionStrings__CarTrack is invalid.");
+        }
+
+        return connection.ConnectionString;
+    }
+
+    internal static void ConfigurePostgres(NpgsqlDbContextOptionsBuilder options)
+    {
+        options.SetPostgresVersion(16, 0);
+        options.MigrationsHistoryTable("__EFMigrationsHistory", "public");
+    }
+}

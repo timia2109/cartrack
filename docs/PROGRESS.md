@@ -413,5 +413,12 @@
 - Dokumentationsdiff und `git diff --check` geprüft. Die Implementierung und Laufzeitprüfung folgen in den relevanten Slices.
 - Commit: `chore: confirm xUnit v3 and safe upgrade workflow`
 
+## 17.12.2026 — Etappe 1, PostgreSQL-Persistenz
+- Gemeinsamen `CarTrackDbContext`, Startmigration vor dem Start der API und Readiness-Prüfung umgesetzt. Die erste Migration enthält `DataProtectionKeys`; die EF-Migrationshistorie liegt ebenfalls in `public`. Ein sitzungsgebundener Advisory Lock schützt die Schemaaktualisierung und wird bei Fehler und Abbruch freigegeben. Unbekannte angewandte Migrationen verhindern den Start.
+- Paketversionen anhand des offiziellen NuGet-Feeds und der Kompatibilitätsangaben geprüft und per Central Package Management/Lockfiles fixiert: EF Core 10.0.16, Npgsql EF Provider 10.0.4, xUnit v3 4.0.4 mit Microsoft.Testing.Platform und Testcontainers.PostgreSql 4.17.0.
+- Locked Restore, Release-Build (0 Warnungen, 0 Fehler), `dotnet ef migrations has-pending-model-changes` (keine Modelländerungen) und `dotnet test --solution CarTrack.slnx --no-build -c Release` ausgeführt. Sechs Tests bestanden, keine Fehler oder übersprungenen Tests gegen echtes PostgreSQL 16: paralleler Erststart/Neustart mit eingeschränkter Rolle, Timeout, Abbruch, Migrationfehler, inkompatibler Migrationsstand, Readiness bei fehlender Tabelle und davon unabhängige Liveness.
+- Upgrade von einer bereits ausgelieferten früheren fachlichen Migration folgt mit der nächsten Migration. Die zweite Importsperre und Kombinationstests folgen in Etappe 3. Nächster Schritt: Bun-SPA und Integration in den Host.
+- Commit: `feat: add PostgreSQL persistence and startup migrations`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
