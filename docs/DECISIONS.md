@@ -56,6 +56,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Bestätigte und beobachtete Kennzeichenzuordnungen](PRODUCT.md#kennzeichenzuordnungen) unterscheiden. Bei eigenen Fahrzeugen ist die Bestätigung vorausgewählt, sonst die Beobachtung. So bleiben einzelne Fahrten nachvollziehbar, ohne unbekannte Gültigkeitszeiträume zu erfinden.
 - 17.12.2026 – [Historische Datumsangaben](PRODUCT.md#historische-datumsangaben) mit Tages-, Monats- oder Jahresgenauigkeit erhalten, damit lückenhafte Erinnerungen ohne erfundene Daten erfasst werden können. Bei möglichen Überschneidungen warnen, eindeutige Konflikte bestätigter Kennzeichenzuordnungen verhindern.
 - 17.12.2026 – Endtage bei Kennzeichen, Besitz und mehrtägigen Fahrten einschließen. Einen Kennzeichenwechsel mit identischem End- und Starttag ausdrücklich bestätigen und kennzeichnen. Ohne Uhrzeiten sind am Wechseltag beide Fahrzeuge mögliche Treffer.
+- 17.12.2026 – Mehrere gleichzeitig aktive Kennzeichen je Fahrzeug zulassen. Ein optionales Hauptkennzeichen steuert die bevorzugte Anzeige, ohne Suche oder Historie einzuschränken. Die Konfliktregel für dasselbe Kennzeichen an unterschiedlichen Fahrzeugen bleibt bestehen.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -68,7 +69,6 @@ GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, Reac
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
-- Gleichzeitig mehrere Kennzeichen pro Auto?
 - Welche Nutzungsarten und Besitztypen im MVP? Pflichtdatum, zukünftige Daten, Mehrtagesfahrten, Besitzbeginn unbekannt? Löschpolitik und Merge-Verhalten; Preise/Kilometerstände/Statistiken gewünscht?
 - Bilder bereits im MVP oder erst danach? Eigene Uploads/Cache/Attribution? Benutzer-Export und Kontolöschung? Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release

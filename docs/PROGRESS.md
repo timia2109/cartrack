@@ -220,5 +220,10 @@
 - Zeitregeln, Suchbeispiele und Parallelitätstest abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify inclusive end dates and same-day plate transfers`
 
+## 17.12.2026 — Etappe 0, Hauptkennzeichen
+- Mehrere parallele Kennzeichen und optionale Hauptauswahl bestätigt. Nutzungsarten bleiben offen.
+- Datenmodell, Anzeige und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify multiple active plates and optional primary plate`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

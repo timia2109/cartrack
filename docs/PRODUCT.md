@@ -40,6 +40,8 @@ Für Fahrereignisse, Besitz- und Kennzeichenzeiträume sowie die Erstzulassung g
 Bei Kennzeichen, Besitz und mehrtägigen Fahrten zählt der Endtag mit. Eine Fahrt vom 14. bis 15. Juni umfasst beide Tage.
 
 ## Kennzeichenzuordnungen
+Ein Fahrzeug kann mehrere Kennzeichen gleichzeitig führen. Nutzer können eines der aktiven Kennzeichen als Hauptkennzeichen wählen, die Auswahl ändern oder aufheben. Garage und Fahrzeuglisten zeigen das aktive Hauptkennzeichen bevorzugt an. Alle Kennzeichen bleiben durchsuchbar.
+
 Für eigene Fahrzeuge ist „Bestätigt“ vorausgewählt, für andere „Beobachtet“. Nutzer können die Auswahl ändern. Bei bestätigten Zuordnungen geben sie den Beginn und optional das Ende an. Eine Beobachtung dokumentiert das Kennzeichen bei einer konkreten Fahrt und sperrt keine Zeiträume.
 
 Die Suche zeigt zum gewählten Datum bestätigte Zuordnungen, frühere Zuordnungen und mögliche Treffer aus Beobachtungen getrennt. Nutzer entscheiden selbst, ob sie ein bekanntes Fahrzeug auswählen. Sie können eine Beobachtung später mit Angaben zur Gültigkeit bestätigen.
@@ -70,6 +72,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Zwei unterschiedliche Kennzeichen desselben Landes lassen sich zeitgleich einem Fahrzeug zuordnen. Nach einem Wechsel des Hauptkennzeichens zeigen Garage und Fahrzeuglisten die neue Auswahl. Beide Kennzeichen bleiben mit unveränderten Zeiträumen auffindbar. Auch ohne Hauptkennzeichen lässt sich das Fahrzeug speichern.
 - Endet die Kennzeichenzuordnung zu A am 15. Juni und beginnt die Zuordnung zu B am selben Tag, erfordert das Speichern eine ausdrückliche Bestätigung. Die Historie kennzeichnet den Wechsel. Die Suche zeigt am 14. Juni A, am 15. Juni beide Fahrzeuge als mögliche Treffer und am 16. Juni B, sofern die Zuordnungen die jeweiligen Nachbartage umfassen.
 - Eine Fahrt aus 2018 und ein Besitzbeginn im Juni 2018 behalten nach erneutem Öffnen ihre Genauigkeit. Nach Präzisierung auf einen Tag aktualisiert sich die zeitliche Einordnung.
 - Endet eine bestätigte Zuordnung im Juni 2018 und beginnt die nächste für ein anderes Fahrzeug am 15. Juni 2018, darf nach Warnung gespeichert werden. Eine Präzisierung des ersten Endes auf den 20. Juni wird abgelehnt, auf den 10. Juni ist sie zulässig.
