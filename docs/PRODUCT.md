@@ -34,6 +34,11 @@ Kennzeichen aus aller Welt sind optional erfassbar. Die Länderauswahl zeigt ISO
 ## Fahrzeugidentifikationsnummer (FIN)
 Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhandene Fahrzeug an und bietet an, eine Fahrt oder Besitzperiode hinzuzufügen. Der Benutzer bestätigt die Zuordnung. CarTrack legt kein zweites Fahrzeug mit derselben FIN an und führt keine Datensätze automatisch zusammen.
 
+## Besitztypen und Garage
+Die Garage umfasst auch Fahrzeuge, die dauerhaft zur Verfügung stehen, etwa persönlich zugewiesene Firmenwagen. Pro Besitzzeitraum ist eine der folgenden Angaben optional: Eigentum, Finanzierung, Leasing, Auto-Abo, Firmenwagen, Langzeitmiete, Familienfahrzeug, Dauerleihgabe oder Sonstige. Bei „Sonstige“ ist eine eigene Beschreibung möglich. Kaufpreis, Leasingrate und Vertragsdaten sind keine Pflichtangaben.
+
+Ein Wechsel des Besitztyps beginnt einen neuen Zeitraum am selben Fahrzeug. Frühere Zeiträume bleiben in der Historie erhalten. Die Garage zeigt alle aktuell zugeordneten Fahrzeuge auch ohne Typangabe und lässt sich nach Besitztyp filtern.
+
 ## Nutzungsarten
 Pro Fahrereignis kann der Nutzer eine Nutzungsart auswählen und die Historie danach filtern. Zur Auswahl stehen eigenes Fahrzeug, Mietwagen, Carsharing, Firmenwagen, Poolfahrzeug, privat geliehen, Probefahrt, Werkstattersatzwagen, Fahrschule, Veranstaltung und Sonstige. Bei „Sonstige“ ist eine eigene Beschreibung möglich.
 
@@ -77,6 +82,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Nach einem Wechsel von Leasing zu Eigentum erscheint das Fahrzeug einmal in der aktuellen Garage. Der Filter „Eigentum“ findet es, der Filter „Leasing“ zeigt es bei den aktuellen Fahrzeugen nicht mehr. Die Historie zeigt beide Zeiträume mit ihrem jeweiligen Besitztyp.
 - Für dasselbe Fahrzeug lassen sich eine Probefahrt und eine spätere Fahrt während des Besitzes speichern. Bei der zweiten Fahrt erscheint der Vorschlag „Eigenes Fahrzeug“. Der Filter „Probefahrt“ zeigt nur das erste Fahrereignis. Fahrten ohne Nutzungsart und „Sonstige“ mit oder ohne Beschreibung lassen sich speichern.
 - Zwei unterschiedliche Kennzeichen desselben Landes lassen sich zeitgleich einem Fahrzeug zuordnen. Nach einem Wechsel des Hauptkennzeichens zeigen Garage und Fahrzeuglisten die neue Auswahl. Beide Kennzeichen bleiben mit unveränderten Zeiträumen auffindbar. Auch ohne Hauptkennzeichen lässt sich das Fahrzeug speichern.
 - Endet die Kennzeichenzuordnung zu A am 15. Juni und beginnt die Zuordnung zu B am selben Tag, erfordert das Speichern eine ausdrückliche Bestätigung. Die Historie kennzeichnet den Wechsel. Die Suche zeigt am 14. Juni A, am 15. Juni beide Fahrzeuge als mögliche Treffer und am 16. Juni B, sofern die Zuordnungen die jeweiligen Nachbartage umfassen.

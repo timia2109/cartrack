@@ -94,7 +94,7 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | POST/PATCH/DELETE | /vehicles/{id}/ownership-periods[/{periodId}] | Besitz verwalten |
 | POST/PATCH/DELETE | /vehicles/{id}/plate-assignments[/{assignmentId}] | Zuordnung verwalten |
 | GET | /history | Zeitleiste mit optionalem Filter nach Nutzungsart |
-| GET | /garage | Besitzstatus |
+| GET | /garage | Besitzstatus und optionaler Filter nach Besitztyp |
 | GET | /catalog/status | Datenstand/Importzustand ohne sensible Interna |
 
 Nur POST-Lookup mit Body für Kennzeichen/FIN implementieren. Atomare Use-Cases für Fahrzeug + initiales Ereignis/Besitz + Kennzeichen vorsehen, damit keine halbfertigen Datensätze entstehen. Konflikte z.B. 409; Update-Concurrency-Strategie entscheiden.

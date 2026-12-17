@@ -29,7 +29,7 @@ erDiagram
 | User | Id (UUIDv7), Issuer, Subject, DisplayName?, Language?, DefaultPlateCountryCode?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
 | Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/FaceliftId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), VehicleType?, GenerationName?, FaceliftName?, SeriesCode?, Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, HSN?, TSN?, Nickname?, Notizen?, CreatedAt, UpdatedAt |
 | DrivingEvent | Id, VehicleId, Date, optional EndDate, UsageType?, OtherUsageDescription? (nur bei Sonstige), Notes?; Datum ist fachlich, kein GPS/Tracking |
-| OwnershipPeriod | Id, VehicleId, From, Until?; optional OwnershipType/Notes; Preise/Kilometerstände nur nach Freigabe |
+| OwnershipPeriod | Id, VehicleId, From, Until?, OwnershipType?, OtherOwnershipDescription? (nur bei Sonstige), Notes?; Preise/Kilometerstände nur nach Freigabe |
 | LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
 | PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, Status (Confirmed oder Observed), IsPrimary. Einzelne Beobachtungen bleiben über die zugehörigen Fahrereignisse nachvollziehbar. |
 | TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, PowertrainType?, EnergySources?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, GearCount?, BatteryCapacityKWh?, ElectricRangeKm?, ChargingPowerKw?, TopSpeedKmh?, Acceleration0To100KmhSeconds?, LengthMm?, WidthMm?, HeightMm?, WheelbaseMm?, CurbWeightKg?, GrossVehicleWeightRatingKg?, BodyStyle?, DoorCount?, SeatCount? |
