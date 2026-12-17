@@ -450,5 +450,10 @@
 - Etappe 1 liefert die lauffähige Basis und die lokale Vorschau. Ein tatsächliches Upgrade zwischen zwei unterschiedlichen fachlichen Migrationsständen wird mit der nächsten Migration in Etappe 2 verifiziert. Produktions-Compose/Release-Workflows folgen Etappe 7; Authentifizierung bleibt offen.
 - Commit: `feat: package the application and local Compose preview`
 
+## 17.12.2026 — Etappe 2, Authentifizierungsentscheidungen
+- Review-Punkt 7, validierte Access-Token-Rollen mit Client-Audience, instanzübergreifende Rotation, BFF-Routen und ASP.NET-Antiforgery bestätigt. Zentraler Logout mit client_id und registrierter Rücksprung-URI; kein zusätzliches gespeichertes ID-Token. Automatisierte Auth-Tests mit kurzlebigem realem Keycloak und fiktivem Realm, lokale Vorschau weiterhin mit externem Keycloak.
+- Dokumentationsdiff geprüft, Implementierungs- und Laufzeittests folgen. Erster Schritt: Benutzerkern mit JIT-Persistenz, zweiter echter Migration und Upgrade-Test.
+- Commit: `chore: confirm Keycloak session and CSRF contracts`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

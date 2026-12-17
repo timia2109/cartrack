@@ -62,6 +62,8 @@ Die ursprünglich beschlossene gemeinsame Sperre umfasst bis zu 30 Minuten Impor
 
 ## 7. Keycloak und Sitzungen
 
+**Bestätigt am 17.12.2026.** Der gesamte folgende Vorschlag wird umgesetzt.
+
 [Authentifizierung](ARCHITECTURE.md) · [Sitzungsdaten](DATA-MODEL.md)
 
 Zuletzt geprüfte Client-Berechtigungen pro Sitzung speichern. Für Anmeldung und Erneuerung dieselbe validierte Rollenquelle festlegen, vorzugsweise die Client-Rollen im Access-Token unter `resource_access.<client-id>.roles` mit passender Zielgruppe. Die erforderlichen Mapper dokumentieren. Berechtigungen bei erfolgreicher Prüfung vollständig ersetzen.

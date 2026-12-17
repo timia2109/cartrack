@@ -119,7 +119,7 @@ Keine lokale Passwortverwaltung. Lokale Nutzeridentität anhand `(issuer, subjec
 
 Die Bezeichnungen `user` und `admin` stehen in der gesamten Spezifikation für die konfigurierten Client-Rollen. Bei abweichender Konfiguration gelten ausschließlich die eingestellten Namen.
 
-Der Host prüft vor dem Erstellen der CarTrack-Sitzung, ob die validierten Keycloak-Claims die Rolle `user` für den konfigurierten CarTrack-Client enthalten. Fehlt der Nachweis, verweigert er den Zugang. Gleichnamige Realm-Rollen oder Rollen anderer Clients genügen nicht.
+Der Host prüft vor dem Erstellen der CarTrack-Sitzung, ob das validierte Access-Token die Rolle `user` unter `resource_access.<client-id>.roles` für den konfigurierten CarTrack-Client enthält. Das Access-Token wird auf Aussteller, Zielgruppe des CarTrack-Clients, Signatur und Gültigkeit geprüft und muss zur Identität des validierten ID-Tokens gehören. Fehlt der Nachweis, verweigert der Host den Zugang. Gleichnamige Realm-Rollen oder Rollen anderer Clients genügen nicht. Bei einer Erneuerung gilt dieselbe Rollenquelle.
 
 Erst nach erfolgreicher Rollenprüfung legt der Host bei der ersten Anmeldung den lokalen Benutzer an (Just-in-Time-Provisioning). Er verwendet bei jeder weiteren Anmeldung dieselbe lokale ID und aktualisiert Anzeigename und letzten Anmeldezeitpunkt. Bei fehlender Berechtigung bleiben bestehende Daten unverändert.
 
@@ -132,9 +132,18 @@ Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. N
 - Sobald seit der letzten erfolgreichen Berechtigungsprüfung 15 Minuten vergangen sind, prüft der Host vor dem nächsten geschützten Zugriff den aktuellen Kontostatus und die Client-Rollen bei Keycloak. Aktivität allein verschiebt diesen Prüfzeitpunkt nicht.
 - Mehrere parallele Sitzungen pro Benutzer sind möglich. Das Sitzungscookie enthält ausschließlich eine geschützte Referenz auf die serverseitige Sitzung. Beim Logout löscht der Host den zugehörigen Datensatz. Fehlende oder abgelaufene Sitzungen gewähren keinen Zugriff. Das Backend bereinigt abgelaufene Sitzungen automatisch im selben Prozess.
 - Der Host verschlüsselt Refresh-Tokens mit ASP.NET Core Data Protection und speichert sie ausschließlich serverseitig in `UserSessions`. Bei fälliger Prüfung fordert er mit dem Refresh-Token neue Tokens bei Keycloak an. Er übernimmt die Client-Rollen aus den neu ausgestellten, validierten Tokens. Dafür benötigt CarTrack keine Keycloak-Adminrechte.
-- Pro Sitzung darf nur eine Erneuerung gleichzeitig laufen. Bei Rotation ersetzt der Host das bisherige Refresh-Token atomar durch das neue. Lehnt Keycloak die Sitzung endgültig ab, beendet der Host die lokale Sitzung und verlangt eine erneute Anmeldung.
+- Pro Sitzung darf auch über mehrere Instanzen hinweg nur eine Erneuerung gleichzeitig laufen. Nach Sperrerwerb den Sitzungsstand erneut prüfen. Bei Rotation ersetzt der Host das bisherige Refresh-Token und die geprüften Client-Berechtigungen atomar. Bei unklarem Ausgang einer Erneuerung keine Wiederholung mit einem möglicherweise bereits verwendeten Refresh-Token durchführen. Ist keine sichere Erneuerung möglich oder lehnt Keycloak die Sitzung endgültig ab, beendet der Host die lokale Sitzung und verlangt eine erneute Anmeldung. Ein verspätetes Ergebnis darf eine gelöschte Sitzung nicht reaktivieren.
 - Bei deaktiviertem Konto oder fehlender Rolle `user` endet die lokale Sitzung. Fehlt nur `admin`, entfallen die Admin-Rechte vor Ausführung der Anfrage. Die normale Nutzung bleibt möglich.
 - Ist Keycloak bei fälliger Prüfung nicht erreichbar, verweigert der Host geschützte Zugriffe bis zur erfolgreichen Prüfung. Fehlversuche setzen das Prüfintervall nicht zurück. Abgelaufene Sitzungen erfordern eine neue Anmeldung.
+
+### BFF-Routen
+
+- `GET /auth/login` startet die Anmeldeweiterleitung an Keycloak.
+- `GET /api/v1/me` liefert die lokale Identität und die für die aktuelle Sitzung geprüften Berechtigungen.
+- `GET /auth/csrf` stellt dem Browser den serverseitigen ASP.NET-Antiforgery-Request-Token bereit. Schreibende API-Anfragen benötigen ihn im Header `X-CSRF-TOKEN`.
+- `POST /auth/logout` validiert den Antiforgery-Token aus dem Formular, beendet die lokale Sitzung und leitet den Browser zur zentralen Keycloak-Abmeldung mit `client_id` und registrierter Rücksprung-URI weiter. Keycloak kann eine Abmeldebestätigung anzeigen. Ein ID-Token wird nicht für Logout-Zwecke persistiert.
+
+Die Auth-Integrationstests nutzen einen kurzlebigen realen Keycloak mit fiktivem Realm; die lokale Compose-Vorschau verwendet weiterhin den externen Keycloak des Betreibers.
 
 ## Fahrzeugbilder
 `CarTrack.VehicleImages` unterstützt private Uploads und die Suche nach öffentlichen Modellbildern. Der Host speichert Bilddaten und Metadaten über den gemeinsamen `CarTrackDbContext` in PostgreSQL. Listen und Suchergebnisse laden die Bildinhalte nur auf gesonderte Anfrage. Der Host prüft bei jedem Zugriff auf private Bilder die Zugehörigkeit des Fahrzeugs zum angemeldeten Benutzer. Die externe Suche verwendet ausschließlich öffentliche Katalogangaben.

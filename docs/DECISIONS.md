@@ -98,13 +98,17 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – TypeScript 7 als stabile Hauptversion für den nativen Typecheck bestätigt. Bun bleibt für Paketverwaltung, Bundling, Entwicklungsserver und Frontendtests zuständig.
 - 17.12.2026 – Offizielle Container-Images über genaue Versionstags ohne Digest-Pins bestätigt: `oven/bun:1.4.4`, `mcr.microsoft.com/dotnet/sdk:10.0.401-noble`, `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble` und `postgres:16.16-trixie`. Die Multi-Arch-Manifeste für Linux AMD64 und ARM64 wurden vor der Wahl geprüft. Die Tags erleichtern Image-Aktualisierungen innerhalb derselben Version.
 - 17.12.2026 – Docker-HTTP-Healthcheck durch einen kurzen .NET-Aufruf desselben Anwendungsartefakts bestätigt. Die lokale Readiness wird ohne zusätzliche OS-Abhängigkeit geprüft.
+- 17.12.2026 – [Review-Punkt 7](REVIEW.md#7-keycloak-und-sitzungen) vollständig bestätigt. Für Anmeldung und Erneuerung werden ausschließlich die validierten CarTrack-Client-Rollen aus `resource_access.<client-id>.roles` im Access-Token mit passender Zielgruppe verwendet. Zuletzt geprüfte Berechtigungen liegen je Sitzung in PostgreSQL. Instanzübergreifende Serialisierung, vollständige Ersetzung der Berechtigungen und sicherer Umgang mit unklarem Rotationsergebnis schützen vor veralteten Rollen oder Wiederverwendung des Tokens.
+- 17.12.2026 – BFF-Routen `GET /auth/login`, `POST /auth/logout`, `GET /auth/csrf`, `GET /api/v1/me` und ASP.NET Core Antiforgery bestätigt. API-Mutationen übertragen den erhaltenen Request-Token im Header `X-CSRF-TOKEN`. Der zentrale Logout verwendet ein geschütztes POST-Formular und Browserweiterleitung.
+- 17.12.2026 – RP-initiierter Keycloak-Logout mit `client_id` und registrierter Rücksprung-URI. Keycloak kann eine Bestätigung anzeigen. Die Sitzung speichert deshalb kein zusätzliches ID-Token für den Logout.
+- 17.12.2026 – Automatisierte Auth-Integrationstests verwenden einen isolierten, kurzlebigen realen Keycloak-Container mit fiktivem Realm, um Rollen und Rotation tatsächlich zu prüfen. Die lokale Vorschau nutzt weiterhin den vorhandenen Keycloak des Betreibers.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
-### Vor Auth
-- Review-Punkt 7: validierte Rollenquelle und Verhalten bei unklarem Ausgang einer Token-Rotation vor Auth-Implementierung bestätigen.
+### Vor Auth-Integrationstest / lokaler Vorschau
+- Konkrete Keycloak-Version und vorhandenen Testclient einschließlich Audience- und Rollenmapper prüfen. Zugangsdaten ausschließlich in lokaler Secret-Konfiguration setzen.
 ### Vor Katalogimplementierung
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
