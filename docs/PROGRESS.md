@@ -205,5 +205,10 @@
 - Datenmodell, Katalogsuche und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify international license plates and personal country defaults`
 
+## 17.12.2026 — Etappe 0, Kennzeichenzuordnungen
+- Bestätigte und beobachtete Zuordnungen, Vorauswahl und nachträgliche Bestätigung festgelegt. Datumsgenauigkeit und Wechsel am selben Tag bleiben offen.
+- Datenmodell, Suchverhalten und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: distinguish observed and confirmed plate assignments`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

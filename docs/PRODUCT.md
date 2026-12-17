@@ -34,6 +34,11 @@ Kennzeichen aus aller Welt sind optional erfassbar. Die Länderauswahl zeigt ISO
 ## Fahrzeugidentifikationsnummer (FIN)
 Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhandene Fahrzeug an und bietet an, eine Fahrt oder Besitzperiode hinzuzufügen. Der Benutzer bestätigt die Zuordnung. CarTrack legt kein zweites Fahrzeug mit derselben FIN an und führt keine Datensätze automatisch zusammen.
 
+## Kennzeichenzuordnungen
+Für eigene Fahrzeuge ist „Bestätigt“ vorausgewählt, für andere „Beobachtet“. Nutzer können die Auswahl ändern. Bei bestätigten Zuordnungen geben sie den Beginn und optional das Ende an. Eine Beobachtung dokumentiert das Kennzeichen bei einer konkreten Fahrt und sperrt keine Zeiträume.
+
+Die Suche zeigt zum gewählten Datum bestätigte Zuordnungen, frühere Zuordnungen und mögliche Treffer aus Beobachtungen getrennt. Nutzer entscheiden selbst, ob sie ein bekanntes Fahrzeug auswählen. Sie können eine Beobachtung später mit Angaben zur Gültigkeit bestätigen.
+
 ## Optionale Antriebsangaben
 Alle vier Kategorien dürfen leer bleiben. Bei „Sonstige“ kann pro Kategorie eine eigene Bezeichnung ergänzt werden.
 
@@ -60,6 +65,8 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Bei einer zweiten Fahrt mit demselben beobachteten Kennzeichen schlägt CarTrack das bekannte Fahrzeug vor. Nach Auswahl bleiben beide Beobachtungen einzeln sichtbar. Für einen Tag dazwischen zeigt die Suche keine daraus abgeleitete bestätigte Zuordnung.
+- Eine Beobachtung verhindert keine bestätigte Zuordnung zu einem anderen Fahrzeug. Beim nachträglichen Bestätigen prüft CarTrack den angegebenen Zeitraum auf Konflikte mit bestehenden bestätigten Zuordnungen.
 - Dieselbe Zeichenfolge lässt sich für zwei Länder getrennt speichern und suchen. Nach einem Wechsel der persönlichen Ländervorgabe bleiben Land und Originalschreibweise bestehender Kennzeichen erhalten. Auch historische Formate sind erfassbar.
 - Unterschiede in Großschreibung und Leerzeichen erzeugen keine FIN-Duplikate. Bei paralleler Anlage im selben Konto wird höchstens ein Fahrzeug mit dieser FIN gespeichert. Ein anderes Konto kann sie unabhängig und ohne Hinweis auf fremde Daten verwenden.
 - Moderne FINs mit falscher Länge oder unzulässigen Zeichen werden abgelehnt. Abweichende historische Nummern lassen sich mit Warnung speichern. Mehrere Fahrzeuge ohne FIN bleiben möglich.

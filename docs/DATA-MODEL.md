@@ -31,7 +31,7 @@ erDiagram
 | DrivingEvent | Id, VehicleId, Date, optional EndDate, UsageType?, Notes?; Datum ist fachlich, kein GPS/Tracking |
 | OwnershipPeriod | Id, VehicleId, From, Until?; optional OwnershipType/Notes; Preise/Kilometerstände nur nach Freigabe |
 | LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
-| PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, FirstObservedOn?, LastObservedOn?; ausdrücklicher Status für bestätigte vs. lediglich beobachtete Zuordnung empfohlen |
+| PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, Status (Confirmed oder Observed). Einzelne Beobachtungen bleiben über die zugehörigen Fahrereignisse nachvollziehbar. |
 | TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, PowertrainType?, EnergySources?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, GearCount?, BatteryCapacityKWh?, ElectricRangeKm?, ChargingPowerKw?, TopSpeedKmh?, Acceleration0To100KmhSeconds?, LengthMm?, WidthMm?, HeightMm?, WheelbaseMm?, CurbWeightKg?, GrossVehicleWeightRatingKg?, BodyStyle?, DoorCount?, SeatCount? |
 | VehicleImage | Id, VehicleId, SourceType, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, optional CacheReference, CreatedAt; bei Bildfeature |
 
@@ -54,6 +54,7 @@ Alle drei Angaben sind unabhängig und optional. Baujahr und Modelljahr sind Jah
 
 ## Zeitintervalle und Identität
 - UI-Beispiel 01.01.2021 bis einschließlich 14.07.2022. Empfohlen: bestätigte Zeiträume als halb-offene DB-Intervalle `[from, untilExclusive)`; Umrechnung im API/UI transparent. Benutzereingabe einschließlich Endtag und offene Enden explizit dokumentieren. Tageswechsel/gleichentags Wechsel, Teilgenauigkeit (nur Monat/Jahr) mit Nutzer klären. Enddatum vor Start ist ungültig.
+- Eine bestätigte Kennzeichenzuordnung erfordert einen bekannten Beginn. Das Ende ist bekannt oder ausdrücklich offen. Bei einer beobachteten Zuordnung bleiben beide Gültigkeitsgrenzen unbekannt. Jedes Beobachtungsdatum stammt aus dem jeweiligen Fahrereignis. Mehrere Beobachtungen begründen keine durchgehende Gültigkeit. Bei nachträglicher Bestätigung bleiben die Beobachtungen erhalten.
 - Besitzende null bedeutet aktueller Besitz. Für Kennzeichen bedeutet null nur dann „offen gültig“, wenn der Nutzer eine bestätigte offene Zuordnung erfasst hat; eine unbekannte Grenze bei bloßer Beobachtung bedeutet nicht unendlich gültig. Status muss das eindeutig unterscheiden. Nicht automatisch ein Ende auf Basis späterer Beobachtungen erfinden.
 - Bestätigte Zuordnungen desselben Kennzeichens eines Benutzers dürfen sich für verschiedene Fahrzeuge nicht überschneiden (ggf. auch redundante Intervalle desselben Fahrzeugs ablehnen). Alle API-Schreibwege prüfen über EF Core beim Anlegen, Ändern und Bestätigen die Überschneidung mit anderen bestätigten Zuordnungen. Prüfung und Speicherung müssen auch bei parallelen Anfragen atomar sein. Direkte SQL-Änderungen außerhalb der Anwendung sind von dieser Garantie ausgenommen. Beobachtungen als unsichere Kandidaten, nicht als bestätigte Intervalle. In Konfliktfällen Nutzer fragen/Bestätigung einholen.
 - Ein Fahrzeug kann mehrere Kennzeichen über die Zeit haben. Ob gleichzeitig mehrere Länder-/Sonderkennzeichen erlaubt sind, ist offen; keine zusätzliche Beschränkung erfinden.
