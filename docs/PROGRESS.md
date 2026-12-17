@@ -90,5 +90,10 @@
 - Sitzungsregeln und Testplan abgeglichen. `git diff --check` ohne Befund. Prüfung mit echtem Keycloak steht bis zur Implementierung aus.
 - Commit: `chore: specify server-side refresh token rotation and role revalidation`
 
+## 17.12.2026 — Etappe 0, Sitzungsspeicher
+- PostgreSQL-Sitzungen mit Data Protection bestätigt. Backup-Risiko dokumentiert. Nächste Frage zur PostgreSQL-Zielversion.
+- Datenmodell, Sitzungsregeln, Betrieb und Testplan abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify PostgreSQL sessions and refresh token protection`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

@@ -30,6 +30,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Variante A für Produktion und lokale Tests. CarTrack speichert den Data-Protection-Schlüsselring unverschlüsselt in PostgreSQL. Damit entfällt die Verwaltung eines separaten Zertifikats oder Schlüsseldienstes. Der Schutz der Sitzungscookies bleibt aktiv.
 - 17.12.2026 – [Keycloak-Konfiguration](DELIVERY.md#keycloak-konfiguration) über Umgebungsvariablen mit konfigurierbaren Rollennamen. Bestehende Realms bleiben unter Kontrolle des Betreibers. Für die lokale Vorschau wird ein eigener Client empfohlen.
 - 17.12.2026 – Berechtigungen über den Refresh-Token-Flow mit neu ausgestellten, validierten Tokens prüfen. Verschlüsselte serverseitige Speicherung und Rotation erlauben die erneute Prüfung ohne Keycloak-Adminrechte.
+- 17.12.2026 – Variante A für `UserSessions` in PostgreSQL. ASP.NET Core Data Protection verschlüsselt Refresh-Tokens mit dem vorhandenen Schlüsselring ohne zusätzliches Secret. Eine vollständige Datenbanksicherung enthält damit auch das zur Entschlüsselung benötigte Schlüsselmaterial.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -37,7 +38,6 @@ Separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
 - Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend).
-- Speicherort und Schlüsselverwaltung für verschlüsselte Refresh-Tokens. Keine Geheimnisse im Chat/Repo voraussetzen.
 - PostgreSQL-Zielversion, Rechte für Migrationen und Extensions sowie Absicherung paralleler Starts. Für den Produktivbetrieb vorhandene Instanz oder Compose-Beispiel (beides unterstützbar).
 ### Vor Katalogimplementierung
 - Welche Fahrzeugtypen/Länder anzeigen? Passenger Car und MPV initial naheliegend, keine anderen Typen ohne Klärung ausschließen. Welche Alias-/Identity-/Generationsdaten übernehmen, Umgang mit Modelljahr vs Baujahr.
