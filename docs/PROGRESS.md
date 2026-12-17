@@ -365,5 +365,10 @@
 - CI-Auslöser und Admin-Anzeige abgeglichen. `git diff --check` ohne Befund. Keine Tags oder Releases erstellt.
 - Commit: `chore: specify semantic versioning and tag-based releases`
 
+## 17.12.2026 — Etappe 0, GitHub und GHCR
+- Öffentliche Sichtbarkeit unter dem persönlichen GitHub-Account bestätigt. Einrichtung und Veröffentlichung zurückgestellt.
+- Lokale Git-Remotes und Dokumentation geprüft. `git diff --check` ohne Befund. Keine Remote-Aktionen.
+- Commit: `chore: document planned public repository and container visibility`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

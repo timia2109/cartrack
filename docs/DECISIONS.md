@@ -85,17 +85,18 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Drei Compose-Varianten](DELIVERY.md#docker-compose) mit externem Keycloak. Die Standardinstallation nutzt vorhandenes PostgreSQL, die Standalone-Variante bringt PostgreSQL mit. Die lokale Vorschau baut uncommittete Änderungen mit isolierter Testdatenbank. Separate Vorlagen für Produktion und Test.
 - 17.12.2026 – Getrennte [CI- und Release-Workflows](DELIVERY.md#github-actions). Nach erfolgreicher CI für denselben Commit veröffentlicht der Release-Workflow Multi-Arch-Images in GHCR. `edge` folgt `main`, Versionstags und `latest` kennzeichnen stabile Releases. Pull Requests veröffentlichen nichts.
 - 17.12.2026 – [Semantic Versioning und Freigabe](DELIVERY.md#versionierung-und-freigabe) ab `0.1.0`, erstes abgenommenes MVP als `1.0.0`. Manuelle Git-Tags steuern den Veröffentlichungszeitpunkt. Nach erfolgreicher CI folgen Image und GitHub-Release mit automatischen Release Notes. Version und Commit machen den Build für Administratoren nachvollziehbar.
+- 17.12.2026 – Öffentliches Repository und öffentliche Container-Images unter dem persönlichen GitHub-Account des Projektinhabers vorsehen, damit andere die Anwendung selbst betreiben können. Noch keine Einrichtung oder Veröffentlichung freigegeben.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Aspire bleibt ein optionaler Vorschlag. Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
-- Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend).
+- Branch/Arbeitsweise, OSS-Lizenz (erst vor Veröffentlichung zwingend).
 ### Vor Katalogimplementierung
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
 - Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release
-- GHCR-Owner und Sichtbarkeit. Kubernetes-Beispiele zusätzlich zu Compose? Lizenz und Drittanbieter-Attribution. Freigabe zur tatsächlichen Veröffentlichung.
+- Kubernetes-Beispiele zusätzlich zu Compose? Lizenz und Drittanbieter-Attribution. Ausdrückliche Freigabe für Einrichtung und Veröffentlichung.

@@ -87,6 +87,9 @@ Das integrierte .NET-Logging schreibt strukturiertes JSON auf die Standardausgab
 
 OpenTelemetry ist optional aktivierbar. Der Betrieb setzt keinen externen Monitoring-Dienst voraus. Logs und Telemetrie enthalten auch in Fehlerfällen keine FINs, Kennzeichen, persönlichen Fahrzeugdaten, Passwörter, Tokens, sonstigen Geheimnisse, Querystrings oder vollständigen Request-Bodies.
 
+## Geplante Veröffentlichung
+Das GitHub-Repository `<owner>/cartrack` und das GHCR-Paket `ghcr.io/<owner>/cartrack` sollen öffentlich unter dem persönlichen GitHub-Account des Projektinhabers liegen. `<owner>` steht für dessen GitHub-Benutzernamen. Einrichtung und Veröffentlichung stehen bis zur ausdrücklichen Freigabe zurück.
+
 ## GitHub Actions
 ### CI
 Jeder Push und jeder Pull Request durchläuft den CI-Workflow. Er veröffentlicht keine Images.
