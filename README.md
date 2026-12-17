@@ -1,8 +1,24 @@
 # CarTrack
 
-Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Etappe 1 (Host, PostgreSQL-Persistenz und SPA-Basis).
+Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Etappe 1 (Host, PostgreSQL-Persistenz, SPA-Basis und lokale Compose-Vorschau).
 
 CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughistorie: gefahrene Fahrzeuge, eigene Fahrzeuge mit Besitzzeiträumen und wiederverwendbare Kennzeichen mit zeitlicher Zuordnung. Der Fahrzeugkatalog wird lokal in PostgreSQL gehalten.
+
+## Lokale Compose-Vorschau
+
+Falls `.env.test` noch fehlt, `.env.test.example` nach `.env.test` kopieren. Für die eingeschränkte Anwendungsrolle und den Bootstrap-Benutzer jeweils ein zufälliges Testpasswort setzen (etwa mit `openssl rand -hex 32`). Die Initialisierung erfolgt beim erstmaligen Anlegen des Testvolumes.
+
+```sh
+docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml up --build -d --wait
+```
+
+Die Vorschau nutzt eine isolierte PostgreSQL-Datenbank und liefert die SPA aus dem lokal gebauten ASP.NET-Core-Image auf `http://127.0.0.1:8080/` aus. Der HTTP-Port ist über `CARTRACK_TEST_HTTP_PORT` konfigurierbar.
+
+```sh
+docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml down
+```
+
+Das Testvolume bleibt beim Stoppen erhalten. Die Anmeldung und das produktive Deployment folgen in den entsprechenden Etappen.
 
 ## Lokaler Entwicklungsstart
 

@@ -1,9 +1,14 @@
 using System.Net;
+using System.Collections.Concurrent;
+using System.Text;
 using CarTrack.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Xunit;
 
@@ -182,7 +187,7 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
             await File.WriteAllTextAsync(Path.Combine(webRoot.FullName, "index.html"), index, CancellationToken);
             await File.WriteAllTextAsync(Path.Combine(webRoot.FullName, "app.js"), "export {};", CancellationToken);
             await using var host = CreateHost(connectionString)
-                .WithWebHostBuilder(builder => builder.UseWebRoot(webRoot.FullName));
+                .WithWebHostBuilder(builder => builder.UseEnvironment("Production").UseWebRoot(webRoot.FullName));
             using var client = host.CreateClient();
 
             Assert.Equal(index, await client.GetStringAsync("/", CancellationToken));
@@ -195,6 +200,53 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
         {
             webRoot.Delete(recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task PrivateQueryAndExceptionDetailsStayOutOfLogsAndProblemResponse()
+    {
+        const string privateMarker = "fictional-private-vehicle-detail";
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        using var logs = new CapturedLogs();
+        await using var host = CreateHost(connectionString)
+            .WithWebHostBuilder(builder => builder.ConfigureLogging(logging => logging.AddProvider(logs)));
+        using var client = host.CreateClient();
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await client.GetAsync($"/api/v1/nonexistent?q={privateMarker}", CancellationToken)).StatusCode);
+
+        await using var scope = host.Services.CreateAsyncScope();
+        await using var body = new MemoryStream();
+        var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        context.Response.Body = body;
+        var handler = scope.ServiceProvider.GetServices<IExceptionHandler>().Single();
+
+        Assert.True(await handler.TryHandleAsync(context,
+            new InvalidOperationException(privateMarker), CancellationToken));
+        Assert.Equal(500, context.Response.StatusCode);
+        var problem = Encoding.UTF8.GetString(body.ToArray());
+        Assert.Contains("unexpected_error", problem);
+        Assert.DoesNotContain(privateMarker, problem);
+        Assert.Contains(logs.Messages, message => message.Contains("Unhandled request failure"));
+        Assert.DoesNotContain(logs.Messages, message => message.Contains(privateMarker));
+    }
+
+    private sealed class CapturedLogs : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Messages { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state,
+            Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            Messages.Enqueue(formatter(state, exception));
+            if (exception is not null)
+                Messages.Enqueue(exception.ToString());
+        }
+
+        public void Dispose() { }
     }
 
     private static WebApplicationFactory<Program> CreateHost(string connectionString, string timeout = "00:00:10") =>

@@ -96,6 +96,8 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Review-Punkt 13](REVIEW.md#13-vorschau-backup-und-upgrades) vollständig bestätigt. Explizites Test-Compose-Projekt, getrennte lokale Konfiguration, eingeschränkte Anwendungsrolle, Startabbruch bei inkompatiblem Schema, Backup vor Upgrade und Wiederherstellung mit passender Anwendungsversion begrenzen versehentliche Änderungen und ermöglichen einen sicheren Rückweg. Nach Rücksicherung vor Freigabe alte Sitzungen invalidieren.
 - 17.12.2026 – Begrenzter Bun-Dev-Proxy für API- und Authentifizierungsrouten bestätigt. Browser-Anfragen und Cookies verwenden so in der getrennten lokalen Entwicklung dieselbe Origin. Produktionsbetrieb bleibt beim gemeinsamen ASP.NET-Core-Host.
 - 17.12.2026 – TypeScript 7 als stabile Hauptversion für den nativen Typecheck bestätigt. Bun bleibt für Paketverwaltung, Bundling, Entwicklungsserver und Frontendtests zuständig.
+- 17.12.2026 – Offizielle Container-Images über genaue Versionstags ohne Digest-Pins bestätigt: `oven/bun:1.4.4`, `mcr.microsoft.com/dotnet/sdk:10.0.401-noble`, `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble` und `postgres:16.16-trixie`. Die Multi-Arch-Manifeste für Linux AMD64 und ARM64 wurden vor der Wahl geprüft. Die Tags erleichtern Image-Aktualisierungen innerhalb derselben Version.
+- 17.12.2026 – Docker-HTTP-Healthcheck durch einen kurzen .NET-Aufruf desselben Anwendungsartefakts bestätigt. Die lokale Readiness wird ohne zusätzliche OS-Abhängigkeit geprüft.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Konkrete Endpunkte sind Vorschläge.

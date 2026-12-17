@@ -7,7 +7,7 @@ namespace CarTrack.IntegrationTests;
 public sealed class PostgresFixture : IAsyncLifetime
 {
     private readonly string appPassword = Guid.NewGuid().ToString("N");
-    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:16")
+    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:16.16-trixie")
         .WithDatabase("postgres")
         .WithUsername("bootstrap")
         .WithPassword(Guid.NewGuid().ToString("N"))

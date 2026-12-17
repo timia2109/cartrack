@@ -4,7 +4,7 @@
 CarTrack wird als Multi-Arch-Image für Docker mit drei Compose-Varianten ausgeliefert. Das Image soll auch in anderen Containerumgebungen einsetzbar bleiben. Kubernetes-Manifeste, Helm-Charts und .NET Aspire gehören nicht zum MVP. Die Betriebsanleitung dokumentiert Umgebungsvariablen, Installation, Updates, Sicherung und Wiederherstellung.
 
 ## Ein Image
-Ein Multi-Stage-Dockerfile: Bun installiert mit Lockfile und baut die SPA; .NET SDK baut/testet/publisht ASP.NET Core; finales ASP.NET Runtime Image enthält Backend + `wwwroot` und keinen Bun-/SDK-Prozess. Ein HTTP-Port, Non-Root User, statische Assets und SPA-Fallback, API separat geroutet. Ziel linux/amd64 und linux/arm64. Keine Worker-/Frontend-Images. Versionierte kompatible Base Images; genaue Versionen nach Freigabe. Keine Secrets/DB-Dumps im Image.
+Ein Multi-Stage-Dockerfile: Bun installiert mit Lockfile, testet und baut die SPA; .NET SDK stellt die Pakete im Locked Mode wieder her und publisht ASP.NET Core. Die Backend-Integrationstests laufen separat gegen Testcontainers. Das finale ASP.NET Runtime Image enthält Backend + `wwwroot` und keinen Bun-/SDK-Prozess. Ein HTTP-Port (intern 8080), Non-Root User, statische Assets und SPA-Fallback, API separat geroutet. Ziel linux/amd64 und linux/arm64. Keine Worker-/Frontend-Images. Bestätigte genaue Base-Image-Tags: `oven/bun:1.4.4`, `mcr.microsoft.com/dotnet/sdk:10.0.401-noble`, `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble`. PostgreSQL für Compose und Integrationstests verwendet `postgres:16.16-trixie`. Keine Secrets/DB-Dumps im Image.
 
 ## Docker Compose
 Die drei eigenständig nutzbaren Compose-Dateien liegen im Repository-Stamm. Alle nutzen einen externen Keycloak und führen die Migrationen im CarTrack-Host aus.
@@ -22,11 +22,11 @@ Der Data-Protection-Schlüsselring liegt in PostgreSQL und ist Teil der Datenban
 
 Vor jedem Upgrade ist ein wiederherstellbares Backup erforderlich. Bei einem inkompatiblen Schema verweigert eine ältere CarTrack-Version den Start. Für einen Rollback die passende Anwendung und den gesicherten Datenstand gemeinsam wiederherstellen. Nach einer Rücksicherung alte Sitzungen vor Freigabe der Anwendung invalidieren. Lokale Secrets bleiben außerhalb von Git und Docker-Buildkontext.
 
-## Lokale Vorschau vor dem Commit (ab Etappe 1 geplant)
+## Lokale Vorschau vor dem Commit (ab Etappe 1 verfügbar)
 Die separate Datei `compose.test.yaml` im Repository-Stamm startet CarTrack und PostgreSQL 16 mit eigenem Testvolume. Der Build verwendet das lokale Arbeitsverzeichnis einschließlich uncommitteter Änderungen an SPA und Backend. Ein Commit, ein Push oder ein veröffentlichtes CarTrack-Image ist dafür nicht erforderlich.
 
-1. Lokale Einstellungen gemäß Beispiel setzen. Ab Etappe 2 den vorhandenen Keycloak mit passenden lokalen Redirect-URIs für Anmeldung und Abmeldung konfigurieren. Ein eigener Client für die lokale Vorschau wird empfohlen. Die Anleitung nennt Browser-URL und erforderliche Client-Einstellungen. Kein lokaler Keycloak-Container und keine Umgehung der Anmeldung.
-2. Mit `docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml up --build` die Vorschau starten. CarTrack wartet auf die Testdatenbank, migriert sie selbst und liefert die SPA lokal aus. Änderungen nach erneutem Build im Browser prüfen.
+1. Lokale Einstellungen gemäß `.env.test.example` setzen. Das lokale Testpasswort der Anwendungsrolle wird bei dieser Compose-Variante als `PGPASSWORD` an Npgsql übergeben, der Bootstrap-Benutzer erhält ein separates Passwort. Die Initialisierung läuft beim Anlegen eines leeren Datenbankvolumes. Ab Etappe 2 den vorhandenen Keycloak mit passenden lokalen Redirect-URIs für Anmeldung und Abmeldung konfigurieren. Ein eigener Client für die lokale Vorschau wird empfohlen. Die Anleitung nennt Browser-URL und erforderliche Client-Einstellungen. Kein lokaler Keycloak-Container und keine Umgehung der Anmeldung.
+2. Mit `docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml up --build -d --wait` die Vorschau starten. CarTrack wartet auf die Testdatenbank, migriert sie selbst und liefert die SPA unter `http://127.0.0.1:8080/` aus (`CARTRACK_TEST_HTTP_PORT`). Änderungen nach erneutem Build im Browser prüfen.
 3. Mit `docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml down` stoppen. Testdaten bleiben für den nächsten Start erhalten. Nur für einen bewussten Neustart mit leerer Testdatenbank den gleichen Befehl mit `down -v` verwenden.
 
 ## Keycloak-Konfiguration
@@ -88,6 +88,8 @@ Bei Zeitüberschreitung oder Migrationsfehler bricht der Start mit einer verstä
 - `/health/ready` meldet Bereitschaft erst nach erfolgreicher Startmigration und bei erreichbarer Datenbank mit verfügbarem Schema. Der erste Katalogimport darf noch ausstehen.
 
 Beide Endpunkte geben keine vertraulichen Details aus. GitHub- und Wikimedia-Ausfälle ändern den Health-Status nicht. Der Katalogstatus bleibt separat sichtbar.
+
+Der Docker-Healthcheck startet das Anwendungsartefakt kurz mit `dotnet CarTrack.Api.dll --health-check`. Dieser Aufruf prüft `/health/ready` an `127.0.0.1:8080` und beendet sich mit Exitcode 0 bei HTTP 200, andernfalls mit Exitcode 1.
 
 ## Logging und Monitoring
 Das integrierte .NET-Logging schreibt strukturiertes JSON auf die Standardausgabe des Containers. Das Log-Level ist konfigurierbar und steht standardmäßig auf `Information`. Erfasst werden Start und Herunterfahren, Datenbankmigrationen, Katalogimporte mit Laufzeit, automatische Hintergrundaufgaben, Fehler und unerwartete Ausnahmen.

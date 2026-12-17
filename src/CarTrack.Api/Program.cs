@@ -1,14 +1,24 @@
+using CarTrack.Api.Errors;
 using CarTrack.Api.Health;
 using CarTrack.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+
+if (args is ["--health-check"])
+{
+    Environment.ExitCode = await ContainerHealthProbe.CheckAsync();
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.None);
+builder.Logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None);
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
 builder.Logging.AddFilter("Npgsql", LogLevel.None);
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<SanitizedExceptionHandler>();
 builder.Services.AddCarTrackPersistence();
 builder.Services.AddOptions<DatabaseOptions>()
     .Bind(builder.Configuration.GetSection("Database"))
