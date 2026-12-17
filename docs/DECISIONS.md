@@ -22,6 +22,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Deutsch und Englisch ab MVP mit i18next und react-i18next. Die Browsersprache bestimmt die Vorauswahl mit Englisch als Fallback. Nutzer können sie ändern. Getrennte Übersetzungen und stabile Fehlercodes erleichtern weitere Sprachen.
 - 17.12.2026 – Quellcode, Kommentare und Commits auf Englisch. Für das öffentliche Repository werden README und technische Dokumentation auf Englisch verfasst. Die aktuelle Spezifikation bleibt zur gemeinsamen Prüfung bis zum Planungsabschluss auf Deutsch.
 - 17.12.2026 – ASP.NET Core übernimmt als BFF die Keycloak-Anmeldung über OIDC mit Authorization Code Flow, PKCE und Client Secret. Die gemeinsame Origin erlaubt Cookie-Sitzungen ohne Tokenverwaltung in React. CSRF-Schutz, persistente Data-Protection-Schlüssel und zentraler Logout sind verbindlich.
+- 17.12.2026 – Zugang nur mit der Rolle `user` des konfigurierten CarTrack-Clients. So lässt sich der Zugriff in Keycloak gezielt vergeben, auch wenn weitere Anwendungen denselben Realm nutzen.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -29,7 +30,7 @@ Separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
 - Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend).
-- Keycloak: Speicherort der Data-Protection-Schlüssel, Realm/Issuer/Client-Konfiguration, lokales JIT-Provisioning, wer darf sich anmelden, Admin-Rolle? Keine Geheimnisse im Chat/Repo voraussetzen.
+- Keycloak: Speicherort der Data-Protection-Schlüssel, Realm/Issuer/Client-Konfiguration, lokales JIT-Provisioning, Admin-Rolle? Keine Geheimnisse im Chat/Repo voraussetzen.
 - PostgreSQL-Zielversion, Rechte für Migrationen und Extensions sowie Absicherung paralleler Starts. Für den Produktivbetrieb vorhandene Instanz oder Compose-Beispiel (beides unterstützbar).
 ### Vor Katalogimplementierung
 - Welche Fahrzeugtypen/Länder anzeigen? Passenger Car und MPV initial naheliegend, keine anderen Typen ohne Klärung ausschließen. Welche Alias-/Identity-/Generationsdaten übernehmen, Umgang mit Modelljahr vs Baujahr.
