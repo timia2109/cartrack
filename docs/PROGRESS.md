@@ -420,5 +420,10 @@
 - Upgrade von einer bereits ausgelieferten früheren fachlichen Migration folgt mit der nächsten Migration. Die zweite Importsperre und Kombinationstests folgen in Etappe 3. Nächster Schritt: Bun-SPA und Integration in den Host.
 - Commit: `feat: add PostgreSQL persistence and startup migrations`
 
+## 17.12.2026 — Etappe 1, Frontend-Entwicklungsserver
+- Begrenzten Bun-Dev-Proxy für API- und Authentifizierungsrouten bestätigt. Dadurch dieselbe Browser-Origin auch in der getrennten Entwicklungsumgebung.
+- Architektur und Dokumentationsdiff geprüft; Implementierungs- und Laufzeittests folgen im Frontend-Slice.
+- Commit: `chore: confirm same-origin frontend development proxy`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
