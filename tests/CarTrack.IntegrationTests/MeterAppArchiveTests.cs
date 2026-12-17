@@ -1,9 +1,11 @@
 using System.Formats.Tar;
 using System.IO.Compression;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CarTrack.VehicleCatalog.Providers.MeterApp;
+using CarTrack.VehicleCatalog;
 using Xunit;
 
 namespace CarTrack.IntegrationTests;
@@ -92,6 +94,69 @@ public sealed class MeterAppArchiveTests
     }
 
     [Fact]
+    public async Task PreparedSnapshotVerifiesBothDownloadsAndCleansUpTemporaryFiles()
+    {
+        var fixture = CreateFixture();
+        var manifestBytes = CreateManifestBytes(fixture);
+        using var tar = CreateArchive(fixture);
+        var archiveBytes = tar.ToArray();
+        var release = CreateRelease(manifestBytes, archiveBytes);
+        using var client = CreateReleaseClient(manifestBytes, archiveBytes);
+        var loader = new MeterAppSnapshotLoader(client, new CatalogSyncOptions
+        {
+            MaxArchiveBytes = archiveBytes.Length,
+            MaxExtractedBytes = fixture.Sum(resource => resource.Bytes.Length),
+        });
+        var downloadDirectories = TemporaryDownloadDirectories();
+        var catalogDirectories = TemporaryCatalogDirectories();
+
+        using (var snapshot = await loader.PrepareAsync(release, CancellationToken))
+        {
+            Assert.Equal(release, snapshot.Release);
+            Assert.Equal(release.Manifest.Sha256, snapshot.ManifestDigest);
+            Assert.Equal(release.Archive.Sha256, snapshot.ArchiveDigest);
+            Assert.Single(snapshot.ReadCore(CancellationToken).Models);
+            Assert.Equal(downloadDirectories, TemporaryDownloadDirectories());
+        }
+        Assert.Equal(catalogDirectories, TemporaryCatalogDirectories());
+    }
+
+    [Theory]
+    [InlineData("wrong_version")]
+    [InlineData("archive_digest")]
+    [InlineData("archive_limit")]
+    [InlineData("extraction_limit")]
+    public async Task UnusablePreparedSnapshotsAreRejectedAndAllTemporaryFilesAreRemoved(string corruption)
+    {
+        var fixture = CreateFixture();
+        var manifestBytes = CreateManifestBytes(fixture);
+        using var tar = CreateArchive(fixture);
+        var archiveBytes = tar.ToArray();
+        var release = CreateRelease(manifestBytes, archiveBytes);
+        var options = new CatalogSyncOptions
+        {
+            MaxArchiveBytes = archiveBytes.Length,
+            MaxExtractedBytes = fixture.Sum(resource => resource.Bytes.Length),
+        };
+        if (corruption == "wrong_version") release = release with { Tag = "v2.0.0" };
+        if (corruption == "archive_digest") release = release with { Archive = release.Archive with { Sha256 = new string('0', 64) } };
+        if (corruption == "archive_limit") options.MaxArchiveBytes--;
+        if (corruption == "extraction_limit") options.MaxExtractedBytes--;
+
+        var calls = 0;
+        using var client = CreateReleaseClient(manifestBytes, archiveBytes, () => calls++);
+        var loader = new MeterAppSnapshotLoader(client, options);
+        var downloadDirectories = TemporaryDownloadDirectories();
+        var catalogDirectories = TemporaryCatalogDirectories();
+        await Assert.ThrowsAsync<InvalidDataException>(() => loader.PrepareAsync(release, CancellationToken));
+
+        if (corruption == "wrong_version") Assert.Equal(1, calls);
+        if (corruption == "archive_limit") Assert.Equal(0, calls);
+        Assert.Equal(downloadDirectories, TemporaryDownloadDirectories());
+        Assert.Equal(catalogDirectories, TemporaryCatalogDirectories());
+    }
+
+    [Fact]
     public async Task ExtractedSizeAcrossMultipleFilesIsEnforcedAndTemporaryFilesAreRemoved()
     {
         var fixture = CreateFixture();
@@ -156,6 +221,9 @@ public sealed class MeterAppArchiveTests
     private static string[] TemporaryCatalogDirectories() =>
         Directory.GetDirectories(Path.GetTempPath(), "cartrack-catalog-*").Order(StringComparer.Ordinal).ToArray();
 
+    private static string[] TemporaryDownloadDirectories() =>
+        Directory.GetDirectories(Path.GetTempPath(), "cartrack-meterapp-download-*").Order(StringComparer.Ordinal).ToArray();
+
     private static FixtureResource[] CreateFixture() =>
     [
         CreateResource("sources", ["source_id"],
@@ -179,11 +247,17 @@ public sealed class MeterAppArchiveTests
 
     private static async Task<MeterAppManifest> ReadManifestAsync(FixtureResource[] fixture, string? corruption = null)
     {
+        using var json = new MemoryStream(CreateManifestBytes(fixture, corruption));
+        return await MeterAppManifest.ReadAsync(json, CancellationToken);
+    }
+
+    private static byte[] CreateManifestBytes(FixtureResource[] fixture, string? corruption = null)
+    {
         var resources = fixture.ToList();
         if (corruption == "missing_core") resources.RemoveAt(0);
         if (corruption == "duplicate") resources.Add(resources[0]);
 
-        using var json = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new
+        return JsonSerializer.SerializeToUtf8Bytes(new
         {
             name = "vehicle-db",
             version = "1.0.0",
@@ -206,8 +280,7 @@ public sealed class MeterAppArchiveTests
                     primaryKey = corruption == "wrong_key" && resource.Name == "models" ? ["model_id"] : resource.Keys,
                 },
             }),
-        }));
-        return await MeterAppManifest.ReadAsync(json, CancellationToken);
+        });
     }
 
     private static MemoryStream CreateArchive(FixtureResource[] fixture, string? corruption = null)
@@ -244,4 +317,26 @@ public sealed class MeterAppArchiveTests
     }
 
     private sealed record FixtureResource(string Name, string[] Keys, MeterAppField[] Fields, byte[] Bytes);
+
+    private static MeterAppRelease CreateRelease(byte[] manifest, byte[] archive) => new(42, "v1.0.0",
+        new MeterAppAsset(1, "datapackage.json", manifest.Length, Convert.ToHexStringLower(SHA256.HashData(manifest))),
+        new MeterAppAsset(2, "vehicle-db.csv.tar.gz", archive.Length, Convert.ToHexStringLower(SHA256.HashData(archive))));
+
+    private static MeterAppReleaseClient CreateReleaseClient(byte[] manifest, byte[] archive, Action? onCall = null) =>
+        new(new HttpClient(new SnapshotHandler(manifest, archive, onCall)), "MeterApp/vehicle-db", null, TimeProvider.System);
+
+    private sealed class SnapshotHandler(byte[] manifest, byte[] archive, Action? onCall) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            onCall?.Invoke();
+            var bytes = request.RequestUri?.AbsolutePath switch
+            {
+                "/repos/MeterApp/vehicle-db/releases/assets/1" => manifest,
+                "/repos/MeterApp/vehicle-db/releases/assets/2" => archive,
+                _ => throw new InvalidOperationException("Unexpected asset URL."),
+            };
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) });
+        }
+    }
 }

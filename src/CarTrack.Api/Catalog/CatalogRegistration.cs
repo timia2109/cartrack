@@ -44,6 +44,8 @@ internal static class CatalogRegistration
             return new MeterAppReleaseClient(provider.GetRequiredService<IHttpClientFactory>().CreateClient(ClientName),
                 options.Repository, options.GitHubToken, provider.GetRequiredService<TimeProvider>());
         });
+        services.AddScoped(provider => new MeterAppSnapshotLoader(provider.GetRequiredService<MeterAppReleaseClient>(),
+            provider.GetRequiredService<IOptions<CatalogSyncOptions>>().Value));
         return services;
     }
 

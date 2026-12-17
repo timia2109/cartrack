@@ -534,5 +534,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 116 Tests bestanden. Sechs neue Tests prüfen kontrollierte Zeit, Wiederverwendung des Zustands in einer neuen Scheduler-Instanz, Reset nach Erfolg, reguläres Intervall nach erschöpften Retries, Rate-Limits, Deaktivierung und einzelne Konfigurationsüberschreibungen. Der tatsächliche persistente Neustarttest erfolgt nach Verdrahtung des Importdienstes.
 - Commit: `feat: calculate catalog sync deadlines`
 
+## 17.12.2026 — Etappe 3, Snapshot-Vorbereitung aus einem Release
+- Der `MeterAppSnapshotLoader` verbindet den vorhandenen Release-HTTP-Adapter mit Manifest-, Archiv- und Core-CSV-Leser. Die ausgewählten Assets werden gestreamt in einen isolierten temporären Downloadordner geschrieben. Die Manifestgröße muss der Release-Angabe entsprechen, Manifestversion und Release-Tag müssen übereinstimmen. Archiv und entpackte CSV-Daten unterliegen den bestätigten Größenlimits; Asset- und CSV-Prüfsummen werden geprüft. Vorbereitete Snapshots halten die berechneten Asset-Fingerprints für den späteren Delta-Abgleich und stellen die typisierten Core-Zeilen gestreamt bereit. Download- und Extraktionsdateien werden bei Fehler und bei Freigabe des Snapshots bereinigt.
+- Release-Build (0 Warnungen, 0 Fehler), alle 121 Tests bestanden. Fünf neue fiktive Ende-zu-Ende-Fälle prüfen Download, Release-Tag, Hashfehler, Archiv- und Extraktionsgrenze sowie Bereinigung. Der dauerhafte Katalogmerge und die Scheduler-Persistenz warten auf die bestätigten offenen Fachentscheidungen.
+- Commit: `feat: prepare verified MeterApp snapshots`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
