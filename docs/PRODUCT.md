@@ -19,6 +19,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Die Suche findet passende Modelle aus allen Ländern sowie Modelle ohne Marktzuordnung. Es gibt keinen Länderfilter. Ein Wechsel der Oberflächensprache verändert die Treffermenge nicht.
 - Bei je einem passenden Katalogeintrag pro Typ liefert die Suche ohne persönliche Auswahl nur die vier aktiven Typen. Deaktiviert Benutzer A Motorräder, bleiben sie für Benutzer B mit Standardauswahl sichtbar. Bereits erfasste Fahrzeuge bleiben in Garage und Historie sichtbar. Die manuelle Erfassung ist unabhängig vom Filter möglich.
 - Im lokalen Katalog findet `VoLkS goL` den Volkswagen Golf. Bei der Suche nach `Golf` steht das Modell Golf vor Golf Plus. Hersteller-, Modell- und Modelljahrfilter lassen sich kombinieren. Die Live-Suche wartet 300 ms nach der letzten Eingabe und zeigt die Ergebnisse seitenweise an.
 - Die Oberfläche einschließlich Fehlermeldungen ist auf Deutsch und Englisch verfügbar. Ohne manuelle Auswahl gilt die Browsersprache, bei nicht unterstützten Sprachen Englisch. Die Auswahl in den Benutzereinstellungen hat Vorrang. Datums- und Zahlenformate folgen der gewählten Sprache.
