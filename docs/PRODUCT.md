@@ -19,6 +19,11 @@ Die Fahrzeugdetailansicht enthält eine Galerie für mehrere Bilder. Eigene Foto
 
 Die Bildersuche über Wikidata und Wikimedia Commons schlägt Bilder anhand öffentlicher Katalogdaten zu Modell, Generation und gegebenenfalls Facelift vor. Erst nach manueller Auswahl wird ein Bild zugeordnet. Die Ansicht zeigt Quelle, Urheber und Lizenz des externen Bildes. Die Suche übermittelt weder FIN noch Kennzeichen, eigene Fotos oder andere private Daten. Bei fehlendem oder nicht verfügbarem Bild erscheint ein Platzhalter.
 
+### Eigene Fotos
+CarTrack nimmt JPEG, PNG, WebP und HEIC an. Standardmäßig sind bis zu 20 MB je Upload und 20 Bilder je Fahrzeug erlaubt. Vor dem Speichern korrigiert CarTrack die Ausrichtung, entfernt EXIF-Daten einschließlich GPS- und Kamerainformationen und erzeugt WebP-Bilder mit Qualitätseinstellung 85. Das Seitenverhältnis bleibt erhalten. Kleinere Bilder werden nicht vergrößert.
+
+Die längste Kante misst höchstens 2.560 Pixel, bei Vorschaubildern höchstens 400 Pixel. Garage, Listen und Historie verwenden die Vorschau. Die Originaldatei wird nach der Verarbeitung nicht aufbewahrt.
+
 ## Fahrzeugprofil im MVP
 Die Schnellerfassung verlangt für das Fahrzeug nur Hersteller und Modell. Alle übrigen Angaben können einzeln und später ergänzt werden. Die technischen Kategorien sind unabhängig voneinander aufklappbar.
 
@@ -137,6 +142,8 @@ Nur der jeweilige Benutzer darf seinen Papierkorb einsehen, Einträge wiederhers
 Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne Konflikte lässt sich ein Eintrag direkt wiederherstellen. Andernfalls zeigt der Dialog die doppelte FIN oder die betroffenen Kennzeichen- und Besitzzeiträume. Nutzer können die wiederherzustellenden Angaben dort korrigieren. CarTrack überschreibt keine bestehenden Daten und führt keine Fahrzeuge automatisch zusammen.
 
 ## MVP-Abnahme
+- Alle vier Uploadformate mit Hoch- und Querformat testen. Ein per EXIF gedrehtes Bild erscheint in Galerie und Vorschau korrekt ausgerichtet. Beide Varianten sind frei von EXIF-Daten. Ein Bild mit 320 × 240 Pixeln behält in beiden Varianten seine Größe.
+- Bei Standardgrenzen sind 20 MB und das 20. Bild zulässig. Größere Dateien und ein 21. Bild werden abgewiesen. Geänderte Limits ebenfalls prüfen.
 - Mehrere eigene Fotos hochladen, in der Galerie anzeigen und das Hauptbild wechseln. Auch mit direkter Bild-URL haben andere Konten einschließlich Administratoren keinen Zugriff auf private Fotos.
 - Eine Suche allein fügt kein Modellbild hinzu. Nach Auswahl sind Herkunft und Lizenz sichtbar. Bei Ausfall der Bildersuche bleiben eigene Bilder, Fahrzeugerfassung und Historie verfügbar.
 - Nach dem Löschen eines Fahrzeugs lassen sich dessen FIN und Kennzeichen erneut verwenden. Bei einem Wiederherstellungsversuch mit beiden Konflikten genügt die Korrektur der FIN allein nicht. Bei Abbruch bleibt die gesamte gelöschte Historie unverändert im Papierkorb. Erst nach Lösung aller Konflikte wird sie mit dem Fahrzeug wiederhergestellt.

@@ -46,6 +46,9 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 | `CatalogSync__MaxExtractedBytes` | Alle entpackten Dateien zusammen | 2 GB (2 000 000 000 Bytes) |
 
 - `VehicleImages__Enabled`, Cache-Konfiguration (wenn umgesetzt)
+- `VehicleImages__MaxUploadBytes` (20 MB pro Datei, 20 000 000 Bytes)
+- `VehicleImages__MaxImagesPerVehicle` (20 Bilder)
+- `VehicleImages__MaxEdgePixels` (2 560 Pixel), `VehicleImages__ThumbnailMaxEdgePixels` (400 Pixel)
 - Logging und optional OTLP-Endpoint (keine Pflicht)
 
 Validiere erforderliche Konfiguration, dokumentiere Defaults und Secret-Handling. Keine realen personenbezogenen Beispieldaten. Production-Frontend nutzt relative API-Routen. Für Dev dokumentierte Origins/Redirect URIs.
@@ -68,4 +71,4 @@ DB-Liveness getrennt von Prozess-Liveness; Readiness nach Schema/DB verfügbar, 
 PR/Branch: `dotnet restore --locked-mode` mit eingecheckten NuGet-Lockfiles, anschließend Build und Tests, Web `bun install --frozen-lockfile`, Typecheck, Tests, Build; kurzlebige PostgreSQL-Container über Testcontainers für Datenbanktests. Container Build prüfen, Smoke-Test, SPA/API/Health prüfen. Auf freigegebenem Main ggf. `edge`-Image; SemVer-Tags `vX.Y.Z` erzeugen Multi-Arch Images über Buildx/GHCR `ghcr.io/<owner>/cartrack:<version>`, ggf. `latest` nach Freigabe. GitHub Actions least privilege, `packages:write` nur Publish-Job, Secrets nicht in Fork-PRs, Actions pinnen. Kein Publish/Push durch Codex ohne Auftrag. OSS-Lizenz, Repository-Owner/Sichtbarkeit, Tags und Release-Policy offen. README Installationsbeispiele mit klarer Versionswahl; nicht behaupten, dass ein Image publiziert wurde, bevor Workflow erfolgreich war.
 
 ## Fahrzeugbilder im MVP
-Wikidata-Suche nach öffentlichen Modell-/Generationsdaten, Kandidaten über Commons-Dateimetadaten, Lizenz/Autor/Quell-URL speichern. Keine FIN/Kennzeichen/Userdaten übertragen. Nutzer bestätigt Bild, keine stillen Generationstreffer. Nur erlaubte Bildlizenzen verwenden und Attribution anzeigen, Cache/Upload und Dateigrößen begrenzen, MIME/Dateiinhalte prüfen, SSRF verhindern, keine beliebigen externen URLs proxien. Ausfälle ergeben Platzhalter. Vor Implementierung Formate und Limits für private Uploads sowie Cache oder Direktabruf für externe Bilder klären. Kein S3-Zwang.
+Wikidata-Suche nach öffentlichen Modell-/Generationsdaten, Kandidaten über Commons-Dateimetadaten, Lizenz/Autor/Quell-URL speichern. Keine FIN/Kennzeichen/Userdaten übertragen. Nutzer bestätigt Bild, keine stillen Generationstreffer. Nur erlaubte Bildlizenzen verwenden und Attribution anzeigen, Cache/Upload und Dateigrößen begrenzen, MIME/Dateiinhalte prüfen, SSRF verhindern, keine beliebigen externen URLs proxien. Ausfälle ergeben Platzhalter. Vor der Bibliothekswahl HEIC-Dekodierung, WebP-Ausgabe, Lizenzbedingungen und Unterstützung beider Linux-Zielarchitekturen prüfen. Cache oder Direktabruf für externe Bilder bleibt offen. Kein S3-Zwang.

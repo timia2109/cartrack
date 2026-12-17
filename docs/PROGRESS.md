@@ -310,5 +310,10 @@
 - Datenmodell, Backup und Löschregeln abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify PostgreSQL storage for vehicle images`
 
+## 17.12.2026 — Etappe 0, private Bild-Uploads
+- Formate, WebP-Verarbeitung und konfigurierbare Größenlimits bestätigt. Bibliothekswahl und HEIC-Nachweis stehen aus.
+- Produktregeln, Konfiguration, Speicher und Abnahmekriterien abgeglichen. `git diff --check` ohne Befund. Keine Bildverarbeitung in der Spezifikationsphase.
+- Commit: `chore: specify image upload limits and WebP processing`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
