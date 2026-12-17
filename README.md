@@ -1,12 +1,12 @@
 # CarTrack
 
-Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Anwendungsbasis, Authentifizierung, Admin-Systemstatus und Katalog-Importgrundlagen implementiert; externe Keycloak-Vorschau und dauerhafter Katalogimport offen.
+Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Anwendungsbasis, Authentifizierung, Admin-Systemstatus und Katalog-Importgrundlagen implementiert; lokale Vorschau mit vorhandenem Keycloak bestätigt, dauerhafter Katalogimport offen.
 
 CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughistorie: gefahrene Fahrzeuge, eigene Fahrzeuge mit Besitzzeiträumen und wiederverwendbare Kennzeichen mit zeitlicher Zuordnung. Der Fahrzeugkatalog wird lokal in PostgreSQL gehalten.
 
 ## Lokale Compose-Vorschau
 
-Die lokale Vorschau wurde zuletzt mit dem Benutzermodell aus Etappe 2 gebaut. Für einen Neubau werden die Zugangsdaten des vorhandenen Keycloak-Clients in `.env.test` benötigt.
+Die lokale Vorschau läuft mit dem vorhandenen Keycloak-Client. Die Anmeldedaten werden in `.env.test` benötigt.
 
 Falls `.env.test` noch fehlt, `.env.test.example` nach `.env.test` kopieren. Für die eingeschränkte Anwendungsrolle und den Bootstrap-Benutzer jeweils ein zufälliges Testpasswort setzen (etwa mit `openssl rand -hex 32`). Die Initialisierung erfolgt beim erstmaligen Anlegen des Testvolumes. Zusätzlich `CARTRACK_TEST_KEYCLOAK_AUTHORITY` (HTTPS-Issuer), `CARTRACK_TEST_KEYCLOAK_CLIENT_ID` und `CARTRACK_TEST_KEYCLOAK_CLIENT_SECRET` lokal ergänzen. Im Keycloak-Client die exakten Entwicklungs-Redirect-URIs `http://127.0.0.1:8080/signin-oidc` und `http://127.0.0.1:8080/signout-callback-oidc` registrieren (bei anderem Port bzw. `CARTRACK_TEST_PUBLIC_URL` entsprechend anpassen).
 

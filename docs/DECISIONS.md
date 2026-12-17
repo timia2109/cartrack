@@ -112,16 +112,13 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Review-Punkt 5](REVIEW.md#5-gleichzeitige-änderungen) vollständig bestätigt. Bearbeitungen mit Versionskennung, Konfliktantwort, transaktionale Sperren gemeinsamer Datensätze in stabiler Reihenfolge und partiell eindeutige aktive FINs schützen vor verlorenen Änderungen und konkurrierenden Regelverletzungen.
 - 17.12.2026 – [Review-Punkt 8](REVIEW.md#8-zeitzone-und-datumsgrenzen) vollständig bestätigt. Eine konfigurierbare fachliche Zeitzone mit Standard `Europe/Berlin`, technische UTC-Zeitpunkte und Ablehnung eindeutig zukünftiger Datumsangaben ermöglichen konsistente historische Tagesgrenzen.
 - 17.12.2026 – [Review-Punkt 10](REVIEW.md#10-katalogidentität-und-fehlerbehandlung) vollständig bestätigt. Getrennte zuletzt gesehene und angewandte Releases, sichere Wiederholung nach unveränderten Metadaten und kurze Sperr-Retries ohne Fehlerzählung schützen den letzten erfolgreichen Katalogstand.
+- 17.12.2026 – Betreiber hat den vertraulichen Client für die lokale Vorschau in seinem vorhandenen Keycloak eingerichtet und die tatsächliche Anmeldung nach Konfiguration des expliziten Audience-Mappers bestätigt. Issuer und Secret bleiben in lokaler Konfiguration.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 
 Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
-
-### Vor Abschluss von Etappe 2 / lokaler Vorschau
-
-- Externen Keycloak-Issuer, Client-ID und öffentliche Vorschau-Origin bestätigen. Prüfen, ob der Client bereits besteht und die Audience- und Rollenmapper gesetzt sind. Zugangsdaten ausschließlich in lokaler Secret-Konfiguration setzen.
 
 ### Vor fachlichem Datenmodell/UX
 

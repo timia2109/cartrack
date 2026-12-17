@@ -632,5 +632,9 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 169 .NET-Tests bestanden. Reale Keycloak-Tests prüfen die fehlende Audience, fehlende Client-Rollen und dass das ausgegebene Log den Access-Token nicht enthält.
 - Commit: `fix: diagnose rejected Keycloak access tokens`
 
+## 17.12.2026 — Etappe 2, bestätigte persönliche Vorschau-Anmeldung
+- Betreiber hat den expliziten Audience-Mapper des vorhandenen Keycloak-Clients korrigiert und die erfolgreiche Anmeldung über die laufende lokale Vorschau bestätigt. Die lokale Konfigurationsfrage ist damit erledigt. Die tatsächlichen Client-Secrets und personenbezogenen Tokeninhalte bleiben außerhalb des Repositories. Start/Health/Redirect wurden zuvor von Codex geprüft; der abschließende Browser-Login wurde vom Betreiber bestätigt.
+- Commit: `chore: record successful Keycloak preview login`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
