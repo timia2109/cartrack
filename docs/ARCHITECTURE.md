@@ -103,6 +103,8 @@ Der Browser authentifiziert API-Aufrufe über ein mit ASP.NET Core Data Protecti
 
 Keine lokale Passwortverwaltung. Lokale Nutzeridentität anhand `(issuer, subject)` statt E-Mail/Name. Kein Vertrauen in frei gesetzte Forwarded Headers. Trusted Proxies konfigurieren.
 
+Die Bezeichnungen `user` und `admin` stehen in der gesamten Spezifikation für die konfigurierten Client-Rollen. Bei abweichender Konfiguration gelten ausschließlich die eingestellten Namen.
+
 Der Host prüft vor dem Erstellen der CarTrack-Sitzung, ob die validierten Keycloak-Claims die Rolle `user` für den konfigurierten CarTrack-Client enthalten. Fehlt der Nachweis, verweigert er den Zugang. Gleichnamige Realm-Rollen oder Rollen anderer Clients genügen nicht.
 
 Erst nach erfolgreicher Rollenprüfung legt der Host bei der ersten Anmeldung den lokalen Benutzer an (Just-in-Time-Provisioning). Er verwendet bei jeder weiteren Anmeldung dieselbe lokale ID und aktualisiert Anzeigename und letzten Anmeldezeitpunkt. Bei fehlender Berechtigung bleiben bestehende Daten unverändert.

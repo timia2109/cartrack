@@ -8,13 +8,26 @@ Compose-Beispiel mit CarTrack + PostgreSQL und benanntem DB-Volume, optional ext
 ## Lokale Vorschau vor dem Commit (ab Etappe 1 geplant)
 Die separate Datei `compose.test.yaml` im Repository-Stamm startet CarTrack und PostgreSQL mit eigenem Testvolume. Der Build verwendet das lokale Arbeitsverzeichnis einschließlich uncommitteter Änderungen an SPA und Backend. Ein Commit, ein Push oder ein veröffentlichtes CarTrack-Image ist dafür nicht erforderlich.
 
-1. Lokale Einstellungen gemäß Beispiel setzen. Ab Etappe 2 den vorhandenen Keycloak mit passenden lokalen Redirect-URIs für Anmeldung und Abmeldung konfigurieren. Die Anleitung nennt Browser-URL und erforderliche Client-Einstellungen. Kein lokaler Keycloak-Container und keine Umgehung der Anmeldung.
+1. Lokale Einstellungen gemäß Beispiel setzen. Ab Etappe 2 den vorhandenen Keycloak mit passenden lokalen Redirect-URIs für Anmeldung und Abmeldung konfigurieren. Ein eigener Client für die lokale Vorschau wird empfohlen. Die Anleitung nennt Browser-URL und erforderliche Client-Einstellungen. Kein lokaler Keycloak-Container und keine Umgehung der Anmeldung.
 2. Mit `docker compose -f compose.test.yaml up --build` die Vorschau starten. CarTrack wartet auf die Testdatenbank, migriert sie selbst und liefert die SPA lokal aus. Änderungen nach erneutem Build im Browser prüfen.
 3. Mit `docker compose -f compose.test.yaml down` stoppen. Testdaten bleiben für den nächsten Start erhalten. Nur für einen bewussten Neustart mit leerer Testdatenbank `docker compose -f compose.test.yaml down -v` verwenden.
 
-## Konfigurationsvertrag (Namen Vorschläge)
+## Keycloak-Konfiguration
+CarTrack nutzt einen vorhandenen Realm. Die Anwendung legt weder Realms noch Clients an und verändert sie nicht. Die Installationsanleitung beschreibt Schritt für Schritt die Einrichtung des vertraulichen Clients, Redirect-URIs für An- und Abmeldung, Client-Rollen, deren Zuweisung und die Übermittlung der Rollen an CarTrack.
+
+| Umgebungsvariable | Bedeutung | Vorgabe |
+|---|---|---|
+| `Authentication__Authority` | Issuer-URL des Realms | Pflicht |
+| `Authentication__ClientId` | ID des CarTrack-Clients | Pflicht |
+| `Authentication__ClientSecret` | Serverseitiges Client-Geheimnis aus der Secret-Konfiguration | Pflicht |
+| `Authentication__UserRole` | Rolle für den Zugang | Standard `user` |
+| `Authentication__AdminRole` | Zusätzliche Rolle für die Administration | Standard `admin` |
+| `App__PublicUrl` | Vom Browser verwendete Basis-URL der Anwendung | Pflicht |
+
+Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Meldung ab. Die Meldung nennt die fehlende Variable und gibt keine Geheimnisse aus.
+
+## Weitere Konfiguration (Namen vorgeschlagen)
 - `ConnectionStrings__CarTrack`
-- `Authentication__Authority`, `Authentication__ClientId`, `Authentication__ClientSecret` für den vertraulichen Keycloak-Client (nur serverseitig)
 - `Authentication__IdleTimeout` (7 Tage), `Authentication__AbsoluteTimeout` (30 Tage), `Authentication__RevalidationInterval` (15 Minuten)
 - `CatalogSync__Enabled`, `CatalogSync__Interval`, `CatalogSync__RunOnStartup`, `CatalogSync__Repository`, Timeouts/Größenlimits und optional GitHub-Token mit minimalen Rechten
 - `VehicleImages__Enabled`, Cache-Konfiguration (wenn umgesetzt)

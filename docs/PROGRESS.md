@@ -80,5 +80,10 @@
 - Architektur und Betriebsdokumentation abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: document unencrypted Data Protection key storage`
 
+## 17.12.2026 — Etappe 0, Keycloak-Konfiguration
+- Umgebungsvariablen, Rollenstandards und Startvalidierung bestätigt. Verfahren zur erneuten Rollenprüfung bleibt offen.
+- Konfigurationsvertrag, Zugangsregeln und Testplan abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify Keycloak configuration and role defaults`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
