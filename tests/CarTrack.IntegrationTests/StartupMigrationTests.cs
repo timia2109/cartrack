@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -19,6 +20,49 @@ namespace CarTrack.IntegrationTests;
 public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    [Theory]
+    [InlineData("Production", "http://127.0.0.1:8080")]
+    [InlineData("Development", "http://cartrack.example.invalid")]
+    [InlineData("Development", "http://localhost:3000/path")]
+    public async Task HttpOriginIsRejectedOutsideLoopbackDevelopment(string environment, string origin)
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString).WithWebHostBuilder(builder => builder
+            .UseEnvironment(environment)
+            .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["App:PublicUrl"] = origin })));
+        var failure = Assert.ThrowsAny<Exception>(() => host.CreateClient());
+        Assert.Contains("App__PublicUrl", failure.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ProductionRecognizesHttpsOnlyFromAnExplicitlyTrustedProxy()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString).WithWebHostBuilder(builder => builder
+            .UseEnvironment("Production")
+            .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["App:TrustedProxies:0"] = "192.0.2.1" })));
+        using var client = host.CreateClient();
+
+        async Task<HttpContext> ForwardedRequestAsync(string address) => await host.Server.SendAsync(context =>
+        {
+            context.Request.Method = HttpMethods.Get;
+            context.Request.Scheme = "http";
+            context.Request.Host = new HostString("cartrack.example.invalid");
+            context.Request.Path = "/health/live";
+            context.Request.Headers["X-Forwarded-Proto"] = "https";
+            context.Connection.RemoteIpAddress = IPAddress.Parse(address);
+        }, CancellationToken);
+
+        var trusted = await ForwardedRequestAsync("192.0.2.1");
+        Assert.Equal(StatusCodes.Status200OK, trusted.Response.StatusCode);
+        Assert.Equal("https", trusted.Request.Scheme);
+        var untrusted = await ForwardedRequestAsync("192.0.2.2");
+        Assert.Equal(StatusCodes.Status200OK, untrusted.Response.StatusCode);
+        Assert.Equal("http", untrusted.Request.Scheme);
+    }
 
     [Fact]
     public async Task ConcurrentFirstStartsAndRestartApplyEachMigrationOnce()

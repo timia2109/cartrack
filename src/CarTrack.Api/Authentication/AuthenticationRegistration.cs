@@ -1,6 +1,7 @@
 using System.Net;
 using CarTrack.Application.Authentication;
 using CarTrack.Infrastructure.Persistence.Authentication;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -22,7 +23,8 @@ internal static class AuthenticationRegistration
             .ValidateOnStart();
         services.AddOptions<AppOriginOptions>()
             .Bind(configuration.GetSection("App"))
-            .Validate(options => ValidPublicOrigin(options.PublicUrl), "App__PublicUrl must be an HTTPS origin.")
+            .Validate<IHostEnvironment>((options, environment) => ValidPublicOrigin(options, environment),
+                "App__PublicUrl must be an HTTPS origin or an HTTP loopback origin in Development.")
             .Validate(options => options.TrustedProxies.All(address => IPAddress.TryParse(address, out _)) &&
                 options.TrustedNetworks.All(network => System.Net.IPNetwork.TryParse(network, out _)),
                 "App__TrustedProxies and App__TrustedNetworks must contain IP addresses or CIDR networks.")
@@ -69,13 +71,33 @@ internal static class AuthenticationRegistration
             options.EventsType = typeof(KeycloakOidcEvents);
         });
 
+        services.AddOptions<CookieAuthenticationOptions>(CarTrackAuthenticationNames.Cookie)
+            .Configure<IOptions<AppOriginOptions>, IHostEnvironment>((options, origin, environment) =>
+            {
+                if (!origin.Value.IsDevelopmentHttp(environment))
+                    return;
+
+                options.Cookie.Name = "CarTrack.Dev.Session";
+                options.Cookie.SecurePolicy = CookieSecurePolicy.None;
+            });
+
         services.AddOptions<OpenIdConnectOptions>(CarTrackAuthenticationNames.Oidc)
-            .Configure<IOptions<KeycloakOptions>>((options, keycloak) =>
+            .Configure<IOptions<KeycloakOptions>, IOptions<AppOriginOptions>, IHostEnvironment>((options, keycloak, origin, environment) =>
             {
                 options.Authority = keycloak.Value.Authority.TrimEnd('/');
                 options.ClientId = keycloak.Value.ClientId;
                 options.ClientSecret = keycloak.Value.ClientSecret;
                 options.RequireHttpsMetadata = true;
+
+                if (origin.Value.IsDevelopmentHttp(environment))
+                {
+                    // A top-level query callback permits Lax cookies on local HTTP without SameSite=None.
+                    options.ResponseMode = OpenIdConnectResponseMode.Query;
+                    options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.None;
+                    options.CorrelationCookie.SameSite = SameSiteMode.Lax;
+                    options.NonceCookie.SecurePolicy = CookieSecurePolicy.None;
+                    options.NonceCookie.SameSite = SameSiteMode.Lax;
+                }
             });
 
         services.AddAuthorization(options =>
@@ -97,6 +119,15 @@ internal static class AuthenticationRegistration
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Strict;
         });
+        services.AddOptions<AntiforgeryOptions>()
+            .Configure<IOptions<AppOriginOptions>, IHostEnvironment>((options, origin, environment) =>
+            {
+                if (!origin.Value.IsDevelopmentHttp(environment))
+                    return;
+
+                options.Cookie.Name = "CarTrack.Dev.Antiforgery";
+                options.Cookie.SecurePolicy = CookieSecurePolicy.None;
+            });
         return services;
     }
 
@@ -126,8 +157,9 @@ internal static class AuthenticationRegistration
         uri.Scheme == Uri.UriSchemeHttps &&
         string.IsNullOrEmpty(uri.UserInfo) && string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
 
-    private static bool ValidPublicOrigin(string origin) =>
-        Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
+    private static bool ValidPublicOrigin(AppOriginOptions origin, IHostEnvironment environment) =>
+        Uri.TryCreate(origin.PublicUrl, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttps || origin.IsDevelopmentHttp(environment)) &&
         uri.AbsolutePath == "/" && string.IsNullOrEmpty(uri.UserInfo) &&
         string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
 }

@@ -115,6 +115,8 @@ Der ASP.NET-Core-Host übernimmt als Backend for Frontend (BFF) die Anmeldung ü
 
 Der Browser authentifiziert API-Aufrufe über ein mit ASP.NET Core Data Protection geschütztes Sitzungscookie (Secure, HttpOnly, SameSite passend zum OIDC-Ablauf). Der Host speichert den Schlüsselring über `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` im bestehenden `CarTrackDbContext` in PostgreSQL. Die Schlüssel bleiben über Containerwechsel hinweg erhalten. In Produktion und lokalen Tests speichert CarTrack den Schlüsselring ohne anwendungsseitige Verschlüsselung. Schreibende Anfragen erfordern CSRF-Schutz. Beim Abmelden beendet der Host die lokale Sitzung und leitet zur zentralen Abmeldung bei Keycloak weiter.
 
+Produktion lauscht intern per HTTP hinter einem vertrauenswürdigen Reverse Proxy mit TLS-Terminierung. Nur für eine als `Development` konfigurierte HTTP-Loopback-Origin verwendet CarTrack separate Entwicklungs-Cookies ohne Secure-Attribut und einen OIDC-Code-Callback im Query-Modus mit SameSite=Lax. Der Keycloak-Issuer selbst verwendet auch in der Entwicklung HTTPS. Produktions-Cookies bleiben Secure.
+
 Keine lokale Passwortverwaltung. Lokale Nutzeridentität anhand `(issuer, subject)` statt E-Mail/Name. Kein Vertrauen in frei gesetzte Forwarded Headers. Trusted Proxies konfigurieren.
 
 Die Bezeichnungen `user` und `admin` stehen in der gesamten Spezifikation für die konfigurierten Client-Rollen. Bei abweichender Konfiguration gelten ausschließlich die eingestellten Namen.

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,45 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
     private static Uri PublicOrigin => new(KeycloakFixture.PublicUrl);
+
+    [Fact]
+    public async Task DevelopmentLoopbackHttpUsesSeparateCookiesAndRealQueryModeLoginAndLogout()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock(), developmentHttp: true);
+        using var client = CreateBrowserClient(host, new Uri(KeycloakFixture.DevelopmentPublicUrl));
+        var oidc = host.Services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get("Keycloak");
+        Assert.Equal("query", oidc.ResponseMode);
+        Assert.Equal(SameSiteMode.Lax, oidc.CorrelationCookie.SameSite);
+        Assert.Equal(SameSiteMode.Lax, oidc.NonceCookie.SameSite);
+        Assert.True(oidc.RequireHttpsMetadata);
+
+        using var login = await LoginAsync(client, "basic");
+        Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
+        var cookie = login.Callback.Headers.GetValues("Set-Cookie").Single(value =>
+            value.StartsWith("CarTrack.Dev.Session=", StringComparison.Ordinal));
+        Assert.DoesNotContain("; secure", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        await GetMeAsync(client);
+
+        using var csrfResponse = await client.GetAsync("/auth/csrf", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, csrfResponse.StatusCode);
+        var csrfCookie = csrfResponse.Headers.GetValues("Set-Cookie").Single(value =>
+            value.StartsWith("CarTrack.Dev.Antiforgery=", StringComparison.Ordinal));
+        Assert.DoesNotContain("; secure", csrfCookie, StringComparison.OrdinalIgnoreCase);
+        var csrf = await csrfResponse.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        using var logout = await client.PostAsync("/auth/logout", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = csrf.GetProperty("requestToken").GetString()!,
+        }), CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        var location = logout.Headers.Location!;
+        AssertKeycloakOrigin(location);
+        Assert.Equal($"{KeycloakFixture.DevelopmentPublicUrl}/signout-callback-oidc",
+            QueryHelpers.ParseQuery(location.Query)["post_logout_redirect_uri"].ToString());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
+        await CompleteProviderLogoutAsync(client, login.KeycloakBrowser, location);
+    }
 
     [Theory]
     [InlineData("basic", true, false)]
@@ -294,7 +334,12 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.False(query.ContainsKey("id_token_hint"));
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
 
-        using var page = await login.KeycloakBrowser.GetAsync(location, CancellationToken);
+        await CompleteProviderLogoutAsync(client, login.KeycloakBrowser, location);
+    }
+
+    private async Task CompleteProviderLogoutAsync(HttpClient client, HttpClient browser, Uri location)
+    {
+        using var page = await browser.GetAsync(location, CancellationToken);
         if (page.StatusCode == HttpStatusCode.OK)
         {
             var html = await page.Content.ReadAsStringAsync(CancellationToken);
@@ -303,7 +348,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
             AssertKeycloakOrigin(action);
             var fields = HiddenFields(form);
             fields.Add(new("confirmLogout", "Logout"));
-            using var confirmed = await login.KeycloakBrowser.PostAsync(action, new FormUrlEncodedContent(fields), CancellationToken);
+            using var confirmed = await browser.PostAsync(action, new FormUrlEncodedContent(fields), CancellationToken);
             await CompleteLogoutCallbackAsync(client, confirmed);
         }
         else
@@ -316,7 +361,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
     {
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var callback = response.Headers.Location!;
-        Assert.Equal(PublicOrigin.GetLeftPart(UriPartial.Authority), callback.GetLeftPart(UriPartial.Authority));
+        Assert.Equal(client.BaseAddress!.GetLeftPart(UriPartial.Authority), callback.GetLeftPart(UriPartial.Authority));
         Assert.Equal("/signout-callback-oidc", callback.AbsolutePath);
         using var result = await client.GetAsync(callback, CancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, result.StatusCode);
@@ -324,9 +369,9 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
 
     private WebApplicationFactory<Program> CreateHost(string connectionString, TestClock clock,
         string clientId = KeycloakFixture.ClientId, string userRole = "user", string adminRole = "admin",
-        Action<JsonWebToken>? inspectToken = null) =>
+        Action<JsonWebToken>? inspectToken = null, bool developmentHttp = false) =>
         CarTrackTestHost.Create(connectionString).WithWebHostBuilder(builder => builder
-            .UseEnvironment("Testing")
+            .UseEnvironment(developmentHttp ? "Development" : "Testing")
             .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Authentication:Authority"] = keycloak.Authority,
@@ -334,7 +379,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
                 ["Authentication:ClientSecret"] = keycloak.ClientSecret,
                 ["Authentication:UserRole"] = userRole,
                 ["Authentication:AdminRole"] = adminRole,
-                ["App:PublicUrl"] = KeycloakFixture.PublicUrl,
+                ["App:PublicUrl"] = developmentHttp ? KeycloakFixture.DevelopmentPublicUrl : KeycloakFixture.PublicUrl,
             }))
             .ConfigureServices(services =>
             {
@@ -345,8 +390,8 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
                 services.AddHttpClient("KeycloakTokenEndpoint").ConfigurePrimaryHttpMessageHandler(keycloak.CreateHandler);
             }));
 
-    private static HttpClient CreateBrowserClient(WebApplicationFactory<Program> host) => host.CreateClient(
-        new WebApplicationFactoryClientOptions { BaseAddress = PublicOrigin, AllowAutoRedirect = false, HandleCookies = true });
+    private static HttpClient CreateBrowserClient(WebApplicationFactory<Program> host, Uri? origin = null) => host.CreateClient(
+        new WebApplicationFactoryClientOptions { BaseAddress = origin ?? PublicOrigin, AllowAutoRedirect = false, HandleCookies = true });
 
     private async Task<LoginResult> LoginAsync(HttpClient client, string username)
     {
@@ -377,7 +422,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
             if (auth.StatusCode == HttpStatusCode.Redirect)
             {
                 var target = auth.Headers.Location!;
-                AssertCallback(target);
+                AssertCallback(target, client.BaseAddress!);
                 Assert.True(QueryHelpers.ParseQuery(target.Query).ContainsKey("state"), "The callback query must contain state.");
                 callback = await client.GetAsync(target, CancellationToken);
             }
@@ -387,7 +432,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
                 var callbackHtml = await auth.Content.ReadAsStringAsync(CancellationToken);
                 var callbackForm = ExtractForms(callbackHtml).Single();
                 var target = FormAction(action, callbackForm);
-                AssertCallback(target);
+                AssertCallback(target, client.BaseAddress!);
                 var callbackFields = HiddenFields(callbackForm);
                 Assert.True(callbackFields.Any(field => field.Key == "state" && field.Value.Length > 0), "The callback form must contain state.");
                 callback = await client.PostAsync(target, new FormUrlEncodedContent(callbackFields), CancellationToken);
@@ -419,9 +464,9 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         throw new InvalidOperationException("Keycloak did not reach the login form.");
     }
 
-    private static void AssertCallback(Uri uri)
+    private static void AssertCallback(Uri uri, Uri origin)
     {
-        Assert.Equal(PublicOrigin.GetLeftPart(UriPartial.Authority), uri.GetLeftPart(UriPartial.Authority));
+        Assert.Equal(origin.GetLeftPart(UriPartial.Authority), uri.GetLeftPart(UriPartial.Authority));
         Assert.Equal("/signin-oidc", uri.AbsolutePath);
     }
 

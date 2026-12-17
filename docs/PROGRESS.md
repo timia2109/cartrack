@@ -574,5 +574,11 @@
 - Bun-Typecheck, neun Frontend-Tests (zwei neue Fälle für Speichern/Browser-Fallback und Fehler) sowie Produktionsbuild erfolgreich.
 - Commit: `feat: save language preferences from the frontend`
 
+## 17.12.2026 — Etappe 2, HTTP-Entwicklungsvorschau und Reverse-Proxy-Grenze
+- Bestätigte HTTP-Ausnahme ausschließlich für `Development` mit einer Loopback-Origin umgesetzt. Eigene HTTP-Entwicklungsnamen für Sitzungs- und Antiforgery-Cookies, HttpOnly und SameSite bleiben aktiv. OIDC verwendet lokal den Authorization-Code-Callback im Query-Modus mit Lax-Correlation-/Nonce-Cookies; der Keycloak-Issuer bleibt HTTPS. Produktion erlaubt ausschließlich eine öffentliche HTTPS-Origin, Secure-Cookies und explizit vertraute Proxy-Adressen für X-Forwarded-Proto.
+- Test-Compose und `.env.test.example` für bestehenden Keycloak mit lokalem Client-Secret und expliziter Entwicklungsumgebung vorbereitet. Compose-Konfiguration einschließlich alternativen Port 8081 geprüft; die tatsächliche `.env.test` enthält bislang keine Keycloak-Daten. Die vorhandene Vorschau wurde deshalb noch nicht neu gestartet.
+- Release-Build (0 Warnungen, 0 Fehler), alle 154 Tests bestanden. Neuer realer Keycloak-Flow prüft lokale HTTP-Anmeldung, Cookie-Eigenschaften, CSRF und zentralen Logout mit Query-Callback. Weitere vier Tests prüfen Ablehnung von HTTP außerhalb der lokalen Entwicklungs-Origin und X-Forwarded-Proto nur über einen konfigurierten vertrauenswürdigen Proxy.
+- Commit: `feat: allow loopback HTTP authentication in development`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

@@ -39,7 +39,8 @@ CarTrack nutzt einen vorhandenen Realm. Die Anwendung legt weder Realms noch Cli
 | `Authentication__ClientSecret` | Serverseitiges Client-Geheimnis aus der Secret-Konfiguration | Pflicht |
 | `Authentication__UserRole` | Rolle für den Zugang | Standard `user` |
 | `Authentication__AdminRole` | Zusätzliche Rolle für die Administration | Standard `admin` |
-| `App__PublicUrl` | Vom Browser verwendete Basis-URL der Anwendung | Pflicht |
+| `App__PublicUrl` | Vom Browser verwendete Origin (HTTPS, HTTP-Loopback nur in Development) | Pflicht |
+| `App__TrustedProxies__0`, `App__TrustedNetworks__0` | Vertrauenswürdige Proxy-IP bzw. CIDR-Netz für X-Forwarded-Proto; weitere Werte mit fortlaufenden Indizes | Bei TLS-Terminierung konfigurieren |
 
 Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Meldung ab. Die Meldung nennt die fehlende Variable und gibt keine Geheimnisse aus.
 
