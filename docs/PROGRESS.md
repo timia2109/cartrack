@@ -30,5 +30,10 @@
 - Architektur und CI-Vorschlag abgeglichen, `git diff --check` ohne Befund. Nur Spezifikation, keine Testprojekte angelegt.
 - Commit: `chore: specify backend testing with xUnit and isolated PostgreSQL containers`
 
+## 17.12.2026 — Etappe 0, NuGet und Build
+- Zentrale Paketverwaltung, Build-Regeln, Formatierung und Lockfiles bestätigt. Nächste Frage zu Frontend-Tests.
+- CI-Entwurf und Architektur abgeglichen, `git diff --check` ohne Befund. Keine Build-Dateien angelegt.
+- Commit: `chore: specify central NuGet management and build conventions`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

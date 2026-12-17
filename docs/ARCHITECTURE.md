@@ -45,6 +45,12 @@ Abhängigkeitsrichtung: Domain ohne Infrastruktur; Application hängt von Domain
 
 Verbindliche Basis ist .NET 10 LTS mit ASP.NET Core 10 und kompatiblen Versionen von EF Core und Npgsql. Beim Scaffold die konkreten Versionen anhand offizieller Kompatibilitätsangaben und der vorhandenen Umgebung prüfen und festlegen. SDK-Version über `global.json` fixieren. Kein Preview ohne Zustimmung. Konfiguration mit Options-Validierung, DI, IHttpClientFactory, TimeProvider, CancellationToken. Scoped `CarTrackDbContext` pro Request/Job; niemals parallel dieselbe Instanz. Für Bulk-Import Npgsql COPY in derselben kontrollierten DB/Transaktion verwenden, EF für Modell/Migration und normale Use-Cases. Keine unbeabsichtigten getrennten Transaktionen.
 
+## NuGet und Build-Konventionen
+- Alle .NET-Projekte verwenden NuGet Central Package Management. `Directory.Packages.props` im Repository-Stamm legt stabile Paketversionen ohne Wildcards fest. Die Projektdateien enthalten nur die benötigten Paketverweise ohne Versionsangaben.
+- `Directory.Build.props` im Repository-Stamm aktiviert Nullable Reference Types und Implicit Usings für alle .NET-Projekte. Compilerwarnungen gelten als Fehler.
+- Eine gemeinsame `.editorconfig` im Repository-Stamm legt die Codeformatierung fest.
+- Die NuGet-Lockfiles (`packages.lock.json`) werden pro Projekt eingecheckt und bei Änderungen der Abhängigkeiten mit aktualisiert.
+
 ## Backend-Tests
 Alle drei Testprojekte verwenden xUnit mit den integrierten Assertions (`Xunit.Assert`). Für Testdoubles externer Abhängigkeiten dient NSubstitute.
 
