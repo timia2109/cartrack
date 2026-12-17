@@ -107,6 +107,11 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Produktion hinter einem Reverse Proxy mit TLS-Terminierung; CarTrack lauscht intern per HTTP, die öffentliche Origin ist HTTPS und produktive Cookies sind Secure. Für DEV ist HTTP ausreichend, begrenzt auf die lokale Loopback-Entwicklung gemäß der besprochenen Vorschau-Ausnahme.
 - 17.12.2026 – `PATCH /api/v1/me/preferences` für persönliche Spracheinstellungen und `GET /api/v1/admin/status` zur direkten Prüfung der Admin-Autorisierung und betrieblichen Statusanzeige bestätigt. Die Sprache wird dem authentifizierten lokalen Konto zugeordnet, der Admin-Endpunkt verlangt beide konfigurierten Client-Rollen.
 - 17.12.2026 – SDK-Sicherheitsupdate auf .NET SDK 10.0.405 bestätigt. Dieser SDK-Stand enthält die gepatchte Runtime 10.0.16; die bisherige genaue SDK-Fixierung wird entsprechend aktualisiert. Der produktive Runtime-Image-Tag ist bereits 10.0.16.
+- 17.12.2026 – Den vollständigen belegten MeterApp-Identity-Graphen einschließlich aller 16 verifizierten Ressourcen, Quellen, Märkte, Aliase und Gültigkeitsbedingungen importieren. So bleiben auch Belege und differenzierte Modellidentitäten lokal erhalten.
+- 17.12.2026 – Laufzeitimport mit Quellen- und Lizenzbelegen sowie Attribution in App und README bestätigt. Die Attribution bleibt für stillgelegte Katalogdaten erhalten; ursprüngliche Quellenbedingungen und lokale Verarbeitung berücksichtigen.
+- 17.12.2026 – [Review-Punkt 5](REVIEW.md#5-gleichzeitige-änderungen) vollständig bestätigt. Bearbeitungen mit Versionskennung, Konfliktantwort, transaktionale Sperren gemeinsamer Datensätze in stabiler Reihenfolge und partiell eindeutige aktive FINs schützen vor verlorenen Änderungen und konkurrierenden Regelverletzungen.
+- 17.12.2026 – [Review-Punkt 8](REVIEW.md#8-zeitzone-und-datumsgrenzen) vollständig bestätigt. Eine konfigurierbare fachliche Zeitzone mit Standard `Europe/Berlin`, technische UTC-Zeitpunkte und Ablehnung eindeutig zukünftiger Datumsangaben ermöglichen konsistente historische Tagesgrenzen.
+- 17.12.2026 – [Review-Punkt 10](REVIEW.md#10-katalogidentität-und-fehlerbehandlung) vollständig bestätigt. Getrennte zuletzt gesehene und angewandte Releases, sichere Wiederholung nach unveränderten Metadaten und kurze Sperr-Retries ohne Fehlerzählung schützen den letzten erfolgreichen Katalogstand.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 
@@ -118,17 +123,9 @@ Konkrete Endpunkte sind Vorschläge.
 
 - Externen Keycloak-Issuer, Client-ID und öffentliche Vorschau-Origin bestätigen. Prüfen, ob der Client bereits besteht und die Audience- und Rollenmapper gesetzt sind. Zugangsdaten ausschließlich in lokaler Secret-Konfiguration setzen.
 
-### Vor Katalogimplementierung
-
-- Vollständigen belegten Identity-Graphen einschließlich Quellen, Märkten und Aliasbedingungen (Empfehlung) oder Teilimport mit Generationen/Facelifts und den benötigten Aliasen/Belegen bestätigen. Tatsächlicher Umfang und Feldstruktur sind in CATALOG-SYNC.md dokumentiert.
-- [Review-Punkt 10](REVIEW.md#10-katalogidentität-und-fehlerbehandlung) vollständig übernehmen (Empfehlung) oder die bisherige Spezifikation beibehalten. Die technischen Release-, Archiv-, CSV- und Sperrgrundlagen sind bereits geprüft.
-- Laufzeitimport mit Quellen-/Lizenzbelegen und Attribution in App und README (Empfehlung) oder zunächst README-Attribution und spätere separate Freigabe der In-App-Attribution bestätigen. Die Datenlizenz und Größenlimits wurden anhand konkreter Releases geprüft.
-
 ### Vor fachlichem Datenmodell/UX
 
-- [Review-Punkt 5](REVIEW.md#5-gleichzeitige-änderungen) vollständig übernehmen (Empfehlung). Versionskennung bei Bearbeitungen, Konfliktantwort, Sperren gemeinsamer Fahrzeug-/Kennzeichen-Datensätze für mehrzeilige Regeln und partiell eindeutiger FIN-Index.
-- [Review-Punkt 8](REVIEW.md#8-zeitzone-und-datumsgrenzen) vollständig übernehmen (Empfehlung). Konfigurierbare fachliche Zeitzone mit Standard `Europe/Berlin`, technische Zeitpunkte in UTC, ungenaue Eingaben nur bei eindeutig zukünftigen Daten ablehnen.
-- API-Routen und Verfahren für konkurrierende Änderungen vor der jeweiligen Umsetzung bestätigen.
+- Konkrete API-Routen und Übermittlung der bestätigten Versionskennung vor der jeweiligen Umsetzung bestätigen.
 - Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 
 ### Vor Release

@@ -4,6 +4,8 @@ Ein `CarTrackDbContext`, eine PostgreSQL-Datenbank, eine Migrationshistorie. All
 
 Alle fachlichen Entitäten erhalten ihre interne UUIDv7 vor dem Speichern über `Guid.CreateVersion7()` in .NET 10. PostgreSQL 16 speichert diese IDs und die zugehörigen Fremdschlüssel als `uuid`. Externe IDs bleiben separate Referenzen. Die EF-Core-Migrationshistorie und `DataProtectionKeys` behalten die vom Framework vorgesehenen Schlüssel.
 
+Fachliche Tagesgrenzen verwenden die konfigurierbare Anwendungszeitzone (Standard `Europe/Berlin`). Ungenaue zukünftige Angaben werden nur abgelehnt, wenn ihr frühestmöglicher Tag nach dem aktuellen lokalen Tag liegt. Bearbeitungen verwenden eine Versionskennung. Regeln über mehrere Zeilen sperren den gemeinsamen Fahrzeug- oder Kennzeichendatensatz in der Transaktion; mehrere Sperren werden in stabiler Reihenfolge erworben. Ein partieller eindeutiger Index sichert nicht gelöschte FINs je Benutzer ab.
+
 ```mermaid
 erDiagram
     USER ||--o{ VEHICLE : owns_record

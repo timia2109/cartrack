@@ -10,6 +10,8 @@ Die lokale Vorschau wurde zuletzt mit dem Benutzermodell aus Etappe 2 gebaut. F�
 
 Falls `.env.test` noch fehlt, `.env.test.example` nach `.env.test` kopieren. Für die eingeschränkte Anwendungsrolle und den Bootstrap-Benutzer jeweils ein zufälliges Testpasswort setzen (etwa mit `openssl rand -hex 32`). Die Initialisierung erfolgt beim erstmaligen Anlegen des Testvolumes. Zusätzlich `CARTRACK_TEST_KEYCLOAK_AUTHORITY` (HTTPS-Issuer), `CARTRACK_TEST_KEYCLOAK_CLIENT_ID` und `CARTRACK_TEST_KEYCLOAK_CLIENT_SECRET` lokal ergänzen. Im Keycloak-Client die exakten Entwicklungs-Redirect-URIs `http://127.0.0.1:8080/signin-oidc` und `http://127.0.0.1:8080/signout-callback-oidc` registrieren (bei anderem Port bzw. `CARTRACK_TEST_PUBLIC_URL` entsprechend anpassen).
 
+Die [Schritt-für-Schritt-Anleitung für Keycloak](docs/DELIVERY.md#client-für-die-lokale-vorschau-anlegen) beschreibt Client-Typ, Rollen, Audience-Mapper und die Variablen in `.env.test`.
+
 ```sh
 docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml up --build -d --wait
 ```
@@ -71,6 +73,10 @@ CARTRACK_TEST_APP_IMAGE=cartrack-validation:container-test dotnet test --solutio
 Für einen Build mit expliziter Version und Git-Commit aus einem sauberen Arbeitsstand können dem Docker-Build `--build-arg CARTRACK_BUILD_VERSION=0.1.0` und `--build-arg CARTRACK_BUILD_COMMIT="$(git rev-parse HEAD)"` übergeben werden. Der Containerwechsel-Test prüft zusätzlich die Admin-Statusanzeige gegen `CARTRACK_TEST_APP_VERSION` und `CARTRACK_TEST_APP_COMMIT`, sofern diese Variablen gesetzt sind. Ohne explizite Angaben verwendet das Image die Entwicklungsversion aus `Directory.Build.props` und zeigt keinen Commit an; `CARTRACK_TEST_APP_COMMIT=''` prüft diesen Fall ausdrücklich.
 
 Die Entwicklung erfolgt mit kleinen lokalen Commits auf `main`. Die Arbeitsregeln stehen in `AGENTS.md`; einen Push oder die Veröffentlichung von Images separat freigeben.
+
+## Fahrzeugdaten und Attribution
+
+CarTrack verwendet den Fahrzeugkatalog von [MeterApp und dessen Mitwirkenden](https://github.com/MeterApp/vehicle-db). Die von MeterApp erstellte Datenkompilation steht unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die enthaltenen Originaldaten unterliegen den in [DATA-LICENSE.md](https://github.com/MeterApp/vehicle-db/blob/v2.155.0/DATA-LICENSE.md) aufgeführten jeweiligen Quellenbedingungen und Attributionen. CarTrack prüft, importiert und normalisiert die Daten lokal und verwaltet deren Historie über einen eigenen Delta-Abgleich. Hersteller- und Modellnamen bezeichnen die jeweiligen Fahrzeuge; ihre Verwendung bedeutet keine Billigung durch die Markeninhaber. Der verifizierte Referenzstand ist in [CATALOG-SYNC.md](docs/CATALOG-SYNC.md#verifizierter-referenzstand-17122026) dokumentiert.
 
 ## Dokumente
 - `AGENTS.md`: verbindliche Arbeitsregeln (Rückfragen, Git, Qualität).

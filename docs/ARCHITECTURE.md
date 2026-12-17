@@ -108,7 +108,7 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | GET | /garage | Besitzstatus und optionaler Filter nach Besitztyp |
 | GET | /catalog/status | Datenstand/Importzustand ohne sensible Interna |
 
-Nur POST-Lookup mit Body für Kennzeichen/FIN implementieren. Atomare Use-Cases für Fahrzeug + initiales Ereignis/Besitz + Kennzeichen vorsehen, damit keine halbfertigen Datensätze entstehen. Konflikte z.B. 409; Update-Concurrency-Strategie entscheiden.
+Nur POST-Lookup mit Body für Kennzeichen/FIN implementieren. Atomare Use-Cases für Fahrzeug + initiales Ereignis/Besitz + Kennzeichen vorsehen, damit keine halbfertigen Datensätze entstehen. Bearbeitungen verwenden eine Versionskennung; veraltete Änderungen ergeben einen Konflikt mit Möglichkeit zum Neuladen. Mehrzeilige Regeln werden innerhalb der Transaktion unter Sperre eines gemeinsamen stabilen Datensatzes geprüft. Mehrere Sperren in stabiler Reihenfolge erwerben. Aktive FINs werden zusätzlich durch einen partiellen eindeutigen Index abgesichert.
 
 ## Authentifizierung und Sicherheit
 Der ASP.NET-Core-Host übernimmt als Backend for Frontend (BFF) die Anmeldung über Keycloak. Er verwendet als vertraulicher OIDC-Client den Authorization Code Flow mit PKCE und Client Secret. Er prüft Aussteller, Zielgruppe, Signatur und Gültigkeit des ID-Tokens. Client Secret, Access- und Refresh-Tokens bleiben im Backend. React erhält keine Tokens zur Anmeldung und speichert sie auch nicht im Local Storage.

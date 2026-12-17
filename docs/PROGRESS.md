@@ -615,5 +615,11 @@
 - Bun-Typecheck, alle 13 Frontend-Tests (vier neue Fälle für Admin-Status, fehlende Rolle, Wiederholung/Aktualisieren und entzogene Berechtigung) und Produktionsbuild erfolgreich. Die serverseitige Admin-Autorisierung und die Build-Metadaten wurden bereits separat mit echtem Keycloak und Anwendungscontainern geprüft. Die letzte vollständige .NET-Suite umfasst 161 bestandene Tests.
 - Commit: `feat: display localized admin system status`
 
+## 17.12.2026 — Freigabe des vollständigen Katalogimports und fachlicher Regeln
+- Nutzer hat alle 16 belegten MeterApp-Ressourcen, Quellen-/Lizenzbelege und die Attribution in App und README sowie Review-Punkte 5, 8 und 10 vollständig bestätigt. DECISIONS, REVIEW, CATALOG-SYNC, ARCHITECTURE, PRODUCT und DATA-MODEL entsprechend aktualisiert. Die Quellenangabe steht in der README; die App-Attribution folgt im Implementierungsslice.
+- Konkrete Keycloak-Anleitung für bestehenden Realm, vertraulichen Client, PKCE, Redirect-URIs, Client-Rollen, Audience-Mapper und lokale `.env.test` ergänzt. Einstellungen mit dem bereits getesteten Keycloak-Realm und der offiziellen Keycloak-Dokumentation abgeglichen. Die persönliche Vorschau benötigt noch die tatsächlichen Zugangsdaten in der lokalen Konfiguration.
+- Dokumentationsdiff und Links geprüft. Keine Laufzeitänderung.
+- Commit: `chore: confirm full catalog and history rules`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

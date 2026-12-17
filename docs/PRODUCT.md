@@ -82,6 +82,8 @@ Bei Kennzeichen, Besitz und mehrtägigen Fahrten zählt der Endtag mit. Eine Fah
 ## Zukünftige Angaben
 Fahrereignisse, Besitzbeginn, Beginn einer Kennzeichenzuordnung, Erstzulassung und Baujahr dürfen nicht in der Zukunft liegen. Ein zukünftiges Modelljahr ist zulässig. Die Planung von Fahrten oder Anschaffungen gehört nicht zum MVP.
 
+Für „heute“, Stichtage und Jahresgrenzen gilt die konfigurierbare Anwendungszeitzone (Standard `Europe/Berlin`). Ungenaue Angaben sind nur dann zukünftig, wenn ihr frühestmöglicher Tag in der Zukunft liegt. Technische Zeitpunkte bleiben UTC. Bei gleich datierten Einträgen ist die Anzeigereihenfolge stabil, ohne daraus eine fachliche Reihenfolge abzuleiten.
+
 Für laufende Besitzzeiträume und Kennzeichenzuordnungen lässt sich ein künftiges Ende eingeben, ändern oder entfernen. Der Status wechselt automatisch nach Ablauf des angegebenen Tages, Monats oder Jahres. Endet damit der letzte aktive Besitzzeitraum, wechselt das Fahrzeug zu den ehemaligen Fahrzeugen. Das Ende einer Kennzeichenzuordnung allein ändert den Besitzstatus nicht.
 
 ## Kennzeichenzuordnungen

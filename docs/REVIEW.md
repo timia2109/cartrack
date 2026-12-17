@@ -42,6 +42,8 @@ Pro Löschvorgang eine Kennung und einen Zeitpunkt speichern. Nur zu diesem Zeit
 
 ## 5. Gleichzeitige Änderungen
 
+**Bestätigt am 17.12.2026.** Der gesamte folgende Vorschlag wird umgesetzt.
+
 [API und Architektur](ARCHITECTURE.md) · [Datenmodell](DATA-MODEL.md)
 
 Für Bearbeitungen eine Versionskennung mitsenden. Bei veraltetem Stand einen Konflikt melden und das Neuladen ermöglichen. Für Regeln über mehrere Zeilen innerhalb einer Transaktion zuerst einen gemeinsamen, stabilen Datensatz sperren, danach prüfen und speichern. Beim Kennzeichen ist das der Kennzeichendatensatz, bei Besitz und Bildlimits das Fahrzeug. Mehrere Sperren immer in derselben Reihenfolge erwerben. Eindeutige FINs zusätzlich durch einen partiellen eindeutigen Index absichern.
@@ -74,6 +76,8 @@ Erneuerungen pro Sitzung instanzübergreifend serialisieren. Nach dem Warten Sit
 
 ## 8. Zeitzone und Datumsgrenzen
 
+**Bestätigt am 17.12.2026.** Der gesamte folgende Vorschlag wird umgesetzt.
+
 [Produkt](PRODUCT.md) · [Datenmodell](DATA-MODEL.md)
 
 Eine konfigurierbare Anwendungszeitzone mit vorgeschlagenem Standard `Europe/Berlin` für „heute“, Stichtage und Jahresgrenzen verwenden. Technische Zeitpunkte bleiben UTC. Ungenaue Angaben nur als zukünftig ablehnen, wenn der frühestmögliche Tag in der Zukunft liegt. Für gleich datierte Einträge eine stabile Anzeigereihenfolge verwenden, aus der keine fachliche Reihenfolge abgeleitet wird.
@@ -89,6 +93,8 @@ Bei zwei plausiblen Ständen die Differenz verwenden. Eine vorhandene manuelle S
 **Prüffall.** Eine manuelle Strecke nachträglich durch zwei Stände ergänzen, den Endstand korrigieren und wieder entfernen. Keine frühere Distanz unbemerkt reaktivieren.
 
 ## 10. Katalogidentität und Fehlerbehandlung
+
+**Bestätigt am 17.12.2026.** Der gesamte folgende Vorschlag wird umgesetzt.
 
 [Import](CATALOG-SYNC.md) · [Quellen](SOURCES.md)
 

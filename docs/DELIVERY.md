@@ -71,6 +71,26 @@ Die separate Datei `compose.test.yaml` im Repository-Stamm startet CarTrack und 
 ## Keycloak-Konfiguration
 CarTrack nutzt einen vorhandenen Realm. Die Anwendung legt weder Realms noch Clients an und verändert sie nicht. Die Installationsanleitung beschreibt Schritt für Schritt die Einrichtung des vertraulichen Clients, Redirect-URIs für An- und Abmeldung, Client-Rollen, deren Zuweisung und die Übermittlung der Rollen an CarTrack auch bei Token-Erneuerung. Sie erläutert die Keycloak-Sitzungslaufzeiten und die Unterstützung der Refresh-Token-Rotation.
 
+### Client für die lokale Vorschau anlegen
+
+1. Im vorhandenen Realm unter **Clients → Create client** einen OpenID-Connect-Client anlegen, beispielsweise mit Client-ID `cartrack-dev`.
+2. **Client authentication** und **Standard flow** aktivieren. Implicit flow, Direct access grants und Service accounts deaktivieren. Unter Advanced die PKCE-Methode `S256` setzen.
+3. Unter Settings als **Valid redirect URIs** `http://127.0.0.1:8080/signin-oidc` und als **Valid post logout redirect URIs** `http://127.0.0.1:8080/signout-callback-oidc` hinterlegen. Bei abweichender Vorschau-Origin beide URIs entsprechend anpassen. Web origins können leer bleiben, da der Browser die CarTrack-API über dieselbe Origin aufruft.
+4. Unter Roles die Client-Rollen `user` und `admin` anlegen. Unter Users → Role mapping dem Konto die Client-Rolle `user` zuweisen; für Administratoren zusätzlich `admin`. Der Standard-Client-Scope `roles` muss aktiv sein, damit die Client-Rollen in `resource_access.cartrack-dev.roles` des Access-Tokens ankommen.
+5. Unter Client scopes den dedizierten Scope dieses Clients öffnen und unter Mappers → Add mapper → By configuration den Mapper-Typ **Audience** auswählen. Included Client Audience auf die eigene Client-ID setzen, Add to access token aktivieren und Add to ID token deaktivieren. Falls die Rollen im Access-Token fehlen, die Scope-Mappings und die Client-Rollen-Zuweisungen prüfen.
+6. Unter Credentials das Client Secret kopieren. In der bereits vorhandenen lokalen `.env.test` die folgenden Variablen ergänzen. Das Client Secret ausschließlich in lokaler Konfiguration halten.
+
+```dotenv
+CARTRACK_TEST_KEYCLOAK_AUTHORITY=https://keycloak.example.invalid/realms/example
+CARTRACK_TEST_KEYCLOAK_CLIENT_ID=cartrack-dev
+CARTRACK_TEST_KEYCLOAK_CLIENT_SECRET=
+CARTRACK_TEST_PUBLIC_URL=http://127.0.0.1:8080
+```
+
+Der Issuer ist die HTTPS-URL des Realms, ohne `.well-known/openid-configuration`. Der Name der Client-ID ist frei wählbar; Mapper, Rollenzuweisungen und Konfiguration müssen dazu passen. Mit dem eingerichteten Client die lokale Vorschau wie in der README beschrieben neu bauen. Für Produktion wird ein eigener vertraulicher Client mit der öffentlichen HTTPS-Origin empfohlen; dort gelten die unten aufgeführten Variablen in `.env`. Keycloak kann beim Logout eine Abmeldebestätigung anzeigen.
+
+CarTrack fordert bei fälliger Berechtigungsprüfung über den serverseitig gespeicherten Refresh-Token neue Tokens an. Keycloak-Sitzungslaufzeiten können den Zugang früher beenden als die CarTrack-Grenzen von 7 Tagen Inaktivität und 30 Tagen absoluter Laufzeit. Refresh-Token-Rotation wird unterstützt. Weitere Details zu den Client-Einstellungen stehen im [Keycloak Server Administration Guide](https://www.keycloak.org/docs/latest/server_admin/index.html).
+
 | Umgebungsvariable | Bedeutung | Vorgabe |
 |---|---|---|
 | `Authentication__Authority` | Issuer-URL des Realms | Pflicht |
