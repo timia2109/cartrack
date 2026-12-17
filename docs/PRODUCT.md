@@ -41,6 +41,9 @@ Der Besitzbeginn darf unbekannt sein. Die Garage unterscheidet „Aktuell“, �
 
 Ein Wechsel des Besitztyps beginnt einen neuen Zeitraum am selben Fahrzeug. Frühere Zeiträume bleiben in der Historie erhalten. Die Garage zeigt alle aktuell zugeordneten Fahrzeuge auch ohne Typangabe und lässt sich nach Besitztyp filtern.
 
+## Kilometerstandshistorie
+Pro Besitzzeitraum können Nutzer die Kilometerstände bei Übernahme und Abgabe sowie beliebig viele Zwischenstände manuell erfassen und später ergänzen. Alle Angaben sind freiwillig. Die Fahrzeugansicht zeigt den Verlauf, den jeweils letzten bekannten Stand und die ermittelbare Laufleistung im Besitzzeitraum. Unplausible Werte lösen eine Warnung aus.
+
 ## Fahrereignisse und Kilometerstände
 Ohne Enddatum wird ein einzelnes Fahrereignis erfasst. Mit Enddatum zeigt die Historie den zusammenhängenden Nutzungszeitraum einschließlich des Endtags als genau ein Ereignis. CarTrack erzeugt keine Tagesfahrten. Weitere Fahrereignisse mit demselben Fahrzeug sind möglich. Ereignisse mit unterschiedlichen Fahrzeugen dürfen sich zeitlich überschneiden.
 
@@ -96,6 +99,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Bei Übernahme mit 35.000 km und einem aktuellen Stand von 82.500 km beträgt die bisherige Laufleistung 47.500 km. Nach Abgabe mit 120.000 km sind es 85.000 km. Ein nachgetragener Zwischenstand von 52.300 km ergänzt den Verlauf. Eine separat erfasste Fahrt von 100 km ändert die Laufleistung nicht.
 - Eine eintägige Fahrt mit manuell eingetragenen 80 km zeigt nach erneutem Öffnen 80 km und zwei leere Tachostände. Ein einzelner Tachostand ohne Streckenangabe ergibt keine Distanz. Zwei identische Stände ergeben 0 km.
 - Negative Eingaben werden abgewiesen. Bei niedrigerem Endstand erscheint eine Warnung und die Historie zeigt keine negative Distanz.
 - Eine Mietwagennutzung vom 1. bis 14. August erscheint als ein Ereignis. Nach erneutem Öffnen zeigt es den Startstand von 12.400 km und den Endstand von 13.050 km. Die Historie zeigt 650 km an. Eine Korrektur des Endstands auf 13.100 km aktualisiert die Strecke auf 700 km. Eine Fahrt mit einem anderen Fahrzeug am 5. August lässt sich separat speichern.
@@ -137,4 +141,4 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
 
 ## Nachrangig / nicht automatisch Teil des MVP
-Statistiken (gefahrene Autos, Modelle, Marken, stärkstes Auto, Besitzdauer), Duplikat-Merge, eigener Bild-Upload, Preise und Kilometerstände bei Besitzwechseln, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
+Statistiken (gefahrene Autos, Modelle, Marken, stärkstes Auto, Besitzdauer), Duplikat-Merge, eigener Bild-Upload, Preise bei Besitzwechseln, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.

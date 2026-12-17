@@ -260,5 +260,10 @@
 - Rechenbeispiele, Datenmodell und MVP-Abnahme geprüft. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify calculated and manual driving distances`
 
+## 17.12.2026 — Etappe 0, Kilometerstandshistorie
+- Optionale Ablesungen und Laufleistung je Besitzzeitraum bestätigt. Preise bei Besitzwechseln bleiben offen.
+- Beispieldifferenzen rechnerisch geprüft, Datenmodell und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify odometer history and mileage per ownership period`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

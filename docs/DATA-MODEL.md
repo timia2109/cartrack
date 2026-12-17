@@ -17,6 +17,7 @@ erDiagram
     GENERATION o|--o{ VEHICLE : describes
     VEHICLE ||--o{ DRIVING_EVENT : has
     VEHICLE ||--o{ OWNERSHIP_PERIOD : has
+    OWNERSHIP_PERIOD ||--o{ ODOMETER_READING : has
     VEHICLE ||--o{ PLATE_ASSIGNMENT : has
     LICENSE_PLATE ||--o{ PLATE_ASSIGNMENT : assigned
     VEHICLE ||--o| TECHNICAL_DETAILS : has
@@ -29,7 +30,8 @@ erDiagram
 | User | Id (UUIDv7), Issuer, Subject, DisplayName?, Language?, DefaultPlateCountryCode?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
 | Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/FaceliftId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), VehicleType?, GenerationName?, FaceliftName?, SeriesCode?, Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, HSN?, TSN?, Nickname?, Notizen?, CreatedAt, UpdatedAt |
 | DrivingEvent | Id, VehicleId, Date?, EndDate?, StartOdometerKm?, EndOdometerKm?, ManualDistanceKm?, UsageType?, OtherUsageDescription? (nur bei Sonstige), Notes?; Datum ist fachlich, kein GPS/Tracking |
-| OwnershipPeriod | Id, VehicleId, From?, Until?, Status, OwnershipType?, OtherOwnershipDescription? (nur bei Sonstige), Notes?; Preise/Kilometerstände nur nach Freigabe |
+| OwnershipPeriod | Id, VehicleId, From?, Until?, Status, OwnershipType?, OtherOwnershipDescription? (nur bei Sonstige), Notes?; Preise nur nach Freigabe |
+| OdometerReading | Id, OwnershipPeriodId, Kilometerstand in km, Ablesedatum soweit bekannt, Zuordnung zur Übernahme, Zwischenablesung oder Abgabe |
 | LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
 | PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, Status (Confirmed oder Observed), IsPrimary. Einzelne Beobachtungen bleiben über die zugehörigen Fahrereignisse nachvollziehbar. |
 | TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, PowertrainType?, EnergySources?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, GearCount?, BatteryCapacityKWh?, ElectricRangeKm?, ChargingPowerKw?, TopSpeedKmh?, Acceleration0To100KmhSeconds?, LengthMm?, WidthMm?, HeightMm?, WheelbaseMm?, CurbWeightKg?, GrossVehicleWeightRatingKg?, BodyStyle?, DoorCount?, SeatCount? |
@@ -43,6 +45,9 @@ Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindest
 
 ## Antriebsangaben
 Motorisierung, Energieträger, angetriebene Räder und Getriebe sind unabhängig voneinander optional. Für Energieträger sind mehrere unterschiedliche Werte möglich, für die übrigen Kategorien jeweils höchstens einer. Jede Kategorie erlaubt bei „Sonstige“ einen eigenen optionalen Freitext.
+
+## Laufleistung je Besitzzeitraum
+Ablesungen gehören zum jeweiligen privaten Besitzzeitraum. Für laufenden Besitz die Differenz zwischen dem jüngsten bekannten Zwischenstand und dem Übernahmestand ausweisen, für beendeten Besitz die Differenz zwischen Abgabe und Übernahme. Fehlt ein erforderlicher Stand, bleibt die entsprechende Laufleistung unbekannt. Bei rückläufigen Ständen warnen und keine negative Laufleistung ausweisen. Weder Zwischenstände noch Strecken aus Fahrereignissen addieren.
 
 ## Strecke je Fahrereignis
 Kilometerstände und manuelle Distanz sind optional und nicht negativ. Bei zwei Ständen mit Ende ≥ Beginn ergibt sich die Strecke aus der Differenz. Nach Korrekturen gilt die aktualisierte Differenz. Die manuelle Distanz ist eine Alternative zur Berechnung. Ohne berechenbare oder eingegebene Strecke bleibt die Distanz unbekannt.
