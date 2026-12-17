@@ -13,6 +13,7 @@ CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und be
 7. **Bilder optional:** Modellbilder über Wikidata/Wikimedia Commons recherchieren, Nutzer wählt passenden Kandidaten. Eigenes Bild hat Vorrang, sofern Upload-Scope freigegeben. Platzhalter bei fehlendem Bild. Bilder dürfen nie das Anlegen/Lesen eines Fahrzeugs blockieren. Exakte Generation/Farbe/Ausstattung nicht garantieren. Kein Kennzeichen/FIN in externe Suchanfrage.
 
 ## MVP-Abnahme
+- Die Oberfläche einschließlich Fehlermeldungen ist auf Deutsch und Englisch verfügbar. Ohne manuelle Auswahl gilt die Browsersprache, bei nicht unterstützten Sprachen Englisch. Die Auswahl in den Benutzereinstellungen hat Vorrang. Datums- und Zahlenformate folgen der gewählten Sprache.
 - Nutzer A kann ein gefahrenes Modell heute und rückwirkend erfassen; unbekanntes Modell manuell erfassbar.
 - A erfasst dasselbe Mietauto später als dasselbe konkrete Fahrzeug und sieht zwei Ereignisse.
 - A kann ein Kennzeichen über Zeiträume nacheinander zwei Fahrzeugen zuordnen und anhand des Datums unterscheiden.

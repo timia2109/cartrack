@@ -64,6 +64,9 @@ Automatisierte Tests mit Datenbankzugriff verwenden über `Testcontainers.Postgr
 ## Frontend
 React SPA + TypeScript, Bun als Paketmanager/Bundler/Devserver, Tailwind CSS + daisyUI. `bun install --frozen-lockfile`; Build-Skript via `Bun.build` mit Tailwind-Plugin (nicht blind CLI-Plugin-Flags verwenden). Entwicklungsserver separat, API-Zugriff über begrenzten Dev-Proxy oder explizit konfigurierte Dev-Origin; keine permissive Produktions-CORS. SPA-Routing fallback nur für UI-Routen, API-404 bleibt API-404. Bun ist nicht im Produktionslaufzeitimage erforderlich. React Router/TanStack Query sind Vorschläge; bestätigen.
 
+## Internationalisierung
+Die SPA verwendet i18next mit react-i18next. Übersetzungen liegen nach Sprache und Fachbereich getrennt unter `src/CarTrack.Web/src/locales/{de,en}/`, etwa in `common.json`, `vehicles.json` und `history.json`. Die API liefert in `ProblemDetails` stabile maschinenlesbare Fehlercodes. Das Frontend übersetzt sie in die gewählte Sprache.
+
 ## Frontend-Tests
 - `bun test` prüft TypeScript-Logik wie Datumsformatierung, Eingabevalidierung und die Umrechnung von kW in PS.
 - React Testing Library und `happy-dom` prüfen mit `bun test` Formulare, Suche, Filter, Ladezustände, Fehlermeldungen und die Darstellung der Historie.

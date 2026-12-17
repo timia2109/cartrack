@@ -40,5 +40,10 @@
 - Projektstruktur und Abnahmekriterien abgeglichen, `git diff --check` ohne Befund. Nur Spezifikation, keine Tests implementiert.
 - Commit: `chore: specify frontend tests and Chromium coverage`
 
+## 17.12.2026 — Etappe 0, Sprachen
+- Zweisprachiges MVP, Internationalisierung und Dokumentationssprache bestätigt. Nächste Frage zum Keycloak-Anmeldemodell.
+- MVP-Abnahme, Architektur und Plan abgeglichen, `git diff --check` ohne Befund. Keine Implementierung.
+- Commit: `chore: specify German and English localization for the MVP`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
