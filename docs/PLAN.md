@@ -16,6 +16,8 @@ Jede Etappe in kleine funktionierende Slices teilen. AGENTS.md gilt; echte lokal
 ### Sitzungsprüfungen in Etappe 2
 Nach einem Containerwechsel mit derselben PostgreSQL-Datenbank prüfen, dass ein weiterhin gültiges Sitzungscookie akzeptiert wird. Fehlende Pflichtangaben und abweichende Rollennamen testen. Mit kontrollierter Zeit Inaktivität, automatische Verlängerung und absolute Laufzeit prüfen. Rollenentzug für beide Rollen, Kontodeaktivierung sowie Keycloak-Ausfall vor und bei Fälligkeit simulieren. Wiederzugriff erst nach erfolgreicher Prüfung innerhalb der gültigen Sitzung testen.
 
+Vor Freigabe mit einem echten Keycloak prüfen, dass Rollenentzug und Kontodeaktivierung bei der nächsten fälligen Token-Erneuerung wirksam werden. Rotation bei parallelen Anfragen, abgelaufene Keycloak-Sitzungen und die Abgrenzung zu vorübergehenden Verbindungsfehlern testen.
+
 ## Definition of Done pro Slice
 - Anforderungen erfüllt, keine ungeklärte fachliche Entscheidung; Fehlerpfade und Datenschutz berücksichtigt.
 - Relevante Unit-/Integration-/UI-Tests tatsächlich ausgeführt, Build/Lint/Typecheck nach Bedarf. PostgreSQL-spezifische Funktionen gegen PostgreSQL getestet.

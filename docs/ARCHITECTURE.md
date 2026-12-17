@@ -116,6 +116,8 @@ Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. N
 ### Laufende Sitzungen
 - Nach 7 Tagen Inaktivität endet die Sitzung. Aktivität verlängert die Inaktivitätsfrist automatisch, höchstens bis 30 Tage nach der ursprünglichen Anmeldung. Kürzere Keycloak-Grenzen gelten weiterhin. Alle drei Zeitlimits einschließlich des Prüfintervalls sind konfigurierbar.
 - Sobald seit der letzten erfolgreichen Berechtigungsprüfung 15 Minuten vergangen sind, prüft der Host vor dem nächsten geschützten Zugriff den aktuellen Kontostatus und die Client-Rollen bei Keycloak. Aktivität allein verschiebt diesen Prüfzeitpunkt nicht.
+- Der Host speichert Refresh-Tokens ausschließlich serverseitig und verschlüsselt. Bei fälliger Prüfung fordert er mit dem Refresh-Token neue Tokens bei Keycloak an. Er übernimmt die Client-Rollen aus den neu ausgestellten, validierten Tokens. Dafür benötigt CarTrack keine Keycloak-Adminrechte.
+- Pro Sitzung darf nur eine Erneuerung gleichzeitig laufen. Bei Rotation ersetzt der Host das bisherige Refresh-Token atomar durch das neue. Lehnt Keycloak die Sitzung endgültig ab, beendet der Host die lokale Sitzung und verlangt eine erneute Anmeldung.
 - Bei deaktiviertem Konto oder fehlender Rolle `user` endet die lokale Sitzung. Fehlt nur `admin`, entfallen die Admin-Rechte vor Ausführung der Anfrage. Die normale Nutzung bleibt möglich.
 - Ist Keycloak bei fälliger Prüfung nicht erreichbar, verweigert der Host geschützte Zugriffe bis zur erfolgreichen Prüfung. Fehlversuche setzen das Prüfintervall nicht zurück. Abgelaufene Sitzungen erfordern eine neue Anmeldung.
 

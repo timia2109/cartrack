@@ -13,7 +13,7 @@ Die separate Datei `compose.test.yaml` im Repository-Stamm startet CarTrack und 
 3. Mit `docker compose -f compose.test.yaml down` stoppen. Testdaten bleiben für den nächsten Start erhalten. Nur für einen bewussten Neustart mit leerer Testdatenbank `docker compose -f compose.test.yaml down -v` verwenden.
 
 ## Keycloak-Konfiguration
-CarTrack nutzt einen vorhandenen Realm. Die Anwendung legt weder Realms noch Clients an und verändert sie nicht. Die Installationsanleitung beschreibt Schritt für Schritt die Einrichtung des vertraulichen Clients, Redirect-URIs für An- und Abmeldung, Client-Rollen, deren Zuweisung und die Übermittlung der Rollen an CarTrack.
+CarTrack nutzt einen vorhandenen Realm. Die Anwendung legt weder Realms noch Clients an und verändert sie nicht. Die Installationsanleitung beschreibt Schritt für Schritt die Einrichtung des vertraulichen Clients, Redirect-URIs für An- und Abmeldung, Client-Rollen, deren Zuweisung und die Übermittlung der Rollen an CarTrack auch bei Token-Erneuerung. Sie erläutert die Keycloak-Sitzungslaufzeiten und die Unterstützung der Refresh-Token-Rotation.
 
 | Umgebungsvariable | Bedeutung | Vorgabe |
 |---|---|---|
