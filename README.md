@@ -1,6 +1,6 @@
 # CarTrack
 
-Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Etappe 2 (Anwendungsbasis, Benutzerkern und OIDC-Sitzungen implementiert; lokale Keycloak-Anbindung offen).
+Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Anwendungsbasis, Authentifizierung und Katalog-Importgrundlagen implementiert; externe Keycloak-Vorschau und dauerhafter Katalogimport offen.
 
 CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughistorie: gefahrene Fahrzeuge, eigene Fahrzeuge mit Besitzzeiträumen und wiederverwendbare Kennzeichen mit zeitlicher Zuordnung. Der Fahrzeugkatalog wird lokal in PostgreSQL gehalten.
 
@@ -20,7 +20,11 @@ Die Vorschau nutzt eine isolierte PostgreSQL-Datenbank und liefert die SPA aus d
 docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml down
 ```
 
-Das Testvolume bleibt beim Stoppen erhalten. Das produktive Deployment folgt in Etappe 7.
+Das Testvolume bleibt beim Stoppen erhalten.
+
+## Produktions-Compose
+
+Die beiden Produktionsvorlagen `compose.yaml` (bestehende PostgreSQL-Instanz) und `compose.standalone.yaml` (eigene PostgreSQL-Instanz) verwenden genau ein CarTrack-Image und einen externen Keycloak. Die Vorlage `.env.example` beschreibt die benötigte lokale Konfiguration. Die [Betriebsanleitung](docs/DELIVERY.md#produktionskonfiguration) enthält die Startbefehle sowie die Schritte zur Sicherung und Wiederherstellung. Eine Image-Veröffentlichung und der produktive Einsatz bleiben der späteren Freigabe vorbehalten.
 
 ## Lokaler Entwicklungsstart
 

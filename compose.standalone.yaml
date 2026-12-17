@@ -1,0 +1,61 @@
+name: cartrack
+
+services:
+  db:
+    image: postgres:16.16-trixie
+    environment:
+      POSTGRES_DB: cartrack
+      POSTGRES_USER: bootstrap
+      POSTGRES_PASSWORD: ${CARTRACK_BOOTSTRAP_PASSWORD:?Set a separate bootstrap password}
+      CARTRACK_DB_PASSWORD: ${CARTRACK_DB_PASSWORD:?Set the application database password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init-cartrack.sh:/docker-entrypoint-initdb.d/10-cartrack.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=\"$${CARTRACK_DB_PASSWORD}\" psql --host 127.0.0.1 --username cartrack --dbname \"$${POSTGRES_DB}\" --no-psqlrc --quiet --command 'SELECT 1' >/dev/null"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  cartrack:
+    image: ${CARTRACK_IMAGE:?Set the CarTrack image and version}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__CarTrack: Host=db;Port=5432;Database=cartrack;Username=cartrack
+      PGPASSWORD: ${CARTRACK_DB_PASSWORD:?Set the application database password}
+      Authentication__Authority: ${Authentication__Authority:?Set the Keycloak issuer}
+      Authentication__ClientId: ${Authentication__ClientId:?Set the Keycloak client ID}
+      Authentication__ClientSecret: ${Authentication__ClientSecret:?Set the Keycloak client secret}
+      Authentication__UserRole:
+      Authentication__AdminRole:
+      Authentication__IdleTimeout:
+      Authentication__AbsoluteTimeout:
+      Authentication__RevalidationInterval:
+      App__PublicUrl: ${App__PublicUrl:?Set the public HTTPS origin}
+      App__TrustedProxies__0:
+      App__TrustedNetworks__0:
+      Database__MigrationLockTimeout:
+      CatalogSync__Enabled:
+      CatalogSync__Interval:
+      CatalogSync__RetryDelays__0:
+      CatalogSync__RetryDelays__1:
+      CatalogSync__RetryDelays__2:
+      CatalogSync__MaxRetirementPercent:
+      CatalogSync__Repository:
+      CatalogSync__GitHubToken:
+      CatalogSync__ConnectTimeout:
+      CatalogSync__MetadataTimeout:
+      CatalogSync__DownloadTimeout:
+      CatalogSync__ImportTimeout:
+      CatalogSync__MaxArchiveBytes:
+      CatalogSync__MaxExtractedBytes:
+      Logging__LogLevel__Default:
+    ports:
+      - "${CARTRACK_HTTP_BIND_ADDRESS:-127.0.0.1}:${CARTRACK_HTTP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

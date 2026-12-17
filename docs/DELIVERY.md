@@ -17,6 +17,24 @@ Die drei eigenständig nutzbaren Compose-Dateien liegen im Repository-Stamm. All
 
 Beide Produktionsvarianten bieten einen konfigurierbaren HTTP-Port und einen Health-Check. Die vorhandene Infrastruktur übernimmt Reverse Proxy und HTTPS. Der Anwendungscontainer benötigt kein persistentes Volume. Beide Konfigurationsvorlagen dokumentieren die Einstellungen mit Platzhaltern ohne Zugangsdaten. Test- und Produktionsumgebung verwenden getrennte Compose-Projekte, damit ein Zurücksetzen der Vorschau keine Produktionsdaten berührt.
 
+### Produktionskonfiguration
+
+`.env.example` nach `.env` kopieren und `CARTRACK_IMAGE` auf den gewünschten freigegebenen Image-Tag setzen. Die verpflichtenden Keycloak-Angaben und die öffentliche `App__PublicUrl` mit HTTPS hinterlegen. Der interne HTTP-Port wird standardmäßig an `127.0.0.1:8080` gebunden; `CARTRACK_HTTP_BIND_ADDRESS` und `CARTRACK_HTTP_PORT` ermöglichen die vom tatsächlich eingesetzten Reverse Proxy benötigte Anbindung. `App__TrustedProxies__0` bzw. `App__TrustedNetworks__0` in `.env` ausdrücklich setzen, wenn der Proxy die öffentliche TLS-Verbindung terminiert. Für weitere vertrauenswürdige Proxys oder Netze fortlaufende Environment-Indizes über eine lokale Compose-Override-Datei ergänzen.
+
+Mit einer bestehenden PostgreSQL-Instanz `ConnectionStrings__CarTrack` für die vorbereitete Datenbank und eingeschränkte Anwendungsrolle setzen. Die Verbindung verwenden, die vom CarTrack-Container aus erreichbar ist; optional das Passwort separat über `PGPASSWORD` bereitstellen.
+
+```sh
+docker compose -p cartrack --env-file .env -f compose.yaml up -d --wait
+```
+
+Für die Standalone-Variante eigene zufällige Werte für `CARTRACK_BOOTSTRAP_PASSWORD` und `CARTRACK_DB_PASSWORD` setzen. Der Bootstrap-Benutzer erhält nur im Datenbankdienst sein Passwort. Die eingeschränkte Anwendungsrolle wird beim ersten Start eines leeren PostgreSQL-Volumes durch `deploy/postgres/init-cartrack.sh` angelegt. Der Datenbankdienst stellt keinen Host-Port bereit. Bei bestehendem Volume bleiben Anwendungsrolle und Passwort in PostgreSQL erhalten.
+
+```sh
+docker compose -p cartrack --env-file .env -f compose.standalone.yaml up -d --wait
+```
+
+Je Installation eine Produktionsvariante auswählen. Beide verwenden das Produktionsprojekt `cartrack`, der lokale Test verwendet `cartrack-test`. Vor einem Versionswechsel die Sicherungs- und Upgrade-Regeln beachten. Ein gewöhnliches `down` erhält das Standalone-Datenvolume. Die Veröffentlichung eines GHCR-Images erfolgt erst nach gesonderter Freigabe.
+
 ## Datensicherung und Betrieb
 Der Data-Protection-Schlüsselring liegt in PostgreSQL und ist Teil der Datenbanksicherung. Für den Schlüsselring ist kein eigenes App-Volume erforderlich. CarTrack verschlüsselt den Schlüsselring vor dem Speichern nicht. Wer die Tabelle `DataProtectionKeys` oder eine vollständige Sicherung lesen kann, erhält Zugriff auf das Schlüsselmaterial. Eine vollständige Sicherung enthält auch die verschlüsselten Refresh-Tokens aus `UserSessions`. Mit dem enthaltenen Schlüsselring lassen sich diese Tokens entschlüsseln. Lese- und Schreibrechte für Datenbank und Sicherungen entsprechend beschränken. Eine vollständige PostgreSQL-Sicherung enthält auch die gespeicherten Fahrzeugbilder. Deren Umfang bei der Speicher- und Backupplanung berücksichtigen. Ein separates Bildervolume ist nicht erforderlich. Dokumentiere DB-Backup/Restore, Upgrade, Rollback (Schema-Kompatibilität beachten), externe URL/Reverse Proxy, Keycloak Client-Setup, Rechte für Migrationen. CarTrack installiert und verwendet keine PostgreSQL-Extensions.
 
