@@ -13,10 +13,13 @@ CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und be
 7. **Bilder optional:** Modellbilder über Wikidata/Wikimedia Commons recherchieren, Nutzer wählt passenden Kandidaten. Eigenes Bild hat Vorrang, sofern Upload-Scope freigegeben. Platzhalter bei fehlendem Bild. Bilder dürfen nie das Anlegen/Lesen eines Fahrzeugs blockieren. Exakte Generation/Farbe/Ausstattung nicht garantieren. Kein Kennzeichen/FIN in externe Suchanfrage.
 
 ## Fahrzeugtypen
-Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in seinen Einstellungen einzelne Typen für die Katalogsuche aktivieren oder deaktivieren. Standardmäßig sollen Pkw, SUV, Kombis, Vans, Minivans, Pick-ups und Transporter sichtbar sein, Motorräder, Lkw, Busse, Anhänger und sonstige Fahrzeuge ausgeblendet. Die Zuordnung setzt belastbare Quelldaten voraus. Für gemischte Kategorien wie `Truck` ist die Vorauswahl noch zu klären.
+Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in seinen Einstellungen einzelne Typen für die Katalogsuche aktivieren oder deaktivieren. Ohne persönliche Auswahl gelten folgende Standardwerte für die sieben MeterApp-Typen.
+
+- Aktiv sind `Passenger Car`, `Multipurpose Passenger Vehicle (MPV)`, `Truck` und `Motorcycle`.
+- Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
-- Ändert Benutzer A den Typfilter, bleibt die Suche von B unverändert. Bereits erfasste Fahrzeuge bleiben in Garage und Historie sichtbar. Die manuelle Erfassung ist unabhängig vom Filter möglich.
+- Bei je einem passenden Katalogeintrag pro Typ liefert die Suche ohne persönliche Auswahl nur die vier aktiven Typen. Deaktiviert Benutzer A Motorräder, bleiben sie für Benutzer B mit Standardauswahl sichtbar. Bereits erfasste Fahrzeuge bleiben in Garage und Historie sichtbar. Die manuelle Erfassung ist unabhängig vom Filter möglich.
 - Im lokalen Katalog findet `VoLkS goL` den Volkswagen Golf. Bei der Suche nach `Golf` steht das Modell Golf vor Golf Plus. Hersteller-, Modell- und Modelljahrfilter lassen sich kombinieren. Die Live-Suche wartet 300 ms nach der letzten Eingabe und zeigt die Ergebnisse seitenweise an.
 - Die Oberfläche einschließlich Fehlermeldungen ist auf Deutsch und Englisch verfügbar. Ohne manuelle Auswahl gilt die Browsersprache, bei nicht unterstützten Sprachen Englisch. Die Auswahl in den Benutzereinstellungen hat Vorrang. Datums- und Zahlenformate folgen der gewählten Sprache.
 - Nutzer A kann ein gefahrenes Modell heute und rückwirkend erfassen; unbekanntes Modell manuell erfassbar.

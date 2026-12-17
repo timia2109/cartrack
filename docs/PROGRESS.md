@@ -140,5 +140,10 @@
 - MeterApp-Dokumentation und Spezifikation abgeglichen. `git diff --check` ohne Befund. Prüfung des konkreten Release-Archivs steht aus.
 - Commit: `chore: specify vehicle type imports and personal search filters`
 
+## 17.12.2026 — Etappe 0, Standardauswahl der Fahrzeugtypen
+- Vier aktive und drei inaktive Typen festgelegt. Länderfilter bleiben offen.
+- Standardauswahl und Abnahmekriterien abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: define default vehicle filters including motorcycles`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
