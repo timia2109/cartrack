@@ -6,8 +6,8 @@ Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL, ein 
 ```mermaid
 flowchart LR
     B[Browser: React SPA] --> H[ASP.NET Core Host]
-    B -. OIDC .-> K[Keycloak]
-    H -. OIDC .-> K
+    B -. Anmeldeweiterleitung .-> K[Keycloak]
+    H -. OIDC mit PKCE .-> K
     subgraph C[Ein CarTrack-Container / Prozess]
         H --> A[History / Application]
         H --> Q[Catalog Query]
@@ -97,7 +97,11 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 Nur POST-Lookup mit Body für Kennzeichen/FIN implementieren. Optionaler Admin-Trigger erst nach Rollenentscheidung. Atomare Use-Cases für Fahrzeug + initiales Ereignis/Besitz + Kennzeichen vorsehen, damit keine halbfertigen Datensätze entstehen. Konflikte z.B. 409; Update-Concurrency-Strategie entscheiden.
 
 ## Authentifizierung und Sicherheit
-Keycloak OIDC; keine lokale Passwortverwaltung. Bevor Implementierung: BFF mit OIDC + geschützter Cookie-Session (Empfehlung für gleiche Origin) versus SPA Authorization Code + PKCE mit JWT-API klären. Bei Cookie-Variante CSRF-Schutz, sichere HttpOnly-Cookies, SameSite, persistenter DataProtection-Schlüssel; bei SPA keine Client-Secrets, keine dauerhafte Tokenablage ohne explizites Sicherheitskonzept. Token/Issuer/Audience/Signatur/Expiry prüfen entsprechend gewählter Architektur. Lokale Nutzeridentität anhand `(issuer, subject)` statt E-Mail/Name; optionales JIT-Provisioning bestätigen. Kein Vertrauen in frei gesetzte Forwarded Headers; Trusted Proxies konfigurieren.
+Der ASP.NET-Core-Host übernimmt als Backend for Frontend (BFF) die Anmeldung über Keycloak. Er verwendet als vertraulicher OIDC-Client den Authorization Code Flow mit PKCE und Client Secret. Er prüft Aussteller, Zielgruppe, Signatur und Gültigkeit des ID-Tokens. Client Secret, Access- und Refresh-Tokens bleiben im Backend. React erhält keine Tokens zur Anmeldung und speichert sie auch nicht im Local Storage.
+
+Der Browser authentifiziert API-Aufrufe über ein mit ASP.NET Core Data Protection geschütztes Sitzungscookie (Secure, HttpOnly, SameSite passend zum OIDC-Ablauf). Die Schlüssel bleiben über Containerwechsel hinweg erhalten. Schreibende Anfragen erfordern CSRF-Schutz. Beim Abmelden beendet der Host die lokale Sitzung und leitet zur zentralen Abmeldung bei Keycloak weiter.
+
+Keine lokale Passwortverwaltung. Lokale Nutzeridentität anhand `(issuer, subject)` statt E-Mail/Name. Zugangsregeln und JIT-Provisioning bleiben offen. Kein Vertrauen in frei gesetzte Forwarded Headers. Trusted Proxies konfigurieren.
 
 Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. Nutzer dürfen keine fremden Fahrzeuge/Kennzeichen verknüpfen. Unbefugte IDs ohne Informationsleck behandeln. Keine sensitiven Request-Bodies, Querystrings, FIN/Kennzeichen oder Tokens in Logs/Telemetry. Optionaler Admin nur nach klarer Rollendefinition. Ein gemeinsamer Katalog enthält niemals private Daten.
 

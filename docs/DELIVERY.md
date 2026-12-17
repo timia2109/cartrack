@@ -3,18 +3,18 @@
 ## Ein Image
 Ein Multi-Stage-Dockerfile: Bun installiert mit Lockfile und baut die SPA; .NET SDK baut/testet/publisht ASP.NET Core; finales ASP.NET Runtime Image enthält Backend + `wwwroot` und keinen Bun-/SDK-Prozess. Ein HTTP-Port, Non-Root User, statische Assets und SPA-Fallback, API separat geroutet. Ziel linux/amd64 und linux/arm64. Keine Worker-/Frontend-Images. Versionierte kompatible Base Images; genaue Versionen nach Freigabe. Keine Secrets/DB-Dumps im Image.
 
-Compose-Beispiel mit CarTrack + PostgreSQL und benanntem DB-Volume, optional externe PostgreSQL-Instanz über ConnectionString. Keycloak extern, kein Pflicht-Keycloak-Container. Optionaler persistenter DataProtection-Key-Speicher (bei Cookie-Auth) bzw. Bildspeicher nach Entscheidung. Beispiel `.env.example` enthält Platzhalter, keine Credentials. Dokumentiere DB-Backup/Restore, Upgrade, Rollback (Schema-Kompatibilität beachten), externe URL/Reverse Proxy, Keycloak Client-Setup, Rechte für Extensions und Migrationen.
+Compose-Beispiel mit CarTrack + PostgreSQL und benanntem DB-Volume, optional externe PostgreSQL-Instanz über ConnectionString. Keycloak extern, kein Pflicht-Keycloak-Container. Data-Protection-Schlüssel außerhalb des kurzlebigen Container-Dateisystems persistent speichern. Speicherort und optionaler Bildspeicher bleiben offen. Beispiel `.env.example` enthält Platzhalter, keine Credentials. Dokumentiere DB-Backup/Restore, Upgrade, Rollback (Schema-Kompatibilität beachten), externe URL/Reverse Proxy, Keycloak Client-Setup, Rechte für Extensions und Migrationen.
 
 ## Lokale Vorschau vor dem Commit (ab Etappe 1 geplant)
 Die separate Datei `compose.test.yaml` im Repository-Stamm startet CarTrack und PostgreSQL mit eigenem Testvolume. Der Build verwendet das lokale Arbeitsverzeichnis einschließlich uncommitteter Änderungen an SPA und Backend. Ein Commit, ein Push oder ein veröffentlichtes CarTrack-Image ist dafür nicht erforderlich.
 
-1. Lokale Einstellungen gemäß Beispiel setzen. Ab Etappe 2 den vorhandenen Keycloak mit passender lokaler Redirect-URI konfigurieren. Die Anleitung nennt Browser-URL und erforderliche Client-Einstellungen. Kein lokaler Keycloak-Container und keine Umgehung der Anmeldung.
+1. Lokale Einstellungen gemäß Beispiel setzen. Ab Etappe 2 den vorhandenen Keycloak mit passenden lokalen Redirect-URIs für Anmeldung und Abmeldung konfigurieren. Die Anleitung nennt Browser-URL und erforderliche Client-Einstellungen. Kein lokaler Keycloak-Container und keine Umgehung der Anmeldung.
 2. Mit `docker compose -f compose.test.yaml up --build` die Vorschau starten. CarTrack wartet auf die Testdatenbank, migriert sie selbst und liefert die SPA lokal aus. Änderungen nach erneutem Build im Browser prüfen.
 3. Mit `docker compose -f compose.test.yaml down` stoppen. Testdaten bleiben für den nächsten Start erhalten. Nur für einen bewussten Neustart mit leerer Testdatenbank `docker compose -f compose.test.yaml down -v` verwenden.
 
 ## Konfigurationsvertrag (Namen Vorschläge)
 - `ConnectionStrings__CarTrack`
-- `Authentication__Authority`, `Authentication__ClientId`, ggf. `Authentication__ClientSecret`, Audience nach gewähltem OIDC-Modell
+- `Authentication__Authority`, `Authentication__ClientId`, `Authentication__ClientSecret` für den vertraulichen Keycloak-Client (nur serverseitig)
 - `CatalogSync__Enabled`, `CatalogSync__Interval`, `CatalogSync__RunOnStartup`, `CatalogSync__Repository`, Timeouts/Größenlimits und optional GitHub-Token mit minimalen Rechten
 - `VehicleImages__Enabled`, Cache-Konfiguration (wenn umgesetzt)
 - Logging und optional OTLP-Endpoint (keine Pflicht)

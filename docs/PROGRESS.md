@@ -45,5 +45,10 @@
 - MVP-Abnahme, Architektur und Plan abgeglichen, `git diff --check` ohne Befund. Keine Implementierung.
 - Commit: `chore: specify German and English localization for the MVP`
 
+## 17.12.2026 — Etappe 0, Keycloak-Anmeldung
+- BFF mit Cookie-Sitzung bestätigt. Nächste Frage zur Zugangsberechtigung.
+- Architektur, Konfiguration und Abnahmekriterien abgeglichen, `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify Keycloak sign-in with backend-managed cookie sessions`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
