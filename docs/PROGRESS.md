@@ -10,5 +10,10 @@
 - Nächster Schritt vor Umsetzung: PostgreSQL-Version, Berechtigungen und Schutz bei parallelen Starts klären.
 - Commit: `chore: specify startup migrations and local Compose preview`
 
+## 17.12.2026 — Etappe 0, Backend-Version
+- .NET 10 LTS bestätigt. Konkrete SDK- und Paketversionen beim Scaffold prüfen. Nächste Frage zur Projektstruktur.
+- Spezifikation auf widersprüchliche Versionsangaben geprüft. `git diff --check` ohne Befund.
+- Commit: `chore: confirm .NET 10 LTS for the backend`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

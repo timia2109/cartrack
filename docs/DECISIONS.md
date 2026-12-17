@@ -13,13 +13,14 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 
 - 17.12.2026 – Der ASP.NET-Core-Host führt ausstehende EF-Core-Migrationen beim Anwendungsstart selbst aus. So entfällt ein separater Migrationscontainer.
 - 17.12.2026 – Eine eigene Test-Compose-Datei baut den lokalen Arbeitsstand und startet CarTrack mit einer isolierten PostgreSQL-Testdatenbank. Damit können Änderungen vor dem Commit im Browser geprüft werden. Ab Etappe 2 wird ein vorhandener Keycloak konfiguriert, um einen zusätzlichen lokalen Dienst zu vermeiden.
+- 17.12.2026 – .NET 10 LTS als einheitliche Backend-Basis für langfristige Unterstützung und reproduzierbare Builds mit per `global.json` festgelegter SDK-Version.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
-.NET 10 LTS, separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Projektstruktur und Endpunkte sind Vorschläge.
+Separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Projektstruktur und Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
-- Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend). .NET 10 LTS und Projektstruktur bestätigen. Minimal APIs vs Controller; konkrete Testbibliotheken/Dependency-Konventionen. Deutsch/Englisch für UI/Docs, ggf. i18n.
+- Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend). Projektstruktur bestätigen. Minimal APIs vs Controller; konkrete Testbibliotheken/Dependency-Konventionen. Deutsch/Englisch für UI/Docs, ggf. i18n.
 - Keycloak: BFF/Cookie (Empfehlung) oder SPA PKCE/JWT? Realm/Issuer/Client-Konfiguration, lokales JIT-Provisioning, wer darf sich anmelden, Admin-Rolle? Keine Geheimnisse im Chat/Repo voraussetzen.
 - PostgreSQL-Zielversion, Rechte für Migrationen und Extensions sowie Absicherung paralleler Starts. Für den Produktivbetrieb vorhandene Instanz oder Compose-Beispiel (beides unterstützbar).
 ### Vor Katalogimplementierung
