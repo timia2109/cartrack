@@ -52,6 +52,8 @@ Ablesungen gehören zum jeweiligen privaten Besitzzeitraum. Für laufenden Besit
 ## Grundlagen für Statistiken
 Fahrzeuge anhand ihrer privaten Fahrzeug-ID zählen. Mehrere Fahrereignisse oder Besitzzeiträume desselben Fahrzeugs erzeugen kein weiteres Fahrzeug. Fehlende Messwerte bleiben unbekannt. Bei jahresübergreifenden Abständen zwischen aufeinanderfolgenden datierten Kilometerständen die Differenz im Verhältnis der auf jedes Kalenderjahr entfallenden Zeitanteile aufteilen. Nur innerhalb belegter Messintervalle schätzen. Ablesungen und Originaldaten bleiben unverändert. Die Summe der ungerundeten Anteile entspricht der gemessenen Differenz.
 
+Vor einer Interpolation müssen die erfassten Datumsangaben eine eindeutige zeitliche Reihenfolge ergeben und die Kilometerstände widerspruchsfrei sein. Erst danach verwendet die Statistik für tagesgenaue Ablesungen den erfassten Tag, für Monats- und Jahresangaben die Mitte des jeweiligen Kalendermonats oder Kalenderjahres. Diese Bezugspunkte werden weder als Ablesedatum gespeichert noch zur Auflösung einer unklaren Reihenfolge verwendet. Undatierte Ablesungen erhalten keinen Bezugspunkt.
+
 ## Strecke je Fahrereignis
 Kilometerstände und manuelle Distanz sind optional und nicht negativ. Bei zwei Ständen mit Ende ≥ Beginn ergibt sich die Strecke aus der Differenz. Nach Korrekturen gilt die aktualisierte Differenz. Die manuelle Distanz ist eine Alternative zur Berechnung. Ohne berechenbare oder eingegebene Strecke bleibt die Distanz unbekannt.
 

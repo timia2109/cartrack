@@ -68,6 +68,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Finanzielle Funktionen sind für die gesamte Anwendung ausgeschlossen. Finanzierung und Leasing bleiben als Besitztypen erhalten, damit die Besitzhistorie ohne finanzielle Angaben abgebildet werden kann.
 - 17.12.2026 – Alle vorgeschlagenen [persönlichen Statistiken](PRODUCT.md#persönliche-statistiken-im-mvp) gehören ins MVP. Filterbare Karten und interaktive Diagramme machen Fahrzeugbestand, Rekorde und zeitliche Entwicklung nachvollziehbar.
 - 17.12.2026 – [Jahresfahrleistungen](PRODUCT.md#jahresfahrleistung) zwischen bekannten Kilometerständen zeitanteilig schätzen und mit `≈` kennzeichnen. So bleibt die geschätzte Verteilung von der belegten Gesamtdistanz unterscheidbar.
+- 17.12.2026 – Monats- und Jahresmitte nur für gekennzeichnete statistische Schätzungen verwenden. Bei unklarer Reihenfolge oder widersprüchlichen Kilometerständen entfällt die Interpolation, damit die Statistik keine zeitliche Abfolge erfindet.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -80,7 +81,7 @@ GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, Reac
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
-- Löschpolitik und Merge-Verhalten klären. Wie nur monats- oder jahresgenau datierte Kilometerstände in Statistiken behandeln?
+- Löschpolitik und Merge-Verhalten klären.
 - Bilder bereits im MVP oder erst danach? Eigene Uploads/Cache/Attribution? Benutzer-Export und Kontolöschung? Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release
 - GHCR-Owner, Sichtbarkeit, Tag-/latest-/edge-Regel, Versionierung und Release-Automation. Kubernetes-Beispiele zusätzlich zu Compose? Lizenz und Drittanbieter-Attribution. Freigabe zur tatsächlichen Veröffentlichung.
