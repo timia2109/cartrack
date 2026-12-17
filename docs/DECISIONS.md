@@ -89,13 +89,16 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – MIT für den eigenen CarTrack-Quellcode gewählt, um Weiterverwendung und Weiterentwicklung unkompliziert zu ermöglichen. Drittinhalte behalten ihre jeweiligen Lizenzen.
 - 17.12.2026 – [Deployment im MVP](DELIVERY.md#umfang-im-mvp) auf Docker und die drei Compose-Varianten konzentrieren. Ein portables Image hält andere Containerumgebungen offen. Keine Kubernetes-Manifeste, Helm-Charts oder Aspire-Umgebung im MVP.
 - 17.12.2026 – Pro Fahrzeug höchstens ein aktueller Besitzzeitraum. Wiedererwerb und bestätigter Besitztypwechsel am selben Tag bleiben möglich. Bei bloß möglichen Überschneidungen warnen, damit ungenaue historische Angaben erfasst werden können.
+- 17.12.2026 – Entwicklung direkt auf `main` mit kleinen, lokal geprüften Commits. Für die gemeinsame Entwicklung ist kein zusätzlicher Integrationsbranch nötig. Veröffentlichung und Push bleiben separat freigabepflichtig.
+- 17.12.2026 – Der Katalogpersistenzvertrag liegt in `CarTrack.Application`. Catalog und Infrastructure können diese Schnittstelle über die vorhandenen Projektabhängigkeiten nutzen und implementieren, ohne einen zyklischen Verweis zu erzeugen.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
-### Vor Scaffold / Auth
-- Branch und Arbeitsweise klären.
+### Vor Persistenz / Auth
+- Review-Punkt 6: gemeinsame Sperre für Startmigration und Katalogimport oder zusätzliche Importsperre mit kürzerer gemeinsamer Datenbankphase.
+- Review-Punkt 7: validierte Rollenquelle und Verhalten bei unklarem Ausgang einer Token-Rotation vor Auth-Implementierung bestätigen.
 ### Vor Katalogimplementierung
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.

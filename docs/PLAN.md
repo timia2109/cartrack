@@ -16,6 +16,13 @@ Jede Etappe in kleine funktionierende Slices teilen. AGENTS.md gilt; echte lokal
 ### Startmigration und Katalogimport in Etappen 1 und 3
 Prüfen, dass alle CarTrack-Tabellen einschließlich der EF-Core-Migrationshistorie in `public` liegen. Zwei Hosts parallel gegen dieselbe PostgreSQL-16-Testdatenbank starten. Prüfen, dass nur einer die ausstehende Migration anwendet und der andere anschließend den aktuellen Stand erkennt. Bei blockierter Sperre den Startabbruch nach konfigurierter Wartezeit prüfen. Bei Migrationsfehler darf der Host keine Bereitschaft melden. Nach Fehler oder Abbruch muss ein neuer Start die Sperre erwerben können. Beide Richtungen testen: Ein laufender Import verzögert die Migration, eine laufende Migration verhindert den Import.
 
+### Checkpoints für Etappe 1
+
+1. Reproduzierbare .NET-Host-Basis und bestätigte Projektstruktur mit Build und Laufzeitprüfung.
+2. PostgreSQL-Persistenz mit gemeinsamem DbContext, erster Migration und isolierten Integrationstests. Vor Umsetzung Review-Punkt 6 klären.
+3. Bun-SPA, Tailwind/daisyUI, Internationalisierung und Frontend-Tests.
+4. Single-Image-Build und isolierte Test-Compose-Vorschau einschließlich Neustart- und Upgrade-Prüfung. Vor Umsetzung Base-Images und Review-Punkt 13 klären.
+
 ### Betriebsprüfungen in Etappe 7
 JSON-Ausgabe und konfigurierbares Log-Level prüfen. Bei Datenbankausfall nach dem Start bleibt der Prozess live und verliert die Bereitschaft. GitHub- und Wikimedia-Ausfälle dürfen beide Prüfungen nicht beeinträchtigen. Den Betrieb ohne Monitoring-Dienst sowie mit aktivierter OpenTelemetry testen. Mit fiktiven Eingaben auch auf Fehlerpfaden prüfen, dass geschützte Inhalte weder in Logs noch in Telemetrie oder Health-Antworten erscheinen.
 

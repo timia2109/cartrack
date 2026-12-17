@@ -390,5 +390,12 @@
 - Nummerierung, lokale Review-Verweise und Git-Diff geprüft. Keine Laufzeittests bei reiner Dokumentation.
 - Commit: `chore: document specification review recommendations`
 
+## 17.12.2026 — Etappe 0, Entwicklungsstart
+- Alle Spezifikationsdokumente gelesen. Repository auf `main` mit sauberem Arbeitsstand bei `2594f3b` geprüft; bisher ausschließlich Spezifikation. Entwicklung auf `main` und Katalogpersistenzvertrag in `CarTrack.Application` bestätigt.
+- Lokale Werkzeuge geprüft: .NET SDK 10.0.401, Bun 1.4.4, Docker Engine 29.8.2, Compose 5.5.0, EF Core CLI 10.0.2. Docker-Daemon lesend mit erweiterter Berechtigung erreichbar. .NET-Vorlagen mit temporärem `DOTNET_CLI_HOME` verfügbar.
+- Etappe 1 in kleine Checkpoints unterteilt. Nächster Schritt ist der Host-Scaffold. Weitere Review-Punkte vor dem jeweils betroffenen Slice entscheiden.
+- Dokumentationsdiff und `git diff --check` geprüft. Es gibt noch keinen Anwendungscode für Laufzeittests.
+- Commit: `chore: confirm development workflow and catalog persistence boundary`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
