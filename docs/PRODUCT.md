@@ -33,6 +33,9 @@ Katalogwerte können übernommen werden, wenn sie für das ausgewählte Fahrzeug
 ## Internationale Kennzeichen
 Kennzeichen aus aller Welt sind optional erfassbar. Die Länderauswahl zeigt ISO-Ländercodes und ausgeschriebene Ländernamen. Deutschland ist vorausgewählt. Nutzer können ihre persönliche Vorgabe ändern und bei jeder Erfassung ein anderes Land wählen. Diese Auswahl beeinflusst die Katalogsuche nicht.
 
+## Doppelte Fahrzeuge
+Im MVP lassen sich bestehende Fahrzeugdatensätze weder manuell noch automatisch zusammenführen. Bei der Erfassung können Nutzer ein vorgeschlagenes Fahrzeug auswählen und dessen Historie ergänzen. Konflikte beim Wiederherstellen werden weiterhin im Papierkorb gelöst.
+
 ## Fahrzeugidentifikationsnummer (FIN)
 Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhandene Fahrzeug an und bietet an, eine Fahrt oder Besitzperiode hinzuzufügen. Der Benutzer bestätigt die Zuordnung. CarTrack legt kein zweites Fahrzeug mit derselben FIN an und führt keine Datensätze automatisch zusammen.
 
@@ -181,4 +184,4 @@ Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne 
 - Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
 
 ## Nachrangig / nicht automatisch Teil des MVP
-Duplikat-Merge, eigener Bild-Upload, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
+Eigener Bild-Upload, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
