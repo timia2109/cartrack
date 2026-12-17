@@ -34,6 +34,11 @@ Kennzeichen aus aller Welt sind optional erfassbar. Die Länderauswahl zeigt ISO
 ## Fahrzeugidentifikationsnummer (FIN)
 Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhandene Fahrzeug an und bietet an, eine Fahrt oder Besitzperiode hinzuzufügen. Der Benutzer bestätigt die Zuordnung. CarTrack legt kein zweites Fahrzeug mit derselben FIN an und führt keine Datensätze automatisch zusammen.
 
+## Nutzungsarten
+Pro Fahrereignis kann der Nutzer eine Nutzungsart auswählen und die Historie danach filtern. Zur Auswahl stehen eigenes Fahrzeug, Mietwagen, Carsharing, Firmenwagen, Poolfahrzeug, privat geliehen, Probefahrt, Werkstattersatzwagen, Fahrschule, Veranstaltung und Sonstige. Bei „Sonstige“ ist eine eigene Beschreibung möglich.
+
+Liegt die Fahrt innerhalb eines Besitzzeitraums, schlägt CarTrack „Eigenes Fahrzeug“ vor. Die Auswahl lässt sich ändern oder leer lassen. Ein Besitzzeitraum erfordert keine einzelnen Fahrereignisse.
+
 ## Historische Datumsangaben
 Für Fahrereignisse, Besitz- und Kennzeichenzeiträume sowie die Erstzulassung genügt ein Jahr, ein Monat mit Jahr oder ein vollständiges Datum. Beginn und Ende können unterschiedlich genau sein. Die Historie ordnet Einträge chronologisch ein und zeigt nur die bekannten Datumsbestandteile. Nutzer können Angaben später präzisieren.
 
@@ -72,6 +77,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Für dasselbe Fahrzeug lassen sich eine Probefahrt und eine spätere Fahrt während des Besitzes speichern. Bei der zweiten Fahrt erscheint der Vorschlag „Eigenes Fahrzeug“. Der Filter „Probefahrt“ zeigt nur das erste Fahrereignis. Fahrten ohne Nutzungsart und „Sonstige“ mit oder ohne Beschreibung lassen sich speichern.
 - Zwei unterschiedliche Kennzeichen desselben Landes lassen sich zeitgleich einem Fahrzeug zuordnen. Nach einem Wechsel des Hauptkennzeichens zeigen Garage und Fahrzeuglisten die neue Auswahl. Beide Kennzeichen bleiben mit unveränderten Zeiträumen auffindbar. Auch ohne Hauptkennzeichen lässt sich das Fahrzeug speichern.
 - Endet die Kennzeichenzuordnung zu A am 15. Juni und beginnt die Zuordnung zu B am selben Tag, erfordert das Speichern eine ausdrückliche Bestätigung. Die Historie kennzeichnet den Wechsel. Die Suche zeigt am 14. Juni A, am 15. Juni beide Fahrzeuge als mögliche Treffer und am 16. Juni B, sofern die Zuordnungen die jeweiligen Nachbartage umfassen.
 - Eine Fahrt aus 2018 und ein Besitzbeginn im Juni 2018 behalten nach erneutem Öffnen ihre Genauigkeit. Nach Präzisierung auf einen Tag aktualisiert sich die zeitliche Einordnung.

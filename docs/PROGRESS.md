@@ -225,5 +225,10 @@
 - Datenmodell, Anzeige und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify multiple active plates and optional primary plate`
 
+## 17.12.2026 — Etappe 0, Nutzungsarten
+- Optionale Nutzungsarten, Besitzvorschlag und Historienfilter bestätigt. Besitztypen bleiben offen.
+- Datenmodell, API-Entwurf und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify optional driving event usage types and history filtering`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
