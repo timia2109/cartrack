@@ -320,5 +320,10 @@
 - Speicherung, Kontentrennung und Ausfalltests abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify persistent storage for selected Wikimedia images`
 
+## 17.12.2026 — Etappe 0, Datenexport
+- Persönlichen Export zurückgestellt. Kontolöschung bleibt offen.
+- MVP-Umfang und Backup-Regeln abgeglichen. `git diff --check` ohne Befund.
+- Commit: `chore: defer personal data export beyond the MVP`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

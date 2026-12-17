@@ -76,6 +76,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Variante B für den [Bildspeicher](DATA-MODEL.md#bildspeicher). PostgreSQL enthält Bilddaten und Metadaten im selben Backup. Dadurch entfällt ein eigenes Volume, die Datenbank wächst mit den Bildern.
 - 17.12.2026 – [Eigene Fotos](PRODUCT.md#eigene-fotos) aus JPEG, PNG, WebP und HEIC als optimierte WebP-Bilder mit Vorschau speichern. Begrenzte Abmessungen und Verzicht auf Originaldateien reduzieren den Speicherbedarf. EXIF-Daten nach der Ausrichtung entfernen.
 - 17.12.2026 – Variante B für [ausgewählte Wikimedia-Bilder](PRODUCT.md#ausgewählte-wikimedia-bilder). Dauerhafte lokale Kopien mit Quellen- und Lizenzangaben halten die Galerie bei Ausfällen verfügbar. Nur öffentliche Bildinhalte dürfen gemeinsam gespeichert werden.
+- 17.12.2026 – Persönlichen Datenexport vorerst aus dem MVP ausklammern. Die Entscheidung betrifft die Benutzerfunktion. Datenbanksicherungen bleiben für den Betrieb vorgesehen.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -88,6 +89,6 @@ GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, Reac
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
-- Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Benutzer-Export und Kontolöschung? Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
+- Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Kontolöschung? Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release
 - GHCR-Owner, Sichtbarkeit, Tag-/latest-/edge-Regel, Versionierung und Release-Automation. Kubernetes-Beispiele zusätzlich zu Compose? Lizenz und Drittanbieter-Attribution. Freigabe zur tatsächlichen Veröffentlichung.
