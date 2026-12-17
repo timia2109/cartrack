@@ -57,7 +57,7 @@ Die Garage umfasst auch Fahrzeuge, die dauerhaft zur Verfügung stehen, etwa per
 
 Der Besitzbeginn darf unbekannt sein. Die Garage unterscheidet „Aktuell“, „Beendet“ mit bekanntem Enddatum und „Beendet, Datum unbekannt“. Auch ohne bekannte Daten erscheint ein abgegebenes Fahrzeug bei den ehemaligen Fahrzeugen.
 
-Ein Wechsel des Besitztyps beginnt einen neuen Zeitraum am selben Fahrzeug. Frühere Zeiträume bleiben in der Historie erhalten. Die Garage zeigt alle aktuell zugeordneten Fahrzeuge auch ohne Typangabe und lässt sich nach Besitztyp filtern.
+Für ein Fahrzeug darf nur ein Besitzzeitraum aktuell sein. Nach einer Abgabe ist ein erneuter Erwerb möglich. Ein Wechsel des Besitztyps beginnt einen neuen Zeitraum am selben Fahrzeug. Fallen Ende und Beginn auf denselben Tag, muss der Nutzer den Wechsel bestätigen. Die Garage zeigt dann den neuen Besitztyp. Frühere Zeiträume bleiben in der Historie erhalten. Die Garage zeigt alle aktuell zugeordneten Fahrzeuge auch ohne Typangabe und lässt sich nach Besitztyp filtern.
 
 ## Kilometerstandshistorie
 Pro Besitzzeitraum können Nutzer die Kilometerstände bei Übernahme und Abgabe sowie beliebig viele Zwischenstände manuell erfassen und später ergänzen. Alle Angaben sind freiwillig. Die Fahrzeugansicht zeigt den Verlauf, den jeweils letzten bekannten Stand und die ermittelbare Laufleistung im Besitzzeitraum. Unplausible Werte lösen eine Warnung aus.
@@ -186,6 +186,8 @@ Auf dem Smartphone bietet die untere Navigationsleiste Dashboard, Garage, Schnel
 - Eine Fahrt mit morgigem Datum wird abgelehnt. Ein Fahrzeug mit dem nächsten Modelljahr lässt sich erfassen, ein Baujahr im nächsten Jahr wird abgelehnt.
 - Ein Fahrzeug mit unbekanntem Besitzbeginn und unbekanntem Abgabedatum erscheint bei beendetem Besitz ausschließlich in der früheren Garage, sofern kein weiterer Besitzzeitraum besteht. Ein aktueller Besitz ohne bekannte Daten erscheint in der aktuellen Garage.
 - Eine undatierte Fahrt mit Kennzeichen bleibt samt Beobachtung ohne zeitliche Zuordnung. Nach Eintragen des Fahrtdatums erscheint die Fahrt chronologisch und die Beobachtung übernimmt das Datum.
+- Endet Leasing am 15. Juni und beginnt Eigentum am 15. Juni, ist der Wechsel nur nach Bestätigung möglich. Beginnt das Eigentum bereits am 14. Juni, wird die Überschneidung abgelehnt. Ist das Leasingende nur mit „Juni“ desselben Jahres angegeben, genügt bei möglicher Überschneidung eine Warnung.
+- Auch bei unbekanntem Beginn darf für dasselbe Fahrzeug kein zweiter aktueller Zeitraum angelegt oder wiederhergestellt werden. Nach beendetem Besitz kann ein erneuter Erwerb am selben Fahrzeug erfasst werden.
 - Nach einem Wechsel von Leasing zu Eigentum erscheint das Fahrzeug einmal in der aktuellen Garage. Der Filter „Eigentum“ findet es, der Filter „Leasing“ zeigt es bei den aktuellen Fahrzeugen nicht mehr. Die Historie zeigt beide Zeiträume mit ihrem jeweiligen Besitztyp.
 - Für dasselbe Fahrzeug lassen sich eine Probefahrt und eine spätere Fahrt während des Besitzes speichern. Bei der zweiten Fahrt erscheint der Vorschlag „Eigenes Fahrzeug“. Der Filter „Probefahrt“ zeigt nur das erste Fahrereignis. Fahrten ohne Nutzungsart und „Sonstige“ mit oder ohne Beschreibung lassen sich speichern.
 - Zwei unterschiedliche Kennzeichen desselben Landes lassen sich zeitgleich einem Fahrzeug zuordnen. Nach einem Wechsel des Hauptkennzeichens zeigen Garage und Fahrzeuglisten die neue Auswahl. Beide Kennzeichen bleiben mit unveränderten Zeiträumen auffindbar. Auch ohne Hauptkennzeichen lässt sich das Fahrzeug speichern.

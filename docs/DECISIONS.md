@@ -88,6 +88,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Öffentliches Repository und öffentliche Container-Images unter dem persönlichen GitHub-Account des Projektinhabers vorsehen, damit andere die Anwendung selbst betreiben können. Noch keine Einrichtung oder Veröffentlichung freigegeben.
 - 17.12.2026 – MIT für den eigenen CarTrack-Quellcode gewählt, um Weiterverwendung und Weiterentwicklung unkompliziert zu ermöglichen. Drittinhalte behalten ihre jeweiligen Lizenzen.
 - 17.12.2026 – [Deployment im MVP](DELIVERY.md#umfang-im-mvp) auf Docker und die drei Compose-Varianten konzentrieren. Ein portables Image hält andere Containerumgebungen offen. Keine Kubernetes-Manifeste, Helm-Charts oder Aspire-Umgebung im MVP.
+- 17.12.2026 – Pro Fahrzeug höchstens ein aktueller Besitzzeitraum. Wiedererwerb und bestätigter Besitztypwechsel am selben Tag bleiben möglich. Bei bloß möglichen Überschneidungen warnen, damit ungenaue historische Angaben erfasst werden können.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Konkrete Endpunkte sind Vorschläge.
@@ -99,7 +100,7 @@ Konkrete Endpunkte sind Vorschläge.
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
-- Überschneidungen von Besitzzeiträumen desselben Fahrzeugs klären.
+- API-Routen und Verfahren für konkurrierende Änderungen vor der jeweiligen Umsetzung bestätigen.
 - Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release
 - MIT-Lizenztext mit Copyright-Vermerk ergänzen und Drittanbieter-Attribution prüfen. Ausdrückliche Freigabe für Einrichtung und Veröffentlichung.
