@@ -478,5 +478,10 @@
 - Bun-Typecheck, sieben Frontend-Tests (darunter drei neue Tests für Anmeldung, Sprachauswahl/Logout-Formular und temporäre Auth-Fehler) sowie Produktions-Build erfolgreich. Die serverseitige Sprachänderung und Browserprüfung mit realem Keycloak folgen nach Bestätigung der API-Routen bzw. Preview-Konfiguration.
 - Commit: `feat: connect the frontend to user sessions`
 
+## 17.12.2026 — Etappe 3, Analyse der originalen MeterApp-Releases
+- Vor der Katalogimplementierung die konkreten Releases v2.155.0 und v2.154.0 mit Manifest und Archiv geprüft. GitHub-Asset-Digests für v2.155.0 stimmen; in beiden Ständen SHA-256, Zeilenanzahl und Eindeutigkeit sämtlicher 16 Tabellen-Primärschlüssel bestätigt. Gemessene Archivgröße 4.034.659 Byte, entpackte CSV-Nutzdaten 18.769.151 Byte. Schlüsselvergleich, tatsächliche Fahrzeugtypen, Identity-Typen und Datenlizenz in CATALOG-SYNC.md dokumentiert. Originaldaten befinden sich nur temporär außerhalb des Repositories.
+- Offene Entscheidungen zu Identity-Umfang, Review-Punkt 10 und Attribution gestellt; dieser Checkpoint dokumentiert Fakten. Parser, Datenmodell und Datenbankimport folgen nach Beantwortung. Keine Codeänderungen in diesem Dokumentations-Slice.
+- Commit: `chore: verify MeterApp release contracts`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

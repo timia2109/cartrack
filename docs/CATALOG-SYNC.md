@@ -11,6 +11,35 @@ Im gewählten Release prüfen, welche Hersteller- und Modellaliase der Export ta
 ## Fahrzeugtypen
 Alle im Snapshot enthaltenen Typen und die zugehörigen Modelle weltweit importieren. Weder das Herkunftsland noch eine fehlende Marktzuordnung schließen Modelle vom Import aus. Persönliche Filter wirken ausschließlich auf die lokale Katalogsuche. Die [MeterApp-Dokumentation](https://github.com/MeterApp/vehicle-db) nennt sieben Typen, darunter `Passenger Car`, `Multipurpose Passenger Vehicle (MPV)` und `Truck`. Pick-ups und Transporter sind dort keine eigenen Typen. Die Zuordnung für das gewählte Release prüfen und keine Karosserieform aus Modellnamen ableiten.
 
+## Verifizierter Referenzstand (17.12.2026)
+
+Die Releases [v2.155.0](https://github.com/MeterApp/vehicle-db/releases/tag/v2.155.0) und [v2.154.0](https://github.com/MeterApp/vehicle-db/releases/tag/v2.154.0) wurden mit ihren tatsächlichen CSV-Archiven und Manifesten lokal geprüft. Das aktuelle Referenzrelease v2.155.0 (Release-ID 484560864) besitzt das 4.034.659 Byte große Archiv (Asset-ID 889748043) und ein 25.965 Byte großes Manifest (Asset-ID 889748040). Die SHA-256-Digests beider Assets stimmen mit den GitHub-Release-Metadaten überein. Das Archiv enthält genau 16 CSV-Dateien mit insgesamt 18.769.151 Byte Nutzdaten. Die bestätigten konfigurierbaren Grenzen von 500 MB komprimiert und 2 GB entpackt liegen darüber.
+
+| Tabelle | Zeilen | Primärschlüssel laut Manifest |
+|---|---:|---|
+| sources | 24 | source_id |
+| vehicle_types | 7 | vehicle_type_id |
+| makes | 1.628 | make_id |
+| models | 51.812 | model_id, vehicle_type_id |
+| model_years | 221.102 | year, model_id, vehicle_type_id |
+| model_year_sources | 274.733 | year, model_id, vehicle_type_id, source_id |
+| model_year_markets | 1.867 | year, model_id, vehicle_type_id, market |
+| market_reviewed_makes | 21 | make_id |
+| market_line_names | 9.831 | make_id, line, model_name |
+| market_offers | 38 | offer_id |
+| identities | 660 | identity_id |
+| identity_links | 2.109 | identity_id, year, model_id, vehicle_type_id, relation |
+| identity_aliases | 10 | alias |
+| make_aliases | 2 | alias |
+| visual_compatibility | 30 | rule_id |
+| evidence | 480 | evidence_id |
+
+In beiden Referenzständen stimmen die SHA-256-Digests (`resources[].sha256`), Zeilenzahlen (`resources[].rows`) und die Eindeutigkeit der im Manifest definierten Primärschlüssel für **alle 16 CSV-Ressourcen**. Der Vergleich v2.154.0 → v2.155.0 ergibt vier neue und zwei geänderte Modelle sowie je 21 neue Modelljahr-, Markt- und Quellenzuordnungsdatensätze. Es gab in diesem Versionspaar keine entfallenen Schlüssel. Daraus lässt sich keine allgemeine Schlüsselstabilitätsgarantie ableiten.
+
+Die sieben Fahrzeugtypen sind Motorcycle, Passenger Car, Truck, Bus, Multipurpose Passenger Vehicle (MPV), Auto Rickshaw und Other Vehicle. Die Identity-Tabelle enthält 259 `line`, 200 `visual`, 184 `generation`, 13 `derivative` und vier `specification`-Datensätze. Originäre Jahres- und Marktbedingungen sind als strukturierte Arrays mit eigener Basis (`year_basis`, `market_basis`) vorhanden. Identitäts-, Herstelleraliase und Belege besitzen eigene Tabellen und Schlüssel. Die 2.109 Identity-Links tragen die Relationen `describes` oder `offered-on`. Die Auswahl der optionalen Identity- und Markttabellen bleibt bis zur fachlichen Bestätigung offen.
+
+Die [Datenlizenz des Referenzstands](https://github.com/MeterApp/vehicle-db/blob/v2.155.0/DATA-LICENSE.md) unterscheidet die CC-BY-4.0-Kompilation von den jeweiligen Upstream-Bedingungen. Quellen umfassen Behörden-, offene Lizenz-, Public-Domain- und faktische Herstellerkatalogdaten. Für Weitergabe sind die ursprünglichen Quellenbedingungen, Attribution und Kennzeichnung eigener Änderungen zu berücksichtigen. Konkrete Umsetzung der Attribution wird vor dem Datenimport bestätigt. Die Original-Archive wurden nur temporär als externe Prüfgrundlage heruntergeladen; keine produktiven Katalogdaten wurden eingecheckt.
+
 ## Zeitplan
 Die automatische Prüfung ist standardmäßig aktiv. Beim ersten Start prüft der Host nach der Migration sofort im Hintergrund auf einen Katalog. Bei Neustarts prüft er, ob der nächste Lauf fällig ist. Das reguläre Intervall beträgt 24 Stunden. Auch ein nachweislich unveränderter Stand zählt als erfolgreiche Prüfung und erfordert keinen erneuten Archivdownload.
 
