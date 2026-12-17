@@ -35,6 +35,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Keine PostgreSQL-Extensions. Suche, Integritätsprüfungen und Migrationen müssen auf PostgreSQL 16 ohne zusätzliche Module und ohne Rechte zur Installation von Extensions funktionieren.
 - 17.12.2026 – Die API sichert Kennzeichenzeiträume über EF Core ab. Das genügt für die vorgesehenen Schreibwege. Eine zusätzliche Absicherung direkter SQL-Zugriffe durch Trigger oder Ausschlussconstraints ist nicht erforderlich.
 - 17.12.2026 – [Katalogsuche](ARCHITECTURE.md#katalogsuche) über EF Core mit kombinierten Teilbegriffen, Filtern und exakten Treffern zuerst. Lokale, paginierte Suche ohne Tippfehlerkorrektur im MVP hält den Betrieb unabhängig von Extensions und externen Diensten.
+- 17.12.2026 – Variante A mit eigener Datenbank und einer dedizierten PostgreSQL-Rolle für Migrationen und Betrieb. Ein Connection String vereinfacht die Einrichtung. Die Rolle behält Änderungsrechte an den eigenen Datenbankobjekten im laufenden Betrieb.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Separate logische Schemas, GUIDs, Advisory Lock, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -42,7 +43,7 @@ Separate logische Schemas, GUIDs, Advisory Lock, 24h Sync, GitHub Actions GHCR M
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
 - Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend).
-- Migrationsrechte und Absicherung paralleler Starts. Zusätzliches Compose-Beispiel für den Produktivbetrieb?
+- Absicherung paralleler Starts. Zusätzliches Compose-Beispiel für den Produktivbetrieb?
 ### Vor Katalogimplementierung
 - Welche Fahrzeugtypen/Länder anzeigen? Passenger Car und MPV initial naheliegend, keine anderen Typen ohne Klärung ausschließen. Welche Alias-/Identity-/Generationsdaten übernehmen, Umgang mit Modelljahr vs Baujahr.
 - Importintervall und Schutzschwelle bei unerwarteten Entfällen, Retry/Timeouts; Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.

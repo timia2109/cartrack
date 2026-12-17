@@ -35,6 +35,11 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 
 Validiere erforderliche Konfiguration, dokumentiere Defaults und Secret-Handling. Keine realen personenbezogenen Beispieldaten. Production-Frontend nutzt relative API-Routen. Für Dev dokumentierte Origins/Redirect URIs.
 
+## Datenbankberechtigungen
+Für CarTrack werden auf der vorhandenen PostgreSQL-16-Instanz eine eigene Datenbank `cartrack` und eine dedizierte Login-Rolle `cartrack` bereitgestellt. Der Host verwendet pro Umgebung einen einzigen Connection String für Startmigrationen, API und Hintergrunddienste.
+
+Die Rolle darf in der CarTrack-Datenbank eigene Schemas, Tabellen und Indizes anlegen und ändern. Diese Rechte bleiben im laufenden Betrieb bestehen. Die Rolle erhält keine Superuser-, Datenbankerstellungs- oder Rollenverwaltungsrechte (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`). Die lokale Vorschau verwendet dieselben Rollenbeschränkungen in ihrer isolierten Testdatenbank.
+
 ## Migrationen und Health
 Der ASP.NET-Core-Host führt bei jedem Start ausstehende EF-Core-Migrationen über den gemeinsamen CarTrackDbContext aus, lokal wie in Produktion. Kein separater Migrationscontainer oder manueller Migrationsschritt. Erst danach sind Readiness und Importstart zulässig. Bei mehreren Instanzen explizite Serialisierung oder nachgewiesene EF-Migrationssperre mit kompatiblem Provider; Migration und Import nicht konkurrieren lassen. Migrationsfehler => nicht ready, klarer Fehler, keine versteckte Datenreparatur. DB-Liveness getrennt von Prozess-Liveness; Readiness nach Schema/DB verfügbar, erster Import muss nicht erfolgreich sein. Katalogstatus sichtbar als eigener Zustand; GitHub/Wikimedia-Ausfall macht Host nicht unhealthy. Health-Endpunkte ohne vertrauliche Details, strukturierte Logs und optionale OpenTelemetry.
 

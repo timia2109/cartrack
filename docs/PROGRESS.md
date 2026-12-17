@@ -115,5 +115,10 @@
 - MVP-Abnahme, API-Entwurf und Testplan abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify local catalog search and result ordering`
 
+## 17.12.2026 — Etappe 0, Datenbankberechtigungen
+- Eine dedizierte Rolle für Migrationen und Betrieb bestätigt. Absicherung paralleler Starts bleibt offen.
+- Betriebsanforderungen und Testplan abgeglichen. `git diff --check` ohne Befund. Keine Datenbankänderungen.
+- Commit: `chore: specify a single PostgreSQL role for migrations and runtime`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
