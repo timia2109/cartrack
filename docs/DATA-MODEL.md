@@ -50,7 +50,7 @@ Motorisierung, Energieträger, angetriebene Räder und Getriebe sind unabhängig
 Ablesungen gehören zum jeweiligen privaten Besitzzeitraum. Für laufenden Besitz die Differenz zwischen dem jüngsten bekannten Zwischenstand und dem Übernahmestand ausweisen, für beendeten Besitz die Differenz zwischen Abgabe und Übernahme. Fehlt ein erforderlicher Stand, bleibt die entsprechende Laufleistung unbekannt. Bei rückläufigen Ständen warnen und keine negative Laufleistung ausweisen. Weder Zwischenstände noch Strecken aus Fahrereignissen addieren.
 
 ## Grundlagen für Statistiken
-Fahrzeuge anhand ihrer privaten Fahrzeug-ID zählen. Mehrere Fahrereignisse oder Besitzzeiträume desselben Fahrzeugs erzeugen kein weiteres Fahrzeug. Fehlende Messwerte bleiben unbekannt. Die Zuordnung jahresübergreifender Distanzen zu einzelnen Jahren ist noch offen.
+Fahrzeuge anhand ihrer privaten Fahrzeug-ID zählen. Mehrere Fahrereignisse oder Besitzzeiträume desselben Fahrzeugs erzeugen kein weiteres Fahrzeug. Fehlende Messwerte bleiben unbekannt. Bei jahresübergreifenden Abständen zwischen aufeinanderfolgenden datierten Kilometerständen die Differenz im Verhältnis der auf jedes Kalenderjahr entfallenden Zeitanteile aufteilen. Nur innerhalb belegter Messintervalle schätzen. Ablesungen und Originaldaten bleiben unverändert. Die Summe der ungerundeten Anteile entspricht der gemessenen Differenz.
 
 ## Strecke je Fahrereignis
 Kilometerstände und manuelle Distanz sind optional und nicht negativ. Bei zwei Ständen mit Ende ≥ Beginn ergibt sich die Strecke aus der Differenz. Nach Korrekturen gilt die aktualisierte Differenz. Die manuelle Distanz ist eine Alternative zur Berechnung. Ohne berechenbare oder eingegebene Strecke bleibt die Distanz unbekannt.

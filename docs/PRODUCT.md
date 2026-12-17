@@ -113,7 +113,11 @@ Die Statistikseite zeigt Kennzahlen auf Übersichtskarten und in interaktiven Di
 
 Fehlende Angaben schließen einen Eintrag nur von der jeweils betroffenen Berechnung aus. Bereits durch Kilometerstände erfasste Strecken dürfen durch einzelne Fahrereignisse nicht doppelt zählen.
 
+### Jahresfahrleistung
+Bei jahresübergreifenden Messintervallen verteilt CarTrack die gefahrenen Kilometer zeitanteilig. Karten und Diagramme kennzeichnen geschätzte Jahreswerte mit `≈`, auch wenn ein Jahreswert zusätzlich exakte Anteile enthält. Belegte Werte bleiben ohne Kennzeichnung. Die Statistik rechnet über den letzten bekannten Kilometerstand hinaus keine Strecke hoch. Undatierte Fahrten mit bekannter Strecke zählen nur zur Gesamtstatistik. Die Regeln gegen Doppelzählungen gelten weiterhin.
+
 ## MVP-Abnahme
+- Bei 20.000 km am 01.01.2022 und 50.000 km am 01.01.2024 zeigt die Statistik für 2022 und 2023 jeweils ≈ 15.000 km. Die belegte Gesamtdistanz beträgt 30.000 km ohne Schätzzeichen. Für 2024 ergibt sich daraus keine Hochrechnung.
 - Zwei Fahrereignisse mit demselben Fahrzeug zählen als zwei Ereignisse und ein gefahrenes Fahrzeug. Fehlende Leistungsdaten ändern die Fahrzeuganzahl nicht.
 - Karten und Diagramme berücksichtigen dieselben Filter. Auch bei direkten API-Aufrufen durch Administratoren beeinflussen fremde Konten weder Summen noch Rekorde.
 - Eine Fahrt von 100 km innerhalb einer bereits vollständig erfassten Besitzlaufleistung von 1.000 km erhöht die Gesamtstrecke nicht auf 1.100 km.
