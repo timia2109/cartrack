@@ -1,14 +1,22 @@
-# CarTrack — Codex-Starterpaket
+# CarTrack
 
-Stand: 17.12.2026 · Spezifikation v0.1 · Noch kein Anwendungscode.
+Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Etappe 1 (Host-Basis verfügbar).
 
 CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughistorie: gefahrene Fahrzeuge, eigene Fahrzeuge mit Besitzzeiträumen und wiederverwendbare Kennzeichen mit zeitlicher Zuordnung. Der Fahrzeugkatalog wird lokal in PostgreSQL gehalten.
 
-## Start
-1. Dateien aus diesem Paket in das Wurzelverzeichnis eines leeren oder bereits angelegten CarTrack-Repositories kopieren. Vorhandene Dateien nicht ungeprüft überschreiben.
-2. Repository lokal in Codex öffnen oder mit Codex verbinden; Git-Schreibrechte müssen verfügbar sein.
-3. Inhalt von `CODEX_START_PROMPT.md` als erste Aufgabe verwenden. Codex liest `AGENTS.md` auch in späteren Sitzungen als Repository-Anweisung.
-4. Rückfragen beantworten und lokale Commits kontrollieren. Ein Push oder die Veröffentlichung von Images ist nicht Bestandteil der Starteraufgabe.
+## Lokaler Entwicklungsstart
+
+Die bisherige Host-Basis benötigt das in `global.json` fixierte .NET SDK.
+
+```sh
+dotnet restore CarTrack.slnx --locked-mode
+dotnet build CarTrack.slnx --no-restore
+dotnet run --project src/CarTrack.Api --no-build -- --urls http://127.0.0.1:8080
+```
+
+Unter `http://127.0.0.1:8080/health/live` lässt sich prüfen, ob der Host antwortet. PostgreSQL-Persistenz, Bereitschaftsprüfung, Anmeldung und SPA folgen in den nächsten Checkpoints.
+
+Die Entwicklung erfolgt mit kleinen lokalen Commits auf `main`. Die Arbeitsregeln stehen in `AGENTS.md`; einen Push oder die Veröffentlichung von Images separat freigeben.
 
 ## Dokumente
 - `AGENTS.md`: verbindliche Arbeitsregeln (Rückfragen, Git, Qualität).
@@ -23,4 +31,4 @@ CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughis
 - `docs/PROGRESS.md`: fortlaufender Projektstand für neue Codex-Sitzungen.
 - `docs/SOURCES.md`: technische Quellen.
 
-Verbindliche Nutzerentscheidungen sind von Vorschlägen getrennt. Bei Widersprüchen oder offenen fachlichen Entscheidungen fragt Codex nach. Die Spezifikation ist keine Behauptung, dass bereits Code, Tests, ein Repository oder ein Container existieren.
+Verbindliche Nutzerentscheidungen sind von Vorschlägen getrennt. Bei Widersprüchen oder offenen fachlichen Entscheidungen fragt Codex nach. Den tatsächlichen Entwicklungsstand und die ausgeführten Prüfungen dokumentiert `docs/PROGRESS.md`.

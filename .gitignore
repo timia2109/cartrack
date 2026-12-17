@@ -1,0 +1,14 @@
+.DS_Store
+.idea/
+.vs/
+*.user
+**/bin/
+**/obj/
+TestResults/
+node_modules/
+src/CarTrack.Web/dist/
+src/CarTrack.Api/wwwroot/
+.env
+.env.*
+!.env.example
+!.env.test.example

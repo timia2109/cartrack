@@ -397,5 +397,11 @@
 - Dokumentationsdiff und `git diff --check` geprüft. Es gibt noch keinen Anwendungscode für Laufzeittests.
 - Commit: `chore: confirm development workflow and catalog persistence boundary`
 
+## 17.12.2026 — Etappe 1, Host-Basis
+- ASP.NET-Core-Host und fünf fachliche Klassenbibliotheken als `CarTrack.slnx` angelegt. Gemeinsame Build- und NuGet-Regeln, SDK 10.0.401, Lockfiles und Entwicklungsversion 0.1.0 eingerichtet. Host mit strukturierten JSON-Logs, ProblemDetails und unabhängigem Liveness-Endpunkt.
+- `dotnet restore CarTrack.slnx`, `dotnet restore CarTrack.slnx --locked-mode` und Release-Build ausgeführt; 0 Fehler und 0 Warnungen im Build. Der Smoke-Test gegen den lokal gestarteten Host lieferte HTTP 200 (`Healthy`) unter `/health/live` und HTTP 404 für eine unbekannte API-Route.
+- README mit dem tatsächlichen lokalen Start aktualisiert. PostgreSQL, Readiness, SPA und weitere Funktionen folgen. Nächster Schritt: Persistenz und Startmigration.
+- Commit: `chore: scaffold the modular ASP.NET Core host`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

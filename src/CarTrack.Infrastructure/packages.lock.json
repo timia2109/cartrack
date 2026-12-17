@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "cartrack.application": {
+        "type": "Project",
+        "dependencies": {
+          "CarTrack.Domain": "[0.1.0, )"
+        }
+      },
+      "cartrack.domain": {
+        "type": "Project"
+      }
+    }
+  }
+}

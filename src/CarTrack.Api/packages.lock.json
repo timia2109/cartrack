@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "cartrack.application": {
+        "type": "Project",
+        "dependencies": {
+          "CarTrack.Domain": "[0.1.0, )"
+        }
+      },
+      "cartrack.domain": {
+        "type": "Project"
+      },
+      "cartrack.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "CarTrack.Application": "[0.1.0, )"
+        }
+      },
+      "cartrack.vehiclecatalog": {
+        "type": "Project",
+        "dependencies": {
+          "CarTrack.Application": "[0.1.0, )"
+        }
+      },
+      "cartrack.vehiclecatalog.providers.meterapp": {
+        "type": "Project",
+        "dependencies": {
+          "CarTrack.VehicleCatalog": "[0.1.0, )"
+        }
+      }
+    }
+  }
+}

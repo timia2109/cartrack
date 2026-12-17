@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../CarTrack.Domain/CarTrack.Domain.csproj" />
+  </ItemGroup>
+</Project>
