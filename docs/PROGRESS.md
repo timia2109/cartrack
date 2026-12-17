@@ -626,5 +626,11 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 169 .NET-Tests inklusive acht neuer Manifest-Fehlerfälle und aktivem Containerwechsel-Test bestanden. Die echten bereits lokal geprüften Releases v2.154.0 und v2.155.0 erneut mit Produktionsparser entpackt und vollständig gelesen: jeweils 16 kompatible Schemata, 564.287 bzw. 564.354 CSV-Zeilen. Die vollständige relationale Übernahme folgt im nächsten Slice.
 - Commit: `feat: validate full MeterApp graph schema`
 
+## 17.12.2026 — Etappe 2, lokale Keycloak-Vorschau und bereinigte Fehlerdiagnose
+- Externe Keycloak-Konfiguration lokal vom Betreiber ergänzt. Die Vorschau im bestehenden Test-Compose-Projekt erfolgreich neu gebaut und mit erhaltener Testdatenbank gestartet. SPA, Liveness, Readiness HTTP 200, anonyme API HTTP 401, OIDC-Weiterleitung zum konfigurierten Realm und Client erfolgreich. Der externe Keycloak akzeptierte die Pushed Authorization Request; lokale Anmeldeprüfung erreichte den Callback. Die erste Anmeldung scheiterte am fehlenden CarTrack-Client in der Access-Token-Audience. Betreiber hat die Anleitung zur Korrektur des Audience-Mappers erhalten. Bis zum erneuten Anmeldeversuch bleibt die persönliche Login-Abnahme offen.
+- Interne Fehlerdiagnose unterscheidet Validierungsfehler, nicht übereinstimmenden Issuer bzw. Identität, falsche Authorized Party und fehlende Client-Rolle. Ausschließlich feste Meldungen und Exception-Typen ohne Token, Claimwerte oder Fehlermeldungsdetails. HTTP-Verhalten und Authentifizierungsregeln bleiben gemäß bestätigter Spezifikation. Troubleshooting in DELIVERY.md ergänzt.
+- Release-Build (0 Warnungen, 0 Fehler), alle 169 .NET-Tests bestanden. Reale Keycloak-Tests prüfen die fehlende Audience, fehlende Client-Rollen und dass das ausgegebene Log den Access-Token nicht enthält.
+- Commit: `fix: diagnose rejected Keycloak access tokens`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

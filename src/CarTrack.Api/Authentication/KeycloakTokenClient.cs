@@ -12,7 +12,8 @@ namespace CarTrack.Api.Authentication;
 internal sealed class KeycloakTokenClient(
     IOptionsMonitor<OpenIdConnectOptions> oidcOptions,
     IOptions<KeycloakOptions> keycloakOptions,
-    IHttpClientFactory clientFactory) : IIdentityProviderSessionClient
+    IHttpClientFactory clientFactory,
+    ILogger<KeycloakTokenClient> logger) : IIdentityProviderSessionClient
 {
     public const string HttpClientName = "KeycloakTokenEndpoint";
 
@@ -20,12 +21,18 @@ internal sealed class KeycloakTokenClient(
         string accessToken, string issuer, string subject, CancellationToken cancellationToken)
     {
         if (issuer != keycloakOptions.Value.Authority.TrimEnd('/'))
+        {
+            logger.LogWarning("Keycloak access token rejected: issuer does not match the configured authority.");
             return null;
+        }
 
         var manager = oidcOptions.Get(CarTrackAuthenticationNames.Oidc).ConfigurationManager!;
         var configuration = await manager.GetConfigurationAsync(cancellationToken);
         if (configuration.Issuer != issuer)
+        {
+            logger.LogWarning("Keycloak access token rejected: discovery issuer does not match the identity issuer.");
             return null;
+        }
 
         var validation = await ValidateAsync(accessToken, issuer, configuration);
 
@@ -34,23 +41,40 @@ internal sealed class KeycloakTokenClient(
             manager.RequestRefresh();
             configuration = await manager.GetConfigurationAsync(cancellationToken);
             if (configuration.Issuer != issuer)
+            {
+                logger.LogWarning("Keycloak access token rejected: refreshed discovery issuer does not match the identity issuer.");
                 return null;
+            }
             validation = await ValidateAsync(accessToken, issuer, configuration);
         }
 
         if (!validation.IsValid || validation.SecurityToken is not JsonWebToken token)
+        {
+            logger.LogWarning("Keycloak access token validation rejected ({FailureType}).", validation.Exception?.GetType().Name ?? "Unknown");
             return null;
+        }
 
-        if (token.Subject != subject || token.Issuer != issuer ||
-            !token.TryGetPayloadValue<string>("azp", out var authorizedParty) || authorizedParty != keycloakOptions.Value.ClientId)
+        if (token.Subject != subject || token.Issuer != issuer)
+        {
+            logger.LogWarning("Keycloak access token rejected: access token identity does not match the validated login identity.");
             return null;
+        }
+
+        if (!token.TryGetPayloadValue<string>("azp", out var authorizedParty) || authorizedParty != keycloakOptions.Value.ClientId)
+        {
+            logger.LogWarning("Keycloak access token rejected: authorized party does not match the configured client.");
+            return null;
+        }
 
         if (!token.TryGetPayloadValue<JsonElement>("resource_access", out var access) ||
             access.ValueKind != JsonValueKind.Object ||
             !access.TryGetProperty(keycloakOptions.Value.ClientId, out var client) ||
             client.ValueKind != JsonValueKind.Object ||
             !client.TryGetProperty("roles", out var roles) || roles.ValueKind != JsonValueKind.Array)
+        {
+            logger.LogWarning("Keycloak access token is missing the configured client role claim.");
             return [];
+        }
 
         return roles.EnumerateArray().Where(role => role.ValueKind == JsonValueKind.String)
             .Select(role => role.GetString()!).ToArray();

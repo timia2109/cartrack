@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Npgsql;
@@ -207,13 +208,17 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
     public async Task LoginRequiresTheCarTrackClientUserRole(string username, bool allowed, bool admin)
     {
         var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
-        await using var host = CreateHost(connectionString, new TestClock());
+        using var logs = new CapturedLogs();
+        await using var host = CreateHost(connectionString, new TestClock())
+            .WithWebHostBuilder(builder => builder.ConfigureLogging(logging => logging.AddProvider(logs)));
         using var client = CreateBrowserClient(host);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/status", CancellationToken)).StatusCode);
 
         using var login = await LoginAsync(client, username);
         Assert.Equal(allowed ? HttpStatusCode.Redirect : HttpStatusCode.Forbidden, login.Callback.StatusCode);
+        if (!allowed)
+            Assert.Contains(logs.Messages, message => message == "Keycloak login rejected: required CarTrack client user role is missing.");
         using var result = await client.GetAsync("/api/v1/me", CancellationToken);
         Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, result.StatusCode);
         using var adminStatus = await client.GetAsync("/api/v1/admin/status", CancellationToken);
@@ -260,18 +265,24 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
     {
         var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
         var correctRoleWithoutAudience = false;
+        string? encodedToken = null;
+        using var logs = new CapturedLogs();
         await using var host = CreateHost(connectionString, new TestClock(), KeycloakFixture.NoAudienceClientId,
             inspectToken: token =>
             {
+                encodedToken = token.EncodedToken;
                 correctRoleWithoutAudience = !token.Audiences.Contains(KeycloakFixture.NoAudienceClientId) &&
                     token.TryGetPayloadValue<JsonElement>("resource_access", out var access) &&
                     access.TryGetProperty(KeycloakFixture.NoAudienceClientId, out var clientRoles) &&
                     clientRoles.GetProperty("roles").EnumerateArray().Any(role => role.GetString() == "user");
-            });
+            }).WithWebHostBuilder(builder => builder.ConfigureLogging(logging => logging.AddProvider(logs)));
         using var client = CreateBrowserClient(host);
         using var login = await LoginAsync(client, "no-audience");
         Assert.True(correctRoleWithoutAudience, "Keycloak must issue the required role without the target audience for this test.");
         Assert.Equal(HttpStatusCode.Forbidden, login.Callback.StatusCode);
+        Assert.Contains(logs.Messages, message => message.Contains("Keycloak access token validation rejected (SecurityTokenInvalidAudienceException)", StringComparison.Ordinal));
+        Assert.False(string.IsNullOrEmpty(encodedToken));
+        Assert.DoesNotContain(logs.Messages, message => message.Contains(encodedToken!, StringComparison.Ordinal));
         await using var scope = host.Services.CreateAsyncScope();
         Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<CarTrackDbContext>().Users.CountAsync(CancellationToken));
     }

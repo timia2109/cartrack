@@ -91,6 +91,8 @@ Der Issuer ist die HTTPS-URL des Realms, ohne `.well-known/openid-configuration`
 
 CarTrack fordert bei fälliger Berechtigungsprüfung über den serverseitig gespeicherten Refresh-Token neue Tokens an. Keycloak-Sitzungslaufzeiten können den Zugang früher beenden als die CarTrack-Grenzen von 7 Tagen Inaktivität und 30 Tagen absoluter Laufzeit. Refresh-Token-Rotation wird unterstützt. Weitere Details zu den Client-Einstellungen stehen im [Keycloak Server Administration Guide](https://www.keycloak.org/docs/latest/server_admin/index.html).
 
+Bei HTTP 403 mit `access_denied` nach der OIDC-Rückkehr im Client unter Client scopes → Evaluate einen Access-Token für das betreffende Konto auswerten. `aud` muss die eigene Client-ID enthalten, `azp` muss ihr entsprechen und `resource_access.<client-id>.roles` muss `user` enthalten. Fehlt ausschließlich die Zielgruppe, den expliziten Audience-Mapper aus Schritt 5 im dedizierten Scope des Clients prüfen. CarTrack protokolliert ausschließlich bereinigte Fehlerkategorien (beispielsweise `SecurityTokenInvalidAudienceException` oder fehlende Client-Rolle). Token, Claims mit Identitätsdaten und Geheimnisse gehören weder in Logs noch in Support-Nachrichten.
+
 | Umgebungsvariable | Bedeutung | Vorgabe |
 |---|---|---|
 | `Authentication__Authority` | Issuer-URL des Realms | Pflicht |

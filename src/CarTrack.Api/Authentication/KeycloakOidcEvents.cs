@@ -68,6 +68,8 @@ internal sealed class KeycloakOidcEvents(
         var roles = await tokens.ValidateAccessTokenAsync(login.AccessToken, login.Issuer, login.Subject, cancellationToken);
         if (roles is null || !roles.Contains(sessionOptions.Value.UserRole, StringComparer.Ordinal))
         {
+            if (roles is not null)
+                logger.LogWarning("Keycloak login rejected: required CarTrack client user role is missing.");
             context.HandleResponse();
             await RejectAsync(context.HttpContext, 403, "access_denied");
             return;
