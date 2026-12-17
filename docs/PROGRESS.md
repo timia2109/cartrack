@@ -105,5 +105,10 @@
 - Architektur, Datenmodell, Betriebsanforderungen und Plan abgeglichen. `git diff --check` ohne Befund. Keine Datenbankänderungen.
 - Commit: `chore: specify PostgreSQL 16 without extensions`
 
+## 17.12.2026 — Etappe 0, Kennzeichenzeiträume
+- Überschneidungsprüfung über API und EF Core festgelegt. Konkrete Transaktionsstrategie vor Umsetzung klären.
+- Datenmodell und Abnahmekriterien abgeglichen. `git diff --check` ohne Befund. Parallelitätstest für Etappe 4 vorgesehen.
+- Commit: `chore: specify API validation for overlapping plate assignments`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
