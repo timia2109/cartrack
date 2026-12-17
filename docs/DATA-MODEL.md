@@ -59,7 +59,8 @@ Alle drei Angaben sind unabhängig und optional. Baujahr und Modelljahr sind Jah
 - Ein Fahrzeug kann mehrere Kennzeichen über die Zeit haben. Ob gleichzeitig mehrere Länder-/Sonderkennzeichen erlaubt sind, ist offen; keine zusätzliche Beschränkung erfinden.
 - Besitzzeiträume unterschiedlicher Fahrzeuge dürfen sich überschneiden. Überschneidende Besitzzeiträume desselben Fahrzeugs ablehnen oder als Konflikt behandeln; genaues Verhalten bestätigen.
 - Normalisierung eines Kennzeichens länderspezifisch und konservativ; Original behalten. Deutschland initial möglich, internationale Regeln nicht erfinden. Keine Kollision über Länder/Benutzer hinweg. Bei unklarer Normalisierung keinen automatischen Merge.
-- VIN/FIN optional, normalisierte Suche im Benutzerkonto; moderne 17-stellige FINs unterstützen, bei historischen Ausnahmen Validierung/Uniqueness klären. Nie extern versenden. FIN als stärkeres Indiz, aber Benutzer bestätigt Zuordnung.
+- Die FIN ist optional und bleibt lokal. Vor Prüfung, Suche und Speicherung Leerzeichen entfernen und in Großbuchstaben umwandeln. Leere Eingaben gelten als fehlend. Moderne FINs müssen genau 17 Zeichen aus A–Z ohne I, O und Q sowie 0–9 enthalten. Abweichende historische Formate sind mit Warnung zulässig.
+- Jede angegebene normalisierte FIN ist je Benutzer eindeutig, auch bei historischen Formaten und parallelen Änderungen. Mehrere Fahrzeuge ohne FIN sind erlaubt. Suche und Duplikatprüfung bleiben auf das eigene Konto beschränkt. Nie extern versenden.
 - Lookup mit Datum liefert bestätigte Zuordnung, vergangene Zuordnungen und unsichere Beobachtungen klar getrennt. Keine automatische Fahrzeug-Zusammenführung.
 
 ## Katalog- und Sync-Entitäten (Vorschlag)

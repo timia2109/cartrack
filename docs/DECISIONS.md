@@ -51,6 +51,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Vollständiges [Fahrzeugprofil](PRODUCT.md#fahrzeugprofil-im-mvp) im MVP. Nur Hersteller und Modell sind Pflicht, damit die Schnellerfassung auch bei unbekannten technischen Daten möglich bleibt.
 - 17.12.2026 – [Metrische Einheiten](DATA-MODEL.md#metrische-einheiten) im MVP. Einheitliche Speicherwerte vermeiden widersprüchliche Angaben bei der Umrechnung zwischen PS und kW sowie Litern und cm³.
 - 17.12.2026 – [Antriebsangaben](PRODUCT.md#optionale-antriebsangaben) im MVP freiwillig und einzeln erfassbar. Mehrere Energieträger bilden Mischantriebe ab. „Sonstige“ erlaubt pro Kategorie optionalen Freitext.
+- 17.12.2026 – Optionale lokale FIN normalisieren und je Benutzer eindeutig halten. Moderne FINs auf Länge und Zeichensatz prüfen, historische Abweichungen mit Warnung erlauben. Das erleichtert die Wiedererkennung ohne kontoübergreifenden Abgleich oder automatische Zusammenführung.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -64,7 +65,7 @@ GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, Reac
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
 - Kennzeichen initial Deutschland oder international? Genauigkeit von Fahrereignissen, Besitz- und Kennzeichenzeiträumen (Tag vs Monat/Jahr), inklusives Enddatum und gleichentags Wechsel; Umgang mit beobachteten, nicht bestätigten Zeiträumen. Gleichzeitig mehrere Kennzeichen pro Auto?
-- Welche Nutzungsarten und Besitztypen im MVP? Pflichtdatum, zukünftige Daten, Mehrtagesfahrten, Besitzbeginn unbekannt? FIN-Validierung historischer Fahrzeuge und Duplikatregeln. Löschpolitik und Merge-Verhalten; Preise/Kilometerstände/Statistiken gewünscht?
+- Welche Nutzungsarten und Besitztypen im MVP? Pflichtdatum, zukünftige Daten, Mehrtagesfahrten, Besitzbeginn unbekannt? Löschpolitik und Merge-Verhalten; Preise/Kilometerstände/Statistiken gewünscht?
 - Bilder bereits im MVP oder erst danach? Eigene Uploads/Cache/Attribution? Benutzer-Export und Kontolöschung? Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release
 - GHCR-Owner, Sichtbarkeit, Tag-/latest-/edge-Regel, Versionierung und Release-Automation. Kubernetes-Beispiele zusätzlich zu Compose? Lizenz und Drittanbieter-Attribution. Freigabe zur tatsächlichen Veröffentlichung.

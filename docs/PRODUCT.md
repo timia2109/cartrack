@@ -28,6 +28,9 @@ Die Schnellerfassung verlangt für das Fahrzeug nur Hersteller und Modell. Alle 
 
 Katalogwerte können übernommen werden, wenn sie für das ausgewählte Fahrzeug eindeutig belegt sind. Unbekannte oder mehrdeutige Werte bleiben bis zur manuellen Eingabe leer.
 
+## Fahrzeugidentifikationsnummer (FIN)
+Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhandene Fahrzeug an und bietet an, eine Fahrt oder Besitzperiode hinzuzufügen. Der Benutzer bestätigt die Zuordnung. CarTrack legt kein zweites Fahrzeug mit derselben FIN an und führt keine Datensätze automatisch zusammen.
+
 ## Optionale Antriebsangaben
 Alle vier Kategorien dürfen leer bleiben. Bei „Sonstige“ kann pro Kategorie eine eigene Bezeichnung ergänzt werden.
 
@@ -54,6 +57,8 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Unterschiede in Großschreibung und Leerzeichen erzeugen keine FIN-Duplikate. Bei paralleler Anlage im selben Konto wird höchstens ein Fahrzeug mit dieser FIN gespeichert. Ein anderes Konto kann sie unabhängig und ohne Hinweis auf fremde Daten verwenden.
+- Moderne FINs mit falscher Länge oder unzulässigen Zeichen werden abgelehnt. Abweichende historische Nummern lassen sich mit Warnung speichern. Mehrere Fahrzeuge ohne FIN bleiben möglich.
 - Ein Plug-in-Hybrid lässt sich mit Benzin und Strom ohne Angaben zu Getriebe oder angetriebenen Rädern speichern. Beim erneuten Öffnen bleiben beide Energieträger ausgewählt. Freitexte zu „Sonstige“ bleiben der jeweiligen Kategorie zugeordnet.
 - 110 kW und 1.968 cm³ erscheinen auf Deutsch als „150 PS (110 kW) · 2,0 l (1.968 cm³)“. Beim Sprachwechsel und erneuten Speichern ohne Änderungen bleiben die ursprünglichen Werte erhalten. Die Eingabe von 1,968 l ergibt denselben Hubraum.
 - Nach der Schnellerfassung lässt sich jedes optionale Profilfeld unabhängig ergänzen, ändern und wieder leeren. Nach erneutem Öffnen bleiben die übrigen Angaben unverändert. Mehrdeutige Katalogdaten führen zu keiner Vorbelegung.
