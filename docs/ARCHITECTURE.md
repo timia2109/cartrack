@@ -1,0 +1,75 @@
+# Softwarearchitektur
+
+## Verbindlicher Rahmen
+Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL, ein EF Core DbContext-Typ, gemeinsame Migrationen. Der Importer ist ein registrierter Hosted Service (`BackgroundService`), kein separater Prozess. Die SPA wird in Produktion von demselben Host unter derselben Origin ausgeliefert. Keycloak ist extern. Keine Pflicht zu Redis, Broker, S3 oder Aspire.
+
+```mermaid
+flowchart LR
+    B[Browser: React SPA] --> H[ASP.NET Core Host]
+    B -. OIDC .-> K[Keycloak]
+    H -. OIDC .-> K
+    subgraph C[Ein CarTrack-Container / Prozess]
+        H --> A[History / Application]
+        H --> Q[Catalog Query]
+        H --> I[Optional Image Search]
+        W[Catalog BackgroundService] --> P[MeterApp Adapter]
+        A --> D[Persistence / EF Core]
+        Q --> D
+        W --> D
+    end
+    D --> PG[(PostgreSQL)]
+    P --> G[GitHub Releases]
+    I --> M[Wikidata / Wikimedia Commons]
+```
+
+## Vorgeschlagene Projektstruktur (bestätigen, bevor Scaffold festgelegt wird)
+```
+CarTrack.slnx
+src/
+  CarTrack.Api/                    # einziger ausführbarer Host, Endpunkte, DI, wwwroot
+  CarTrack.Domain/                 # fachliche Entitäten, Invarianten
+  CarTrack.Application/            # Use-Cases, Ports, DTOs
+  CarTrack.Infrastructure/         # DbContext, Konfigurationen, Migrationen, Repositories nach Bedarf
+  CarTrack.VehicleCatalog/          # Importorchestrierung, Kataloglogik und Provider-Vertrag
+  CarTrack.VehicleCatalog.Providers.MeterApp/ # HTTP/CSV/Manifest-Adapter, kein produktiver DB-Zugriff
+  CarTrack.VehicleImages/           # optionaler Bildprovider/Implementierung
+  CarTrack.Web/                    # React, TypeScript, bun.lock, build.ts
+ tests/                            # Unit-, PostgreSQL-Integrationstests, Webtests
+ deploy/                           # Compose, ggf. spätere Kubernetes-Beispiele
+ docs/
+```
+Abhängigkeitsrichtung: Domain ohne Infrastruktur; Application hängt von Domain ab; Infrastructure implementiert Application-Ports; Catalog verwendet Domain/Application-Ports und kennt keinen API-Host; MeterApp implementiert den Provider-Vertrag des Catalog-Moduls; der Host ist Composition Root und registriert BackgroundService/Implementierungen. Persistence implementiert bei Bedarf einen Catalog-Port, ohne einen zyklischen Projektverweis zu erzeugen. Keine zweite EF-Persistence-Schicht. Ob Catalog-Persistenz-Port in Application oder Catalog liegt, bei Scaffold bestätigen. Keine generischen Repository-Abstraktionen ohne konkreten Nutzen.
+
+Vorgeschlagene Basis .NET 10 LTS und kompatible EF Core/Npgsql-Versionen; Versionen anhand offizieller Kompatibilitätsangaben und vorhandener Umgebung bestätigen, pinnen. Kein Preview ohne Zustimmung. Konfiguration mit Options-Validierung, DI, IHttpClientFactory, TimeProvider, CancellationToken. Scoped `CarTrackDbContext` pro Request/Job; niemals parallel dieselbe Instanz. Für Bulk-Import Npgsql COPY in derselben kontrollierten DB/Transaktion verwenden, EF für Modell/Migration und normale Use-Cases. Keine unbeabsichtigten getrennten Transaktionen.
+
+## Frontend
+React SPA + TypeScript, Bun als Paketmanager/Bundler/Devserver, Tailwind CSS + daisyUI. `bun install --frozen-lockfile`; Build-Skript via `Bun.build` mit Tailwind-Plugin (nicht blind CLI-Plugin-Flags verwenden). Entwicklungsserver separat, API-Zugriff über begrenzten Dev-Proxy oder explizit konfigurierte Dev-Origin; keine permissive Produktions-CORS. SPA-Routing fallback nur für UI-Routen, API-404 bleibt API-404. Bun ist nicht im Produktionslaufzeitimage erforderlich. React Router/TanStack Query sind Vorschläge; bestätigen.
+
+## API-Entwurf (Routen/REST-Stil Vorschlag, vor Festschreibung bestätigen)
+Basis `/api/v1`; DTOs statt EF-Entitäten. RFC-ProblemDetails, konsistente Validierungsfehler, paginierte Listen, Cancellation. Keine UserId aus Request als Autorität.
+
+| Methode | Route | Zweck |
+|---|---|---|
+| GET | /me | lokale Identität |
+| GET | /catalog/search?q=&year=&limit= | lokale Suche, stabile IDs |
+| GET | /catalog/models/{id} | Modell/Optionen |
+| GET | /vehicles | private Fahrzeuge/Filter |
+| POST | /vehicles | konkretes Fahrzeug |
+| GET/PATCH/DELETE | /vehicles/{id} | Detail/Ändern/Löschen (Löschregeln offen) |
+| POST | /vehicles/lookup | Suche nach FIN/Kennzeichen + Datum |
+| POST/PATCH/DELETE | /vehicles/{id}/driving-events[/{eventId}] | Ereignis verwalten |
+| POST/PATCH/DELETE | /vehicles/{id}/ownership-periods[/{periodId}] | Besitz verwalten |
+| POST/PATCH/DELETE | /vehicles/{id}/plate-assignments[/{assignmentId}] | Zuordnung verwalten |
+| GET | /history | Zeitleiste |
+| GET | /garage | Besitzstatus |
+| GET | /catalog/status | Datenstand/Importzustand ohne sensible Interna |
+
+Nur POST-Lookup mit Body für Kennzeichen/FIN implementieren. Optionaler Admin-Trigger erst nach Rollenentscheidung. Atomare Use-Cases für Fahrzeug + initiales Ereignis/Besitz + Kennzeichen vorsehen, damit keine halbfertigen Datensätze entstehen. Konflikte z.B. 409; Update-Concurrency-Strategie entscheiden.
+
+## Authentifizierung und Sicherheit
+Keycloak OIDC; keine lokale Passwortverwaltung. Bevor Implementierung: BFF mit OIDC + geschützter Cookie-Session (Empfehlung für gleiche Origin) versus SPA Authorization Code + PKCE mit JWT-API klären. Bei Cookie-Variante CSRF-Schutz, sichere HttpOnly-Cookies, SameSite, persistenter DataProtection-Schlüssel; bei SPA keine Client-Secrets, keine dauerhafte Tokenablage ohne explizites Sicherheitskonzept. Token/Issuer/Audience/Signatur/Expiry prüfen entsprechend gewählter Architektur. Lokale Nutzeridentität anhand `(issuer, subject)` statt E-Mail/Name; optionales JIT-Provisioning bestätigen. Kein Vertrauen in frei gesetzte Forwarded Headers; Trusted Proxies konfigurieren.
+
+Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. Nutzer dürfen keine fremden Fahrzeuge/Kennzeichen verknüpfen. Unbefugte IDs ohne Informationsleck behandeln. Keine sensitiven Request-Bodies, Querystrings, FIN/Kennzeichen oder Tokens in Logs/Telemetry. Optionaler Admin nur nach klarer Rollendefinition. Ein gemeinsamer Katalog enthält niemals private Daten.
+
+## Ausfallverhalten
+Externe Katalog-/Bilddienste gehören nicht zum kritischen Request-Pfad. API startet mit DB und vorhandenen Daten, erster Import im Hintergrund. Ohne Katalog manuelle Eingabe; Datenstand anzeigen. Keycloak ist für Login/ggf. Tokenerneuerung erforderlich. In Produktion ist keine dauerhaft verfügbare Internetverbindung für Fahrzeugdaten nötig; keine echte Client-Offline-Funktion vereinbart.

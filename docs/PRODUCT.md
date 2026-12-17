@@ -1,0 +1,25 @@
+# Fachliche Spezifikation
+
+## Ziel und Grenzen
+CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und besessener Autos, kein Fahrtenbuch. Keine GPS-Aufzeichnung, keine Strecken, keine Pflicht zur Erfassung täglicher Fahrten eigener Autos. Mehrere Benutzer mit privaten, getrennten Daten; gemeinsamer öffentlicher Modellkatalog innerhalb der Installation. Die erste Version benötigt keine kostenpflichtige Fahrzeug-API.
+
+## Kern-Use-Cases
+1. **Gefahrenes Auto erfassen:** Datum (Vorschlag heute, rückdatierbar), optional Kennzeichen/FIN eingeben, bekannte Fahrzeuge mit zeitlichem Kontext finden, Zuordnung bestätigen oder neues konkretes Fahrzeug anlegen. Fahrzeug per Hersteller/Modell/Jahr im lokalen Katalog auswählen oder manuell erfassen. Nach dem Speichern erscheint ein Fahrereignis in der Historie. Weitere Informationen können später ergänzt werden.
+2. **Dasselbe Auto erneut fahren:** Vorhandenes konkretes Fahrzeug auswählen, zusätzliches Fahrereignis speichern, keine Duplikate des Fahrzeugdatensatzes. Bei unsicherer Identität bewusst neues Fahrzeug anlegen können. Keine automatische Zusammenführung aufgrund gleicher Modellnamen oder Kennzeichen.
+3. **Eigenes Auto erfassen:** Fahrzeug wie oben anlegen/auswählen, Besitzbeginn und optional Besitzende erfassen; fehlendes Ende = aktueller Besitz. Keine täglichen Fahrereignisse nötig. Verkauf beendet den Zeitraum; erneuter Erwerb kann einen weiteren Zeitraum desselben Fahrzeugs erzeugen. Mehrere eigene Autos gleichzeitig erlaubt.
+4. **Kennzeichenhistorie:** Ein Auto kann verschiedene Kennzeichen tragen, dasselbe Kennzeichen zu unterschiedlichen Zeiten an verschiedene Autos vergeben sein. Beispiel: HER-CT 123 vom 01.01.2021 bis einschließlich 14.07.2022 an Auto A, später an B. Historische Suche nutzt das relevante Datum und zeigt Unsicherheit an. Nutzer bestätigt eine Zuordnung. Unbekannte Gültigkeit von Mietwagenkennzeichen darf nicht zu einer erfundenen dauerhaften Zuordnung werden.
+5. **Details ergänzen:** Farbe, Ausstattung, FIN, Baujahr/Modelljahr/Erstzulassung, Hubraum, Leistung usw. freiwillig; eigene Fahrzeuge können detaillierter erfasst werden. Felder dürfen leer sein, kein Raten aus Modellname oder Bild.
+6. **Historie betrachten:** Liste/Zeitleiste mit Fahrereignissen und Besitzperioden, getrennte Garage für aktuelle/ehemalige eigene Autos, Fahrzeugdetail mit Kennzeichenhistorie, technischen Angaben und optionalem Bild. Suche und Filter. Keine Anzeige fremder Nutzerinformationen.
+7. **Bilder optional:** Modellbilder über Wikidata/Wikimedia Commons recherchieren, Nutzer wählt passenden Kandidaten. Eigenes Bild hat Vorrang, sofern Upload-Scope freigegeben. Platzhalter bei fehlendem Bild. Bilder dürfen nie das Anlegen/Lesen eines Fahrzeugs blockieren. Exakte Generation/Farbe/Ausstattung nicht garantieren. Kein Kennzeichen/FIN in externe Suchanfrage.
+
+## MVP-Abnahme
+- Nutzer A kann ein gefahrenes Modell heute und rückwirkend erfassen; unbekanntes Modell manuell erfassbar.
+- A erfasst dasselbe Mietauto später als dasselbe konkrete Fahrzeug und sieht zwei Ereignisse.
+- A kann ein Kennzeichen über Zeiträume nacheinander zwei Fahrzeugen zuordnen und anhand des Datums unterscheiden.
+- A erfasst zwei gleichzeitig besessene Autos, beendet eine Besitzperiode und sieht Garage/Historie richtig.
+- Benutzer B kann A weder lesen, erraten noch ändern (auch nicht mit direkt eingegebenen IDs).
+- Suche und Historie funktionieren bei ausgefallener Fahrzeugdaten-/Bildquelle, sobald lokale Daten verfügbar sind; manuelle Eingabe auch ohne ersten Import. Keycloak bleibt für neue Anmeldungen eine eigene Abhängigkeit. Kein Versprechen einer offlinefähigen Browser-PWA.
+- Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
+
+## Nachrangig / nicht automatisch Teil des MVP
+Statistiken (gefahrene Autos, Modelle, Marken, stärkstes Auto, Besitzdauer), Duplikat-Merge, eigener Bild-Upload, Preise/Kilometerstände, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.

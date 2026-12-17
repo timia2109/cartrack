@@ -1,0 +1,23 @@
+# Inkrementeller Umsetzungsplan
+
+Jede Etappe in kleine funktionierende Slices teilen. AGENTS.md gilt; echte lokale Commits nach validierten Slices. Keine offene Entscheidung ungefragt umsetzen. Fortschritt und offene Fragen in PROGRESS.md pflegen.
+
+| Etappe | Ergebnis / Abnahme | Beispiel-Commits |
+|---|---|---|
+| 0 – Klärung | Repo/Git/SDK prüfen, erste Entscheidungen bestätigen, Plan aktualisieren. Kein ungefragtes Remote/Scaffold. | `docs: confirm initial architecture decisions` |
+| 1 – Basis | Ein Host, Projektgrenzen, ein EF DbContext und initiale Migration, Postgres-Devsetup, Bun-SPA mit Tailwind/daisyUI. Build und Start dokumentiert. | `chore: scaffold application host`, `feat: configure PostgreSQL persistence`, `feat: scaffold Bun frontend` |
+| 2 – Auth | Gewähltes Keycloak-Modell, lokale User-ID, geschützte Endpunkte, Tests für getrennte Benutzer. | `feat: integrate Keycloak authentication`, `test: enforce user isolation` |
+| 3 – Katalog | Lokales Schema, MeterApp-Adapter, Snapshot-Fixtures, Suche, Import/Delta/Locks, Status, Ausfalltests. | `feat: add vehicle catalog`, `feat: import MeterApp snapshots`, `feat: apply catalog deltas`, `test: cover sync rollback` |
+| 4 – Fahrzeughistorie | Konkrete Fahrzeuge, manuelle Eingabe, technische Details, Ereignisse, Besitz, Kennzeichen-Zeiträume mit constraints und Lookup. Atomare Erfassung. | `feat: record vehicles and driving events`, `feat: track ownership periods`, `feat: add temporal plate assignments` |
+| 5 – SPA | Schnellerfassung, Katalogsuche, Duplikatvorschläge, Garage, Historie, Details, Fehler-/Leerzustände und responsive Bedienung. End-to-End-Tests für Kernabläufe. | `feat: add vehicle capture flow`, `feat: show garage and history` |
+| 6 – Bilder/Optionen | Nur freigegebene optionale Features; ggf. Wikimedia mit Lizenzanzeige, Offline-Fallback. | `feat: add optional model image search` |
+| 7 – Delivery | Single-Image, Compose, Startmigration, Health/Logging, CI/CD und Installationsanleitung. Smoke-Test AMD64/ARM64 soweit Umgebung erlaubt. Keine ungefragte Veröffentlichung. | `build: package single application image`, `ci: configure multi-arch builds`, `docs: add self-hosting guide` |
+
+## Definition of Done pro Slice
+- Anforderungen erfüllt, keine ungeklärte fachliche Entscheidung; Fehlerpfade und Datenschutz berücksichtigt.
+- Relevante Unit-/Integration-/UI-Tests tatsächlich ausgeführt, Build/Lint/Typecheck nach Bedarf. PostgreSQL-spezifische Funktionen gegen PostgreSQL getestet.
+- Diff geprüft, keine Secrets, keine unnötige Dependency; Dokumentation/Progress aktualisiert.
+- Lokaler Commit vorhanden, Hash/Tests dem Nutzer gemeldet. Bei Blocker keine falschen Erfolgsangaben.
+
+## MVP-Freigabe
+Sämtliche Abnahmekriterien in PRODUCT.md und CATALOG-SYNC.md erfüllt; Installation aus sauberer Umgebung dokumentiert und getestet. Isolation, Backup/Restore und Startmigration geprüft. Optionale Funktionen klar als nicht implementiert/disabled kennzeichnen. Veröffentlichung nur nach expliziter Freigabe.

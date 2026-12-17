@@ -1,0 +1,50 @@
+# Datenmodell und Invarianten
+
+Ein `CarTrackDbContext`, eine PostgreSQL-Datenbank, eine Migrationshistorie. Logische Schemas `cartrack`, `catalog`, `sync` (Vorschlag für Namen). IDs intern GUID; Zeitpunkte UTC/DateTimeOffset, fachliche Kalendertage DateOnly. Pflichtfelder, Grenzwerte und genaue Typen vor Implementierung mit Nutzer klären, sofern nicht eindeutig.
+
+```mermaid
+erDiagram
+    USER ||--o{ VEHICLE : owns_record
+    USER ||--o{ LICENSE_PLATE : records
+    MANUFACTURER ||--o{ MODEL : makes
+    MODEL ||--o{ MODEL_YEAR : includes
+    MODEL ||--o{ GENERATION : includes
+    MODEL o|--o{ VEHICLE : references
+    GENERATION o|--o{ VEHICLE : describes
+    VEHICLE ||--o{ DRIVING_EVENT : has
+    VEHICLE ||--o{ OWNERSHIP_PERIOD : has
+    VEHICLE ||--o{ PLATE_ASSIGNMENT : has
+    LICENSE_PLATE ||--o{ PLATE_ASSIGNMENT : assigned
+    VEHICLE ||--o| TECHNICAL_DETAILS : has
+    VEHICLE ||--o{ VEHICLE_IMAGE : has
+```
+
+## Private Entitäten (Kern)
+| Entität | Felder / Bedeutung |
+|---|---|
+| User | Id, Issuer, Subject, optional DisplayName, CreatedAt; unique Issuer+Subject |
+| Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, Notizen?, CreatedAt, UpdatedAt |
+| DrivingEvent | Id, VehicleId, Date, optional EndDate, UsageType?, Notes?; Datum ist fachlich, kein GPS/Tracking |
+| OwnershipPeriod | Id, VehicleId, From, Until?; optional OwnershipType/Notes; Preise/Kilometerstände nur nach Freigabe |
+| LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
+| PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, FirstObservedOn?, LastObservedOn?; ausdrücklicher Status für bestätigte vs. lediglich beobachtete Zuordnung empfohlen |
+| TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, FuelType?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, BatteryCapacityKWh?, HSN?, TSN?; optionale Felder, Auswahl vor Implementierung bestätigen |
+| VehicleImage | Id, VehicleId, SourceType, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, optional CacheReference, CreatedAt; bei Bildfeature |
+
+Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindestens Hersteller und Modell; Referenzen können fehlen. Katalogjahr, Baujahr und Erstzulassung sind unterschiedliche Fakten. Keine Ableitung nicht vorhandener Motor-/Ausstattungsdaten. Leistung in PS kann aus kW berechnet werden (metrische PS). Freitext ggf. für nicht abgedeckte Fahrzeugtypen statt falscher Pflichtwerte.
+
+## Zeitintervalle und Identität
+- UI-Beispiel 01.01.2021 bis einschließlich 14.07.2022. Empfohlen: bestätigte Zeiträume als halb-offene DB-Intervalle `[from, untilExclusive)`; Umrechnung im API/UI transparent. Benutzereingabe einschließlich Endtag und offene Enden explizit dokumentieren. Tageswechsel/gleichentags Wechsel, Teilgenauigkeit (nur Monat/Jahr) mit Nutzer klären. Enddatum vor Start ist ungültig.
+- Besitzende null bedeutet aktueller Besitz. Für Kennzeichen bedeutet null nur dann „offen gültig“, wenn der Nutzer eine bestätigte offene Zuordnung erfasst hat; eine unbekannte Grenze bei bloßer Beobachtung bedeutet nicht unendlich gültig. Status muss das eindeutig unterscheiden. Nicht automatisch ein Ende auf Basis späterer Beobachtungen erfinden.
+- Bestätigte Kennzeichenintervalle eines Benutzers dürfen sich für verschiedene Fahrzeuge nicht überschneiden (ggf. auch redundante Intervalle desselben Fahrzeugs ablehnen). PostgreSQL daterange + GiST Exclusion Constraint mit btree_gist für bestätigte Intervalle erwägen; Migrations-/Extension-Berechtigungen klären. Konflikte atomar prüfen; keine reine clientseitige Validierung. Beobachtungen als unsichere Kandidaten, nicht als bestätigte Intervalle. In Konfliktfällen Nutzer fragen/Bestätigung einholen.
+- Ein Fahrzeug kann mehrere Kennzeichen über die Zeit haben. Ob gleichzeitig mehrere Länder-/Sonderkennzeichen erlaubt sind, ist offen; keine zusätzliche Beschränkung erfinden.
+- Besitzzeiträume unterschiedlicher Fahrzeuge dürfen sich überschneiden. Überschneidende Besitzzeiträume desselben Fahrzeugs ablehnen oder als Konflikt behandeln; genaues Verhalten bestätigen.
+- Normalisierung eines Kennzeichens länderspezifisch und konservativ; Original behalten. Deutschland initial möglich, internationale Regeln nicht erfinden. Keine Kollision über Länder/Benutzer hinweg. Bei unklarer Normalisierung keinen automatischen Merge.
+- VIN/FIN optional, normalisierte Suche im Benutzerkonto; moderne 17-stellige FINs unterstützen, bei historischen Ausnahmen Validierung/Uniqueness klären. Nie extern versenden. FIN als stärkeres Indiz, aber Benutzer bestätigt Zuordnung.
+- Lookup mit Datum liefert bestätigte Zuordnung, vergangene Zuordnungen und unsichere Beobachtungen klar getrennt. Keine automatische Fahrzeug-Zusammenführung.
+
+## Katalog- und Sync-Entitäten (Vorschlag)
+Manufacturer, Model (inkl. VehicleType), ModelYear, optionale Generation/Identity, Alias, Source/Provenance, ExternalReference mit Provider/EntityType/CanonicalExternalKey, Lifecycle/Active-Status, optional CanonicalHash. ProviderState (letzte erfolgreiche Version/Hashes), SyncRun (Start/End/Status/Counts/Fehler ohne private Inhalte). Upstream-Schlüssel sind keine internen Primärschlüssel. Entfallene Katalogdatensätze bleiben referenzierbar; persönliche Snapshots/Referenzen niemals durch Import überschreiben. Reaktivierung/Umbenennung bewahren interne Identität, wenn externe Zuordnung belastbar ist.
+
+## Datenbankregeln
+FKs/Indices, unique `(issuer, subject)`, private Parent-/Child-Ownership sicherstellen (ggf. Composite FK mit UserId für beide Seiten einer Zuordnung), Katalog-FKs kein Cascade auf private Fahrzeuge. Löschpolitik, Export/Benutzerlöschung und Datenaufbewahrung vor Implementierung klären. Indizes für UserId, Fahrzeugdatum, Kennzeichen-Suche, Modellnamen; pg_trgm bei bestätigter Extension-Verfügbarkeit. Keine ungescopten globalen VIN/Kennzeichen-Lookups. EF-Migrationen beinhalten Constraints; Tests gegen echtes PostgreSQL, inklusive paralleler konkurrierender Änderungen.
