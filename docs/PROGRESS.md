@@ -100,5 +100,10 @@
 - Versionsvorgaben in Architektur und Betrieb abgeglichen. `git diff --check` ohne Befund. Keine Datenbankverbindung oder Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: target PostgreSQL 16 for deployment and testing`
 
+## 17.12.2026 — Etappe 0, PostgreSQL ohne Extensions
+- Erweiterungen ausgeschlossen. Die Absicherung konkurrierender Kennzeichenzuordnungen und das Suchverfahren bleiben offen.
+- Architektur, Datenmodell, Betriebsanforderungen und Plan abgeglichen. `git diff --check` ohne Befund. Keine Datenbankänderungen.
+- Commit: `chore: specify PostgreSQL 16 without extensions`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
