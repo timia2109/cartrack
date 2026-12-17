@@ -55,5 +55,10 @@
 - Architektur, MVP-Abnahme und Testplan abgeglichen, `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify required Keycloak user role for CarTrack access`
 
+## 17.12.2026 — Etappe 0, lokale Benutzeranlage
+- JIT-Provisioning und Benutzerfelder bestätigt. Admin-Rechte und Umgang mit laufenden Sitzungen bei Rollenentzug bleiben offen.
+- Datenmodell, Architektur und Abnahmekriterien abgeglichen, `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify just-in-time user provisioning after role verification`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

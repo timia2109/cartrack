@@ -101,9 +101,11 @@ Der ASP.NET-Core-Host übernimmt als Backend for Frontend (BFF) die Anmeldung ü
 
 Der Browser authentifiziert API-Aufrufe über ein mit ASP.NET Core Data Protection geschütztes Sitzungscookie (Secure, HttpOnly, SameSite passend zum OIDC-Ablauf). Die Schlüssel bleiben über Containerwechsel hinweg erhalten. Schreibende Anfragen erfordern CSRF-Schutz. Beim Abmelden beendet der Host die lokale Sitzung und leitet zur zentralen Abmeldung bei Keycloak weiter.
 
-Keine lokale Passwortverwaltung. Lokale Nutzeridentität anhand `(issuer, subject)` statt E-Mail/Name. JIT-Provisioning bleibt offen. Kein Vertrauen in frei gesetzte Forwarded Headers. Trusted Proxies konfigurieren.
+Keine lokale Passwortverwaltung. Lokale Nutzeridentität anhand `(issuer, subject)` statt E-Mail/Name. Kein Vertrauen in frei gesetzte Forwarded Headers. Trusted Proxies konfigurieren.
 
 Der Host prüft vor dem Erstellen der CarTrack-Sitzung, ob die validierten Keycloak-Claims die Rolle `user` für den konfigurierten CarTrack-Client enthalten. Fehlt der Nachweis, verweigert er den Zugang. Gleichnamige Realm-Rollen oder Rollen anderer Clients genügen nicht.
+
+Erst nach erfolgreicher Rollenprüfung legt der Host bei der ersten Anmeldung den lokalen Benutzer an (Just-in-Time-Provisioning). Er verwendet bei jeder weiteren Anmeldung dieselbe lokale ID und aktualisiert Anzeigename und letzten Anmeldezeitpunkt. Bei fehlender Berechtigung bleiben bestehende Daten unverändert.
 
 Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. Nutzer dürfen keine fremden Fahrzeuge/Kennzeichen verknüpfen. Unbefugte IDs ohne Informationsleck behandeln. Keine sensitiven Request-Bodies, Querystrings, FIN/Kennzeichen oder Tokens in Logs/Telemetry. Optionaler Admin nur nach klarer Rollendefinition. Ein gemeinsamer Katalog enthält niemals private Daten.
 

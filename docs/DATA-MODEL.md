@@ -22,7 +22,7 @@ erDiagram
 ## Private Entitäten (Kern)
 | Entität | Felder / Bedeutung |
 |---|---|
-| User | Id, Issuer, Subject, optional DisplayName, CreatedAt; unique Issuer+Subject |
+| User | Id (GUID), Issuer, Subject, DisplayName?, Language?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
 | Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, Notizen?, CreatedAt, UpdatedAt |
 | DrivingEvent | Id, VehicleId, Date, optional EndDate, UsageType?, Notes?; Datum ist fachlich, kein GPS/Tracking |
 | OwnershipPeriod | Id, VehicleId, From, Until?; optional OwnershipType/Notes; Preise/Kilometerstände nur nach Freigabe |
@@ -30,6 +30,8 @@ erDiagram
 | PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, FirstObservedOn?, LastObservedOn?; ausdrücklicher Status für bestätigte vs. lediglich beobachtete Zuordnung empfohlen |
 | TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, FuelType?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, BatteryCapacityKWh?, HSN?, TSN?; optionale Felder, Auswahl vor Implementierung bestätigen |
 | VehicleImage | Id, VehicleId, SourceType, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, optional CacheReference, CreatedAt; bei Bildfeature |
+
+Bei der ersten berechtigten Anmeldung erhalten `CreatedAt` und `LastLoginAt` den Anmeldezeitpunkt. Auch bei parallelen Erstanmeldungen entsteht genau ein Benutzer pro `(Issuer, Subject)`. Folgeanmeldungen aktualisieren `DisplayName` aus Keycloak und `LastLoginAt`. Die persönliche Sprachwahl (`de`, `en` oder ohne Auswahl die Browsersprache mit englischem Fallback) und `CreatedAt` bleiben erhalten. Die Benutzertabelle speichert keine Passwörter, E-Mail-Adressen oder Rollen.
 
 Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindestens Hersteller und Modell; Referenzen können fehlen. Katalogjahr, Baujahr und Erstzulassung sind unterschiedliche Fakten. Keine Ableitung nicht vorhandener Motor-/Ausstattungsdaten. Leistung in PS kann aus kW berechnet werden (metrische PS). Freitext ggf. für nicht abgedeckte Fahrzeugtypen statt falscher Pflichtwerte.
 
