@@ -4,5 +4,11 @@
 - Dokumentations-Starterpaket erstellt, keine App implementiert, keine Git-Commits ausgeführt, kein GitHub-Repository angelegt oder verändert, keine Images gebaut.
 - Nächster Schritt: Etappe 0, vorhandenes Repo und Werkzeuge prüfen, unmittelbar relevante offene Fragen klären.
 
+## 17.12.2026 — Etappe 0, Start und lokale Vorschau
+- Repository auf main mit Initialcommit vorhanden. Startmigration im Host und lokale Test-Compose-Vorschau mit vorhandenem Keycloak festgelegt. Nur Spezifikation, noch keine ausführbare Compose-Datei.
+- Git-Status, Dokumentenkonsistenz und `git diff --check` geprüft. Laufzeittests erst mit Anwendung möglich.
+- Nächster Schritt vor Umsetzung: PostgreSQL-Version, Berechtigungen und Schutz bei parallelen Starts klären.
+- Commit: `chore: specify startup migrations and local Compose preview`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

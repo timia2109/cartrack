@@ -11,14 +11,17 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - Keycloak zur Anmeldung, mehrere Nutzer möglich. Keine eigene Passwortverwaltung.
 - GitHub als Repository/Container-Build-Plattform. Regelmäßige echte lokale Commits, bei Unklarheiten fragen statt Annahmen.
 
+- 17.12.2026 – Der ASP.NET-Core-Host führt ausstehende EF-Core-Migrationen beim Anwendungsstart selbst aus. So entfällt ein separater Migrationscontainer.
+- 17.12.2026 – Eine eigene Test-Compose-Datei baut den lokalen Arbeitsstand und startet CarTrack mit einer isolierten PostgreSQL-Testdatenbank. Damit können Änderungen vor dem Commit im Browser geprüft werden. Ab Etappe 2 wird ein vorhandener Keycloak konfiguriert, um einen zusätzlichen lokalen Dienst zu vermeiden.
+
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
-.NET 10 LTS, separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Startmigration, Advisory Lock, 24h Sync, GitHub Actions GHCR Multi-Arch, Docker Compose, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Projektstruktur und Endpunkte sind Vorschläge.
+.NET 10 LTS, separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Projektstruktur und Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
-- Repo bereits vorhanden? Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend). .NET 10 LTS und Projektstruktur bestätigen. Minimal APIs vs Controller; konkrete Testbibliotheken/Dependency-Konventionen. Deutsch/Englisch für UI/Docs, ggf. i18n.
+- Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend). .NET 10 LTS und Projektstruktur bestätigen. Minimal APIs vs Controller; konkrete Testbibliotheken/Dependency-Konventionen. Deutsch/Englisch für UI/Docs, ggf. i18n.
 - Keycloak: BFF/Cookie (Empfehlung) oder SPA PKCE/JWT? Realm/Issuer/Client-Konfiguration, lokales JIT-Provisioning, wer darf sich anmelden, Admin-Rolle? Keine Geheimnisse im Chat/Repo voraussetzen.
-- PostgreSQL-Zielversion, Extension-Rechte und Startmigration; vorhandene Instanz oder Compose-Beispiel (beides unterstützbar).
+- PostgreSQL-Zielversion, Rechte für Migrationen und Extensions sowie Absicherung paralleler Starts. Für den Produktivbetrieb vorhandene Instanz oder Compose-Beispiel (beides unterstützbar).
 ### Vor Katalogimplementierung
 - Welche Fahrzeugtypen/Länder anzeigen? Passenger Car und MPV initial naheliegend, keine anderen Typen ohne Klärung ausschließen. Welche Alias-/Identity-/Generationsdaten übernehmen, Umgang mit Modelljahr vs Baujahr.
 - Importintervall und Schutzschwelle bei unerwarteten Entfällen, Retry/Timeouts; Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.

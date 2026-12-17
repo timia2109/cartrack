@@ -5,6 +5,13 @@ Ein Multi-Stage-Dockerfile: Bun installiert mit Lockfile und baut die SPA; .NET 
 
 Compose-Beispiel mit CarTrack + PostgreSQL und benanntem DB-Volume, optional externe PostgreSQL-Instanz über ConnectionString. Keycloak extern, kein Pflicht-Keycloak-Container. Optionaler persistenter DataProtection-Key-Speicher (bei Cookie-Auth) bzw. Bildspeicher nach Entscheidung. Beispiel `.env.example` enthält Platzhalter, keine Credentials. Dokumentiere DB-Backup/Restore, Upgrade, Rollback (Schema-Kompatibilität beachten), externe URL/Reverse Proxy, Keycloak Client-Setup, Rechte für Extensions und Migrationen.
 
+## Lokale Vorschau vor dem Commit (ab Etappe 1 geplant)
+Die separate Datei `compose.test.yaml` im Repository-Stamm startet CarTrack und PostgreSQL mit eigenem Testvolume. Der Build verwendet das lokale Arbeitsverzeichnis einschließlich uncommitteter Änderungen an SPA und Backend. Ein Commit, ein Push oder ein veröffentlichtes CarTrack-Image ist dafür nicht erforderlich.
+
+1. Lokale Einstellungen gemäß Beispiel setzen. Ab Etappe 2 den vorhandenen Keycloak mit passender lokaler Redirect-URI konfigurieren. Die Anleitung nennt Browser-URL und erforderliche Client-Einstellungen. Kein lokaler Keycloak-Container und keine Umgehung der Anmeldung.
+2. Mit `docker compose -f compose.test.yaml up --build` die Vorschau starten. CarTrack wartet auf die Testdatenbank, migriert sie selbst und liefert die SPA lokal aus. Änderungen nach erneutem Build im Browser prüfen.
+3. Mit `docker compose -f compose.test.yaml down` stoppen. Testdaten bleiben für den nächsten Start erhalten. Nur für einen bewussten Neustart mit leerer Testdatenbank `docker compose -f compose.test.yaml down -v` verwenden.
+
 ## Konfigurationsvertrag (Namen Vorschläge)
 - `ConnectionStrings__CarTrack`
 - `Authentication__Authority`, `Authentication__ClientId`, ggf. `Authentication__ClientSecret`, Audience nach gewähltem OIDC-Modell
@@ -15,7 +22,7 @@ Compose-Beispiel mit CarTrack + PostgreSQL und benanntem DB-Volume, optional ext
 Validiere erforderliche Konfiguration, dokumentiere Defaults und Secret-Handling. Keine realen personenbezogenen Beispieldaten. Production-Frontend nutzt relative API-Routen. Für Dev dokumentierte Origins/Redirect URIs.
 
 ## Migrationen und Health
-Ein DbContext, Migrationen beim Start vor Bereitschaft/Importer. Bei mehreren Instanzen explizite Serialisierung oder nachgewiesene EF-Migrationssperre mit kompatiblem Provider; Migration und Import nicht konkurrieren lassen. Migrationsfehler => nicht ready, klarer Fehler, keine versteckte Datenreparatur. DB-Liveness getrennt von Prozess-Liveness; Readiness nach Schema/DB verfügbar, erster Import muss nicht erfolgreich sein. Katalogstatus sichtbar als eigener Zustand; GitHub/Wikimedia-Ausfall macht Host nicht unhealthy. Health-Endpunkte ohne vertrauliche Details, strukturierte Logs und optionale OpenTelemetry.
+Der ASP.NET-Core-Host führt bei jedem Start ausstehende EF-Core-Migrationen über den gemeinsamen CarTrackDbContext aus, lokal wie in Produktion. Kein separater Migrationscontainer oder manueller Migrationsschritt. Erst danach sind Readiness und Importstart zulässig. Bei mehreren Instanzen explizite Serialisierung oder nachgewiesene EF-Migrationssperre mit kompatiblem Provider; Migration und Import nicht konkurrieren lassen. Migrationsfehler => nicht ready, klarer Fehler, keine versteckte Datenreparatur. DB-Liveness getrennt von Prozess-Liveness; Readiness nach Schema/DB verfügbar, erster Import muss nicht erfolgreich sein. Katalogstatus sichtbar als eigener Zustand; GitHub/Wikimedia-Ausfall macht Host nicht unhealthy. Health-Endpunkte ohne vertrauliche Details, strukturierte Logs und optionale OpenTelemetry.
 
 ## GitHub Actions (Vorschlag, vor Remote-Aktion bestätigen)
 PR/Branch: dotnet restore/build/test, Web `bun install --frozen-lockfile`, Typecheck, Tests, Build; PostgreSQL-Service/Testcontainers für Integration. Container Build prüfen, Smoke-Test, SPA/API/Health prüfen. Auf freigegebenem Main ggf. `edge`-Image; SemVer-Tags `vX.Y.Z` erzeugen Multi-Arch Images über Buildx/GHCR `ghcr.io/<owner>/cartrack:<version>`, ggf. `latest` nach Freigabe. GitHub Actions least privilege, `packages:write` nur Publish-Job, Secrets nicht in Fork-PRs, Actions pinnen. Kein Publish/Push durch Codex ohne Auftrag. OSS-Lizenz, Repository-Owner/Sichtbarkeit, Tags und Release-Policy offen. README Installationsbeispiele mit klarer Versionswahl; nicht behaupten, dass ein Image publiziert wurde, bevor Workflow erfolgreich war.

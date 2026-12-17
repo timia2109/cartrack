@@ -1,7 +1,7 @@
 # Softwarearchitektur
 
 ## Verbindlicher Rahmen
-Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL, ein EF Core DbContext-Typ, gemeinsame Migrationen. Der Importer ist ein registrierter Hosted Service (`BackgroundService`), kein separater Prozess. Die SPA wird in Produktion von demselben Host unter derselben Origin ausgeliefert. Keycloak ist extern. Keine Pflicht zu Redis, Broker, S3 oder Aspire.
+Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL, ein EF Core DbContext-Typ, gemeinsame Migrationen. Der Host wendet ausstehende EF-Core-Migrationen beim Start selbst an. Erst nach erfolgreicher Schemaprüfung bzw. Migration wird die Anwendung bereit und darf der Katalogimport starten. Der Importer ist ein registrierter Hosted Service (`BackgroundService`), kein separater Prozess. Die SPA wird in Produktion von demselben Host unter derselben Origin ausgeliefert. Keycloak ist extern. Keine Pflicht zu Redis, Broker, S3 oder Aspire.
 
 ```mermaid
 flowchart LR
