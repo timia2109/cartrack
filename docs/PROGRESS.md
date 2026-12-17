@@ -580,5 +580,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 154 Tests bestanden. Neuer realer Keycloak-Flow prüft lokale HTTP-Anmeldung, Cookie-Eigenschaften, CSRF und zentralen Logout mit Query-Callback. Weitere vier Tests prüfen Ablehnung von HTTP außerhalb der lokalen Entwicklungs-Origin und X-Forwarded-Proto nur über einen konfigurierten vertrauenswürdigen Proxy.
 - Commit: `feat: allow loopback HTTP authentication in development`
 
+## 17.12.2026 — Etappe 2, tatsächlicher Containerwechsel und Sitzungscookie
+- Ein reproduzierbarer optionaler Integrationstest verwendet ein lokal gebautes CarTrack-Image über `CARTRACK_TEST_APP_IMAGE`. PostgreSQL-Testfixtures besitzen ein eigenes Docker-Netzwerk, in dem Anwendungscontainer den Testdatenbankserver erreichen. Mit einem über echten Keycloak ausgestellten Cookie wurden zwei nacheinander gestartete aktuelle CarTrack-Container auf demselben isolierten Datenbankstand authentifiziert; die ursprüngliche lokale Benutzer-ID blieb identisch. Der Cookie wurde zuvor über den Testhost ausgestellt, und beide Container nutzten denselben persistenten Data-Protection-Schlüsselring. Das Testverfahren und der Befehl sind in README.md und PLAN.md dokumentiert.
+- Aktuelles ARM64-Single-Image mit SDK 10.0.405 erfolgreich gebaut. Der isolierte Containerwechsel-Test einzeln bestanden; anschließend vollständige Suite mit aktiviertem `CARTRACK_TEST_APP_IMAGE=cartrack-validation:8bf3806` ausgeführt: alle 155 Tests bestanden, davon 121 Integrationstests und 34 Unit-Tests, keine übersprungenen Tests. Release-Build (0 Warnungen, 0 Fehler). Die Anmeldung an der vorhandenen externen Keycloak-Instanz für die persönliche lokale Vorschau wartet weiter auf deren Konfiguration.
+- Commit: `feat: verify session cookies across container replacement`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

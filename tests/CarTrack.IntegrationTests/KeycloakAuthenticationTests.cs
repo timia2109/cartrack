@@ -3,6 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CarTrack.Infrastructure.Persistence;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
+using DotNet.Testcontainers.Images;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -24,6 +27,63 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
     private static Uri PublicOrigin => new(KeycloakFixture.PublicUrl);
+
+    public static bool HasBuiltCarTrackImage => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CARTRACK_TEST_APP_IMAGE"));
+
+    [Fact(Skip = "Build the local application image and set CARTRACK_TEST_APP_IMAGE to run the container-switch test.",
+        SkipUnless = nameof(HasBuiltCarTrackImage))]
+    public async Task ValidRealLoginCookieRemainsUsableAfterReplacingAnActualApplicationContainer()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var loginHost = CreateHost(connectionString, new TestClock(), developmentHttp: true);
+        using var loginClient = CreateBrowserClient(loginHost, new Uri(KeycloakFixture.DevelopmentPublicUrl));
+        using var login = await LoginAsync(loginClient, "basic");
+        Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
+        var identity = (await GetMeAsync(loginClient)).GetProperty("id").GetGuid();
+        var cookie = login.Callback.Headers.GetValues("Set-Cookie").Single(value =>
+            value.StartsWith("CarTrack.Dev.Session=", StringComparison.Ordinal)).Split(';')[0];
+
+        var image = Environment.GetEnvironmentVariable("CARTRACK_TEST_APP_IMAGE")!;
+        var containerConnectionString = PostgresFixture.GetContainerConnectionString(connectionString);
+
+        // The freshly validated session needs no IdP connection until its revalidation interval expires.
+        // Both actual containers share only the isolated PostgreSQL database and its key ring.
+        await using (var first = CreateApplicationContainer(image, containerConnectionString))
+        {
+            await first.StartAsync(CancellationToken);
+            using var client = CreateContainerClient(first, cookie);
+            Assert.Equal(identity, (await GetMeAsync(client)).GetProperty("id").GetGuid());
+        }
+
+        await using var replacement = CreateApplicationContainer(image, containerConnectionString);
+        await replacement.StartAsync(CancellationToken);
+        using var replacementClient = CreateContainerClient(replacement, cookie);
+        Assert.Equal(identity, (await GetMeAsync(replacementClient)).GetProperty("id").GetGuid());
+    }
+
+    private IContainer CreateApplicationContainer(string image, string connectionString) => new ContainerBuilder(image)
+        .WithImagePullPolicy(PullPolicy.Never)
+        .WithNetwork(postgres.Network)
+        .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+        .WithEnvironment("ConnectionStrings__CarTrack", connectionString)
+        .WithEnvironment("Authentication__Authority", keycloak.Authority)
+        .WithEnvironment("Authentication__ClientId", KeycloakFixture.ClientId)
+        .WithEnvironment("Authentication__ClientSecret", keycloak.ClientSecret)
+        .WithEnvironment("App__PublicUrl", KeycloakFixture.DevelopmentPublicUrl)
+        .WithPortBinding(8080, true)
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(8080)
+            .ForPath("/health/ready"), strategy => strategy.WithTimeout(TimeSpan.FromMinutes(2))))
+        .Build();
+
+    private static HttpClient CreateContainerClient(IContainer container, string cookie)
+    {
+        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+        {
+            BaseAddress = new UriBuilder("http", container.Hostname, container.GetMappedPublicPort(8080)).Uri,
+        };
+        client.DefaultRequestHeaders.Add("Cookie", cookie);
+        return client;
+    }
 
     [Fact]
     public async Task DevelopmentLoopbackHttpUsesSeparateCookiesAndRealQueryModeLoginAndLogout()

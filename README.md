@@ -57,6 +57,13 @@ Die Integrationstests benötigen Docker und verwenden eigene kurzlebige PostgreS
 dotnet test --solution CarTrack.slnx -c Release
 ```
 
+Der zusätzliche Containerwechsel-Test prüft ein über echten Keycloak ausgestelltes Sitzungscookie an zwei nacheinander gestarteten CarTrack-Containern mit derselben isolierten PostgreSQL-Datenbank. Er verwendet ein zuvor lokal gebautes Image; ohne `CARTRACK_TEST_APP_IMAGE` wird dieser einzelne Test übersprungen.
+
+```sh
+docker build -t cartrack-validation:container-test .
+CARTRACK_TEST_APP_IMAGE=cartrack-validation:container-test dotnet test --solution CarTrack.slnx -c Release
+```
+
 Die Entwicklung erfolgt mit kleinen lokalen Commits auf `main`. Die Arbeitsregeln stehen in `AGENTS.md`; einen Push oder die Veröffentlichung von Images separat freigeben.
 
 ## Dokumente

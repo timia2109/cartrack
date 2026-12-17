@@ -1,3 +1,5 @@
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Networks;
 using Npgsql;
 using Testcontainers.PostgreSql;
 using Xunit;
@@ -7,15 +9,24 @@ namespace CarTrack.IntegrationTests;
 public sealed class PostgresFixture : IAsyncLifetime
 {
     private readonly string appPassword = Guid.NewGuid().ToString("N");
-    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:16.16-trixie")
-        .WithDatabase("postgres")
-        .WithUsername("bootstrap")
-        .WithPassword(Guid.NewGuid().ToString("N"))
-        .Build();
+    private readonly PostgreSqlContainer container;
+    public INetwork Network { get; } = new NetworkBuilder().Build();
+
+    public PostgresFixture()
+    {
+        container = new PostgreSqlBuilder("postgres:16.16-trixie")
+            .WithDatabase("postgres")
+            .WithUsername("bootstrap")
+            .WithPassword(Guid.NewGuid().ToString("N"))
+            .WithNetwork(Network)
+            .WithNetworkAliases("postgres")
+            .Build();
+    }
 
     public async ValueTask InitializeAsync()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
+        await Network.CreateAsync(cancellationToken);
         await container.StartAsync(cancellationToken);
 
         await using var connection = new NpgsqlConnection(container.GetConnectionString());
@@ -52,5 +63,18 @@ public sealed class PostgresFixture : IAsyncLifetime
         }.ConnectionString;
     }
 
-    public ValueTask DisposeAsync() => container.DisposeAsync();
+    public static string GetContainerConnectionString(string hostConnectionString) =>
+        new NpgsqlConnectionStringBuilder(hostConnectionString) { Host = "postgres", Port = 5432 }.ConnectionString;
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await container.DisposeAsync();
+        }
+        finally
+        {
+            await Network.DisposeAsync();
+        }
+    }
 }
