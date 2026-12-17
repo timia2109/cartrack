@@ -1,4 +1,6 @@
+using CarTrack.Application.Catalog;
 using CarTrack.Application.Users;
+using CarTrack.Infrastructure.Persistence.Catalog;
 using CarTrack.Infrastructure.Persistence.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +19,7 @@ public static class DatabaseConfiguration
 
         services.AddScoped<DatabaseMigrator>();
         services.AddScoped<CatalogImportLease>();
+        services.AddScoped<ICatalogCoreStaging, PostgresCatalogCoreStaging>();
         services.AddScoped<IUserProvisioner, PostgresUserProvisioner>();
         return services;
     }

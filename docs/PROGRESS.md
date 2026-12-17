@@ -519,5 +519,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 93 Tests bestanden. Neuer Test prüft die sechs Ressourcen einschließlich 64-Bit-Schlüsseln, Unicode, CSV-Zitierung, zusammengesetzter Modellidentität und fehlender/leerer optionaler Felder. Diese Zwischen-Datensätze bilden die Grundlage für PostgreSQL-Staging; die dauerhafte Katalogstruktur und optionalen Identity-Tabellen werden nach Freigabe abgebildet.
 - Commit: `feat: map MeterApp core snapshot rows`
 
+## 17.12.2026 — Etappe 3, PostgreSQL-Staging der Kerndaten
+- Der Application-Vertrag `ICatalogCoreStaging` und seine PostgreSQL-Implementierung übernehmen die sechs Core-Ressourcen per binärem Npgsql-COPY in transaktionsgebundene temporäre Tabellen. Die bestehende Datenbankphase der Importsperre und eine aktive Transaktion desselben Job-DbContext sind Voraussetzung. Primärschlüssel und Fremdschlüssel schützen insbesondere die zusammengesetzte Modellidentität, konsistente Herstellerreferenzen der Modelljahre und Quellenzuordnungen. Staging-Tabellen werden bei Commit oder Rollback automatisch entfernt.
+- Release-Build (0 Warnungen, 0 Fehler), alle 103 Tests bestanden. Zehn neue reale PostgreSQL-16-Tests prüfen 64-Bit-IDs, gleichnamige externe Modellschlüssel unterschiedlicher Typen, Unicode, Null/Leertext, transaktions- und sitzungsgebundene Sichtbarkeit, sieben Schlüsselkonflikte, Wiederholung nach Rollback, fehlende Sperre/Transaktion und Abbruch während COPY. In den bereits temporär geprüften Originaldaten von v2.155.0 sind sämtliche Core-Fremdschlüssel aufgelöst. Die Datenbanktests verwenden fiktive Daten.
+- Commit: `feat: stage core catalog rows in PostgreSQL`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
