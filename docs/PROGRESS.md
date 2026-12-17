@@ -345,5 +345,10 @@
 - Architektur und Entscheidungsprotokoll abgeglichen. `git diff --check` ohne Befund. Keine Pakete installiert oder UI-Tests ausgeführt.
 - Commit: `chore: specify frontend libraries and session cache isolation`
 
+## 17.12.2026 — Etappe 0, Logging und Monitoring
+- JSON-Logging, Health-Endpunkte und optionale OpenTelemetry bestätigt. Compose-Beispiel für den Betrieb bleibt offen.
+- Start- und Ausfallregeln mit Betriebsprüfungen abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify structured logging and health checks`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

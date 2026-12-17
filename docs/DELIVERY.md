@@ -49,7 +49,7 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 - `VehicleImages__MaxUploadBytes` (20 MB pro Datei, 20 000 000 Bytes)
 - `VehicleImages__MaxImagesPerVehicle` (20 Bilder)
 - `VehicleImages__MaxEdgePixels` (2 560 Pixel), `VehicleImages__ThumbnailMaxEdgePixels` (400 Pixel)
-- Logging und optional OTLP-Endpoint (keine Pflicht)
+- `Logging__LogLevel__Default` (Standard `Information`), optionaler OTLP-Endpunkt
 
 Validiere erforderliche Konfiguration, dokumentiere Defaults und Secret-Handling. Keine realen personenbezogenen Beispieldaten. Production-Frontend nutzt relative API-Routen. Für Dev dokumentierte Origins/Redirect URIs.
 
@@ -65,7 +65,15 @@ Vor der Prüfung auf ausstehende Migrationen fordert der Host denselben exklusiv
 
 Bei Zeitüberschreitung oder Migrationsfehler bricht der Start mit einer verständlichen Fehlermeldung ab. Erst nach erfolgreicher Prüfung, gegebenenfalls Migration und Freigabe der Sperre darf der Host Bereitschaft melden und Hintergrunddienste starten.
 
-DB-Liveness getrennt von Prozess-Liveness; Readiness nach Schema/DB verfügbar, erster Import muss nicht erfolgreich sein. Katalogstatus sichtbar als eigener Zustand; GitHub/Wikimedia-Ausfall macht Host nicht unhealthy. Health-Endpunkte ohne vertrauliche Details, strukturierte Logs und optionale OpenTelemetry.
+- `/health/live` prüft die Reaktionsfähigkeit des Prozesses unabhängig von Datenbank und externen Diensten.
+- `/health/ready` meldet Bereitschaft erst nach erfolgreicher Startmigration und bei erreichbarer Datenbank mit verfügbarem Schema. Der erste Katalogimport darf noch ausstehen.
+
+Beide Endpunkte geben keine vertraulichen Details aus. GitHub- und Wikimedia-Ausfälle ändern den Health-Status nicht. Der Katalogstatus bleibt separat sichtbar.
+
+## Logging und Monitoring
+Das integrierte .NET-Logging schreibt strukturiertes JSON auf die Standardausgabe des Containers. Das Log-Level ist konfigurierbar und steht standardmäßig auf `Information`. Erfasst werden Start und Herunterfahren, Datenbankmigrationen, Katalogimporte mit Laufzeit, automatische Hintergrundaufgaben, Fehler und unerwartete Ausnahmen.
+
+OpenTelemetry ist optional aktivierbar. Der Betrieb setzt keinen externen Monitoring-Dienst voraus. Logs und Telemetrie enthalten auch in Fehlerfällen keine FINs, Kennzeichen, persönlichen Fahrzeugdaten, Passwörter, Tokens, sonstigen Geheimnisse, Querystrings oder vollständigen Request-Bodies.
 
 ## GitHub Actions (Vorschlag, vor Remote-Aktion bestätigen)
 PR/Branch: `dotnet restore --locked-mode` mit eingecheckten NuGet-Lockfiles, anschließend Build und Tests, Web `bun install --frozen-lockfile`, Typecheck, Tests, Build; kurzlebige PostgreSQL-Container über Testcontainers für Datenbanktests. Container Build prüfen, Smoke-Test, SPA/API/Health prüfen. Auf freigegebenem Main ggf. `edge`-Image; SemVer-Tags `vX.Y.Z` erzeugen Multi-Arch Images über Buildx/GHCR `ghcr.io/<owner>/cartrack:<version>`, ggf. `latest` nach Freigabe. GitHub Actions least privilege, `packages:write` nur Publish-Job, Secrets nicht in Fork-PRs, Actions pinnen. Kein Publish/Push durch Codex ohne Auftrag. OSS-Lizenz, Repository-Owner/Sichtbarkeit, Tags und Release-Policy offen. README Installationsbeispiele mit klarer Versionswahl; nicht behaupten, dass ein Image publiziert wurde, bevor Workflow erfolgreich war.
