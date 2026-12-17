@@ -585,5 +585,10 @@
 - Aktuelles ARM64-Single-Image mit SDK 10.0.405 erfolgreich gebaut. Der isolierte Containerwechsel-Test einzeln bestanden; anschließend vollständige Suite mit aktiviertem `CARTRACK_TEST_APP_IMAGE=cartrack-validation:8bf3806` ausgeführt: alle 155 Tests bestanden, davon 121 Integrationstests und 34 Unit-Tests, keine übersprungenen Tests. Release-Build (0 Warnungen, 0 Fehler). Die Anmeldung an der vorhandenen externen Keycloak-Instanz für die persönliche lokale Vorschau wartet weiter auf deren Konfiguration.
 - Commit: `feat: verify session cookies across container replacement`
 
+## 17.12.2026 — Etappe 4, inklusive Enddaten und gemessene Tachodifferenz
+- Bestätigte Intervalle wechseln erst nach dem letzten möglichen Tag ihrer erfassten Enddatumspräzision auf beendet. Gemessene Tachodifferenz aus zwei optionalen nicht negativen Ständen als reine Domänenberechnung umgesetzt; fehlende Stände ergeben einen unbekannten Wert, rückläufige Stände einen Warnhinweis ohne negative Strecke. Die Behandlung manueller Strecken/Korrekturkonflikte folgt nach Review-Punkt 9.
+- Release-Build (0 Warnungen, 0 Fehler), alle 38 Unit-Tests (vier neue Fälle für Tages-, Monats- und Jahresende, offene Intervalle sowie optionale, rückläufige und negative Kilometerstände) bestanden. Der zuletzt vollständig ausgeführte Integrationsteststand beträgt 121 bestandene Tests.
+- Commit: `feat: calculate measured mileage and inclusive interval ends`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

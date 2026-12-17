@@ -88,6 +88,24 @@ public sealed class HistoricalDateTests
         AssertOverlap(DateIntervalOverlap.Definite, open, new(new(2025), null));
     }
 
+    [Fact]
+    public void ConfirmedIntervalsEndAfterTheLastDayOfTheSuppliedPrecision()
+    {
+        var start = new HistoricalDate(2023);
+        var day = new ConfirmedDateInterval(start, new HistoricalDate(2024, 2, 15));
+        Assert.False(day.HasEndedOn(new DateOnly(2024, 2, 15)));
+        Assert.True(day.HasEndedOn(new DateOnly(2024, 2, 16)));
+
+        var month = new ConfirmedDateInterval(start, new HistoricalDate(2024, 2));
+        Assert.False(month.HasEndedOn(new DateOnly(2024, 2, 29)));
+        Assert.True(month.HasEndedOn(new DateOnly(2024, 3, 1)));
+
+        var year = new ConfirmedDateInterval(start, new HistoricalDate(2024));
+        Assert.False(year.HasEndedOn(new DateOnly(2024, 12, 31)));
+        Assert.True(year.HasEndedOn(new DateOnly(2025, 1, 1)));
+        Assert.False(new ConfirmedDateInterval(start, null).HasEndedOn(DateOnly.MaxValue));
+    }
+
     private static ConfirmedDateInterval Day(int year, int month, int day) => new(new(year, month, day), new(year, month, day));
 
     private static void AssertOverlap(DateIntervalOverlap expected, ConfirmedDateInterval first, ConfirmedDateInterval second)

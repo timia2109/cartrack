@@ -23,6 +23,8 @@ public sealed record ConfirmedDateInterval
     public HistoricalDate Start { get; }
     public HistoricalDate? End { get; }
 
+    public bool HasEndedOn(DateOnly date) => End is not null && date > End.Latest;
+
     public DateIntervalOverlap OverlapWith(ConfirmedDateInterval other)
     {
         ArgumentNullException.ThrowIfNull(other);
