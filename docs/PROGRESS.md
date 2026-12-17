@@ -524,5 +524,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 103 Tests bestanden. Zehn neue reale PostgreSQL-16-Tests prüfen 64-Bit-IDs, gleichnamige externe Modellschlüssel unterschiedlicher Typen, Unicode, Null/Leertext, transaktions- und sitzungsgebundene Sichtbarkeit, sieben Schlüsselkonflikte, Wiederholung nach Rollback, fehlende Sperre/Transaktion und Abbruch während COPY. In den bereits temporär geprüften Originaldaten von v2.155.0 sind sämtliche Core-Fremdschlüssel aufgelöst. Die Datenbanktests verwenden fiktive Daten.
 - Commit: `feat: stage core catalog rows in PostgreSQL`
 
+## 17.12.2026 — Etappe 3, Entfallschutz
+- Die bereits bestätigte Entfallregel ist als gemeinsamer Application-Domänenvertrag umgesetzt. Hersteller, Modelle und Modelljahre werden getrennt anhand des zuvor aktiven Bestands und der darin fehlenden Datensätze geprüft. Der Grenzwert (standardmäßig 10 %) ist einschließlich, ohne Prozent-Rundung. Verletzungen liefern die betroffenen Gruppen, Ausgangszahlen, Entfälle und Grenzwert für Fehlerkategorie und Importhistorie. Die Regel wird beim späteren transaktionalen Delta-Merge auf die aus PostgreSQL ermittelten Zähler angewendet.
+- Release-Build (0 Warnungen, 0 Fehler), alle 110 Tests bestanden. Sieben neue Regeltests prüfen exakte und überschrittene Grenzen je Gruppe, konfigurierten Grenzwert, fehlende Vergleichsbasis, mehrere gleichzeitig betroffene Gruppen sowie 64-Bit-Anzahlen. Der End-to-End-Abgleich mit neuen, reaktivierten und fehlenden Einträgen folgt nach Bestätigung des dauerhaften Datenmodells.
+- Commit: `feat: enforce catalog retirement limits`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
