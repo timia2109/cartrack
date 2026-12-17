@@ -350,5 +350,10 @@
 - Start- und Ausfallregeln mit Betriebsprüfungen abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify structured logging and health checks`
 
+## 17.12.2026 — Etappe 0, Compose-Varianten
+- Drei Compose-Dateien und zwei Konfigurationsvorlagen spezifiziert. GHCR-Tags und Release-Automation bleiben offen.
+- Varianten und Abnahmeplan abgeglichen. `git diff --check` ohne Befund. Keine Compose-Dateien erstellt oder gestartet.
+- Commit: `chore: specify production and local Compose variants`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
