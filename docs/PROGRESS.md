@@ -493,5 +493,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 52 Tests bestanden, davon 14 neue Archiv-/Manifesttests mit fiktiven Dateien (exaktes Größenlimit, Überschreitung um ein Byte, fehlende und doppelte Ressourcen, Path-Traversal, Symlinks, Hashfehler, fehlerhafter Manifestvertrag und Abbruch). Zusätzlich die beiden realen Referenzarchive mit den neuen .NET-Klassen temporär geprüft: je 16 Dateien, insgesamt 18.767.152 bzw. 18.769.151 Byte. Keine neue Bibliothek.
 - Commit: `feat: validate and extract MeterApp snapshots`
 
+## 17.12.2026 — Etappe 3, CSV-Feldvalidierung
+- Streaming-Reader mit .NET `TextFieldParser` verarbeitet UTF-8, BOM, CSV-Quoting, mehrzeilige Werte, unveränderte Textfelder und 64-Bit-Ganzzahlen. Manifestheader, Feldtypen, Pflichtwerte und tatsächliche Zeilenanzahl werden bei vollständiger Enumeration geprüft; der Abgleich der Primär- und Fremdschlüssel mit Staging folgt mit der Datenbankphase.
+- Release-Build (0 Warnungen, 0 Fehler), alle 66 Tests bestanden. 14 neue CSV-Fälle mit fiktiven Daten prüfen Unicode, Quotes, optionale Spalten, ungültige Zeilenzahl/Spalten, Integerüberlauf, ungültiges UTF-8 und Abbruch. Zusätzlich wurden mit dem .NET-Reader alle 16 Dateien beider tatsächlicher Referenzstände gelesen: 564.287 Zeilen in v2.154.0 und 564.354 in v2.155.0. Keine neue Bibliothek, keine realen Katalogdaten in Git.
+- Commit: `feat: stream and validate MeterApp CSV rows`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
