@@ -26,6 +26,8 @@ Das Testvolume bleibt beim Stoppen erhalten. Das produktive Deployment folgt in 
 
 Der Host benötigt das in `global.json` fixierte .NET SDK, Bun 1.4.4 und eine eigene PostgreSQL-16-Datenbank mit den [Berechtigungen aus der Spezifikation](docs/DELIVERY.md#datenbankberechtigungen). `ConnectionStrings__CarTrack` über die lokale, nicht eingecheckte Konfiguration bereitstellen.
 
+Das aktuelle .NET SDK ist 10.0.405 mit Runtime 10.0.16. Bei einer parallelen lokalen Installation in `~/.dotnet/cartrack-10.0.405` dieses Verzeichnis vor dem Build in der Shell an die Spitze von `PATH` setzen: `export PATH="$HOME/.dotnet/cartrack-10.0.405:$PATH"`.
+
 Für die Anmeldung benötigt der Host zusätzlich `Authentication__Authority` (HTTPS-Issuer des Keycloak-Realms), `Authentication__ClientId`, `Authentication__ClientSecret` (lokal als Secret) und `App__PublicUrl` (öffentliche HTTPS-Origin). Keycloak muss den Authorization-Code-Flow mit PKCE, die passenden Client-Rollen und die Client-ID als Access-Token-Audience bereitstellen. Exakt `<App__PublicUrl>/signin-oidc` und `<App__PublicUrl>/signout-callback-oidc` als Anmelde- bzw. Abmelde-Rücksprung-URI registrieren. Bei TLS-Terminierung müssen die IP-Adressen bzw. CIDR-Netze des Reverse Proxys explizit in `App__TrustedProxies` bzw. `App__TrustedNetworks` konfiguriert werden. Die öffentliche Browser-Origin muss den konfigurierten Rücksprung-URIs entsprechen.
 
 Frontend vorbereiten und in das generierte `wwwroot` des Hosts bauen.

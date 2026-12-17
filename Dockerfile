@@ -5,7 +5,7 @@ RUN bun install --frozen-lockfile
 COPY src/CarTrack.Web/ ./
 RUN bun run typecheck && bun test && bun run build
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.401-noble AS backend-build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble AS backend-build
 WORKDIR /workspace
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY src/ ./src/

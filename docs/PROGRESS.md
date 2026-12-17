@@ -559,5 +559,10 @@
 - Die Nutzerantworten in DECISIONS.md bestätigen HTTP für die lokale Entwicklungs-Vorschau, HTTPS-Terminierung am Reverse Proxy in Produktion, die vorgeschlagenen Routen für persönliche Spracheinstellungen und direkten Admin-Status sowie das Sicherheitsupdate von .NET SDK 10.0.401 auf 10.0.405. Die Entscheidungen wurden in den verbindlichen Abschnitt übernommen; das bestehende Keycloak-Issuer-/Client-Setup und die konkrete öffentliche Vorschau-Origin stehen weiter aus. Die entsprechenden Implementierungs- und Test-Slices folgen.
 - Commit: `chore: confirm preview origin preferences and SDK update`
 
+## 17.12.2026 — Etappe 2, bestätigtes .NET-Sicherheitsupdate
+- Microsoft-Release-Metadaten für SDK 10.0.405 (Runtime 10.0.16) abgerufen, macOS ARM64 SDK-Archiv mit der offiziellen SHA-512-Prüfsumme erfolgreich geprüft und SDK separat in `~/.dotnet/cartrack-10.0.405` installiert. Bestehende SDK-Installationen und Shell-Profile erhalten. `global.json` und SDK-Stage des Dockerfiles auf 10.0.405 aktualisiert. Der genaue Microsoft-SDK-Image-Tag ist für AMD64 und ARM64 verfügbar; Runtime-Tag bleibt 10.0.16.
+- Mit installiertem SDK 10.0.405: Locked Restore, Release-Build (0 Warnungen, 0 Fehler), alle 148 Unit-/Integrationstests bestanden. Der aktuelle Docker-Single-Image-Build mit dem neuen SDK-Tag war ebenfalls erfolgreich (ARM64). NuGet-Lockfiles unverändert.
+- Commit: `chore: update dotnet SDK to 10.0.405`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
