@@ -18,6 +18,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Npgsql;
 using Xunit;
 
 namespace CarTrack.IntegrationTests;
@@ -29,6 +30,59 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
     private static Uri PublicOrigin => new(KeycloakFixture.PublicUrl);
 
     public static bool HasBuiltCarTrackImage => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CARTRACK_TEST_APP_IMAGE"));
+
+    [Fact]
+    public async Task RestoredBackupRetainsTheUserAndKeyRingButInvalidatedSessionsRequireNewLogin()
+    {
+        var sourceConnectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var destinationConnectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        await using var sourceHost = CreateHost(sourceConnectionString, clock);
+        using var sourceClient = CreateBrowserClient(sourceHost);
+        using var login = await LoginAsync(sourceClient, "basic");
+        Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
+        var identity = (await GetMeAsync(sourceClient)).GetProperty("id").GetGuid();
+        var csrf = (await sourceClient.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString()!;
+        using (var language = await SetLanguageAsync(sourceClient, "de", csrf))
+            Assert.Equal(HttpStatusCode.NoContent, language.StatusCode);
+        var cookie = SessionCookie(login.Callback).Split(';')[0];
+
+        await postgres.BackupAndRestoreAsync(sourceConnectionString, destinationConnectionString, CancellationToken);
+
+        // The restored key ring and sessions are both present in the archive. As part of the restore
+        // procedure, invalidate the sessions before exposing the restored application.
+        await using (var restoredConnection = new NpgsqlConnection(destinationConnectionString))
+        {
+            await restoredConnection.OpenAsync(CancellationToken);
+            await using var keys = new NpgsqlCommand("SELECT count(*) FROM public.\"DataProtectionKeys\"", restoredConnection);
+            Assert.True(Assert.IsType<long>(await keys.ExecuteScalarAsync(CancellationToken)) > 0);
+            await using var sessions = new NpgsqlCommand("DELETE FROM public.\"UserSessions\"", restoredConnection);
+            Assert.Equal(1, await sessions.ExecuteNonQueryAsync(CancellationToken));
+        }
+
+        await using var restoredHost = CreateHost(destinationConnectionString, clock);
+        using var oldCookieClient = restoredHost.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = PublicOrigin,
+            AllowAutoRedirect = false,
+            HandleCookies = false,
+        });
+        oldCookieClient.DefaultRequestHeaders.Add("Cookie", cookie);
+        using var invalidated = await oldCookieClient.GetAsync("/api/v1/me", CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, invalidated.StatusCode);
+
+        using var freshClient = CreateBrowserClient(restoredHost);
+        using var freshLogin = await LoginAsync(freshClient, "basic");
+        Assert.Equal(HttpStatusCode.Redirect, freshLogin.Callback.StatusCode);
+        var restoredUser = await GetMeAsync(freshClient);
+        Assert.Equal(identity, restoredUser.GetProperty("id").GetGuid());
+        Assert.Equal("de", restoredUser.GetProperty("language").GetString());
+
+        // The original isolated database was not changed by the restore.
+        var originalUser = await GetMeAsync(sourceClient);
+        Assert.Equal(identity, originalUser.GetProperty("id").GetGuid());
+        Assert.Equal("de", originalUser.GetProperty("language").GetString());
+    }
 
     [Fact(Skip = "Build the local application image and set CARTRACK_TEST_APP_IMAGE to run the container-switch test.",
         SkipUnless = nameof(HasBuiltCarTrackImage))]

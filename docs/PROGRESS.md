@@ -590,5 +590,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 38 Unit-Tests (vier neue Fälle für Tages-, Monats- und Jahresende, offene Intervalle sowie optionale, rückläufige und negative Kilometerstände) bestanden. Der zuletzt vollständig ausgeführte Integrationsteststand beträgt 121 bestandene Tests.
 - Commit: `feat: calculate measured mileage and inclusive interval ends`
 
+## 17.12.2026 — Etappe 7, reale Sicherungs- und Rücksicherungsprüfung
+- Die bereits bestätigte Backup-/Restore-Regel aus Review-Punkt 13 mit PostgreSQL 16 überprüft: `pg_dump` erzeugt ein Custom-Archiv der isolierten Testdatenbank, `pg_restore` übernimmt es mit der eingeschränkten Anwendungsrolle in eine zweite leere Datenbank. Die Archivdatei wird ausschließlich im kurzlebigen PostgreSQL-Testcontainer gespeichert und anschließend gelöscht. Datenbank-Schlüsselring und Sitzung vorhanden; nach der ausdrücklich vorgesehenen Session-Invalidierung wird das alte Cookie abgelehnt. Eine erneute echte Keycloak-Anmeldung erhält lokale Benutzer-ID und gespeicherte Sprache. Die Ausgangsdatenbank bleibt zugänglich.
+- Release-Build (0 Warnungen, 0 Fehler), der neue Backup-/Restore-Test einzeln und alle 160 Tests der vollständigen Suite mit aktivem Containerwechsel-Test bestanden. Das erprobte Sicherungs-/Restore-Verfahren und die erforderlichen Datenbank-/TEMPORARY-Rechte sind in DELIVERY.md dokumentiert. Die endgültige Backup-Abnahme mit Fahrzeug-, Katalog- und Bilddaten folgt nach deren Umsetzung.
+- Commit: `feat: verify database restore and session invalidation`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

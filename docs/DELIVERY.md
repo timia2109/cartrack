@@ -22,6 +22,27 @@ Der Data-Protection-Schlüsselring liegt in PostgreSQL und ist Teil der Datenban
 
 Vor jedem Upgrade ist ein wiederherstellbares Backup erforderlich. Bei einem inkompatiblen Schema verweigert eine ältere CarTrack-Version den Start. Für einen Rollback die passende Anwendung und den gesicherten Datenstand gemeinsam wiederherstellen. Nach einer Rücksicherung alte Sitzungen vor Freigabe der Anwendung invalidieren. Lokale Secrets bleiben außerhalb von Git und Docker-Buildkontext.
 
+### Sicherung und Wiederherstellung mit PostgreSQL 16
+
+Vor einem Upgrade die laufende Anwendungsversion und den Image-Tag festhalten und alle CarTrack-Instanzen stoppen, damit nach dem Sicherungszeitpunkt keine Fahrzeugdaten mehr geändert werden. Die Datenbank und ihre eingeschränkte Anwendungsrolle bleiben für die Sicherung erreichbar. Die PostgreSQL-Verbindungsparameter lokal über `PGHOST`, `PGPORT`, `PGUSER` und eine geschützte Passwortdatei (`PGPASSFILE`) bereitstellen. `SOURCE_DB` bezeichnet die zu sichernde CarTrack-Datenbank. `BACKUP_FILE` bezeichnet eine geschützte, neu anzulegende Archivdatei außerhalb des Git-Repositories.
+
+```sh
+umask 077
+pg_dump --format=custom --no-acl --dbname "$SOURCE_DB" --file "$BACKUP_FILE"
+pg_restore --list "$BACKUP_FILE"
+```
+
+Die Sicherung enthält die Tabellen, Indizes, Migrationshistorie, Fahrzeugdaten, Sitzungen und den Schlüsselring. Aufbewahrung und Zugriff entsprechend schützen. Vor dem Upgrade eine Wiederherstellung in einer separaten, leeren Datenbank prüfen. Diese lässt der PostgreSQL-Administrator mit einer eingeschränkten CarTrack-Anwendungsrolle und den beschriebenen Rechten auf `public` anlegen. `RESTORE_DB` bezeichnet ausschließlich diese neue Datenbank. Die Wiederherstellung wird unter der vorgesehenen Anwendungsrolle ausgeführt.
+
+```sh
+pg_restore --no-owner --no-acl --single-transaction --exit-on-error \
+  --dbname "$RESTORE_DB" "$BACKUP_FILE"
+psql --set ON_ERROR_STOP=1 --dbname "$RESTORE_DB" \
+  --command 'DELETE FROM public."UserSessions";'
+```
+
+Vor Freigabe den richtigen Zielnamen und die erfolgreich abgeschlossene Wiederherstellung prüfen. Die Sitzungsinvalidierung muss vor dem ersten Start der wiederhergestellten Instanz erfolgen. CarTrack mit der zur Sicherung passenden Anwendungsversion und dem Connection String der wiederhergestellten Datenbank starten, Readiness und erhaltene Daten prüfen und eine erneute Anmeldung verlangen. Auch bei einem Rollback auf diese Weise in eine neue Datenbank wiederherstellen und die passende Anwendungsversion verwenden. Die gesicherte Ausgangsdatenbank bleibt bis zur erfolgreichen Prüfung verfügbar.
+
 ## Lokale Vorschau vor dem Commit (ab Etappe 1 verfügbar)
 Die separate Datei `compose.test.yaml` im Repository-Stamm startet CarTrack und PostgreSQL 16 mit eigenem Testvolume. Der Build verwendet das lokale Arbeitsverzeichnis einschließlich uncommitteter Änderungen an SPA und Backend. Ein Commit, ein Push oder ein veröffentlichtes CarTrack-Image ist dafür nicht erforderlich.
 
@@ -74,7 +95,7 @@ Validiere erforderliche Konfiguration, dokumentiere Defaults und Secret-Handling
 ## Datenbankberechtigungen
 Für CarTrack werden auf der vorhandenen PostgreSQL-16-Instanz eine eigene Datenbank `cartrack` und eine dedizierte Login-Rolle `cartrack` bereitgestellt. Der Host verwendet pro Umgebung einen einzigen Connection String für Startmigrationen, API und Hintergrunddienste.
 
-Die Rolle benötigt `USAGE` und `CREATE` auf dem vorhandenen Schema `public` und darf ihre eigenen Tabellen und Indizes ändern. CarTrack legt keine weiteren Schemas an. Diese Rechte bleiben im laufenden Betrieb bestehen. Die Rolle erhält keine Superuser-, Datenbankerstellungs- oder Rollenverwaltungsrechte (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`). Die lokale Vorschau verwendet dieselben Rollenbeschränkungen in ihrer isolierten Testdatenbank.
+Die Rolle benötigt `CONNECT` und `TEMPORARY` auf der CarTrack-Datenbank sowie `USAGE` und `CREATE` auf dem vorhandenen Schema `public` und darf ihre eigenen Tabellen und Indizes ändern. Die temporären Import-Staging-Tabellen werden von PostgreSQL je Sitzung verwaltet. Dauerhafte CarTrack-Tabellen liegen in `public`. Diese Rechte bleiben im laufenden Betrieb bestehen. Die Rolle erhält keine Superuser-, Datenbankerstellungs- oder Rollenverwaltungsrechte (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`). Die lokale Vorschau verwendet dieselben Rollenbeschränkungen in ihrer isolierten Testdatenbank.
 
 Bei der Initialisierung durch Compose wird die eingeschränkte Anwendungsrolle getrennt vom privilegierten Bootstrap-Benutzer angelegt.
 

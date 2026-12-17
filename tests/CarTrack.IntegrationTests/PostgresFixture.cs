@@ -66,6 +66,32 @@ public sealed class PostgresFixture : IAsyncLifetime
     public static string GetContainerConnectionString(string hostConnectionString) =>
         new NpgsqlConnectionStringBuilder(hostConnectionString) { Host = "postgres", Port = 5432 }.ConnectionString;
 
+    public async Task BackupAndRestoreAsync(string sourceConnectionString, string destinationConnectionString,
+        CancellationToken cancellationToken)
+    {
+        var source = new NpgsqlConnectionStringBuilder(sourceConnectionString).Database!;
+        var destination = new NpgsqlConnectionStringBuilder(destinationConnectionString).Database!;
+        if (source == destination || !source.StartsWith("cartrack_", StringComparison.Ordinal) ||
+            !destination.StartsWith("cartrack_", StringComparison.Ordinal))
+            throw new InvalidOperationException("Backup tests require two different isolated test databases.");
+
+        var archive = $"/tmp/cartrack-backup-{Guid.NewGuid():N}.dump";
+        try
+        {
+            var backup = await container.ExecAsync(["pg_dump", "--username=cartrack_test", "--dbname", source,
+                "--format=custom", "--no-acl", "--file", archive], cancellationToken);
+            Assert.True(backup.ExitCode == 0, "pg_dump failed in the isolated PostgreSQL test container.");
+
+            var restore = await container.ExecAsync(["pg_restore", "--username=cartrack_test", "--dbname", destination,
+                "--no-owner", "--no-acl", "--single-transaction", "--exit-on-error", archive], cancellationToken);
+            Assert.True(restore.ExitCode == 0, "pg_restore failed in the isolated PostgreSQL test container.");
+        }
+        finally
+        {
+            await container.ExecAsync(["rm", "-f", "--", archive], CancellationToken.None);
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         try

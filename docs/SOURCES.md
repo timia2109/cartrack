@@ -17,3 +17,4 @@ Recherchiert am 17.12.2026; vor Umsetzung konkrete Versionen und Verträge erneu
 - Bestätigte Testversion Keycloak 26.8.3: https://www.keycloak.org/2026/12/keycloak-2683-released . RP-initiierter Logout und Client-Konfiguration: https://www.keycloak.org/docs/latest/server_admin/index.html .
 - Sicherheitskorrektur der transitiven OIDC-Abhängigkeit Microsoft.Bcl.Cryptography auf 10.0.16: https://github.com/advisories/GHSA-jhxf-6qff-p2jg .
 - .NET SDK 10.0.405 mit Runtime 10.0.16: https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.16/10.0.16.md ; offizielles Release-Manifest mit SHA-512-Digest für das macOS-ARM64-SDK: https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/10.0/releases.json .
+- PostgreSQL-16-Sicherungs- und Wiederherstellungsverfahren mit Custom-Archiv und transaktionalem Restore: https://www.postgresql.org/docs/16/app-pgdump.html und https://www.postgresql.org/docs/16/app-pgrestore.html .
