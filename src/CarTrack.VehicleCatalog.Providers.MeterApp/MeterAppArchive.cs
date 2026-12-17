@@ -15,6 +15,8 @@ public sealed class MeterAppArchive : IDisposable
         this.manifest = manifest;
     }
 
+    public MeterAppManifest Manifest => manifest;
+
     public static async Task<MeterAppArchive> ExtractAsync(Stream compressedArchive, MeterAppManifest manifest,
         long maxExtractedBytes, CancellationToken cancellationToken)
     {

@@ -514,5 +514,10 @@
 - Nächster Schritt: Die bestätigten, getesteten Komponenten in den fachlichen Katalogimport integrieren, sobald Identity-Umfang, Review-Punkt 10 und Attribution beantwortet sind. Für den Abschluss von Etappe 2 fehlen die Antworten zu den API-Routen und Preview-/Keycloak-Konfiguration sowie die SDK-Entscheidung. Alle derzeit offenen Rückfragen sind in DECISIONS.md festgehalten.
 - Commit: `fix: reject incompatible MeterApp core schemas`
 
+## 17.12.2026 — Etappe 3, typisierte Kerndaten für Staging
+- Die sechs bestätigten MeterApp-Core-Ressourcen werden nun per vorhandener Manifest- und CSV-Prüfung in typisierte, gestreamte Zwischen-Datensätze der Application-Persistenzgrenze abgebildet. Externe IDs bleiben 64-Bit-Werte bzw. Quellenschlüssel. Die Zuordnung verläuft über die Spaltennamen des geprüften Manifests; optionale fehlende und leere Quellenspalten bleiben unterscheidbar. Das Archiv bleibt bis zum Ende der Enumeration geöffnet.
+- Release-Build (0 Warnungen, 0 Fehler), alle 93 Tests bestanden. Neuer Test prüft die sechs Ressourcen einschließlich 64-Bit-Schlüsseln, Unicode, CSV-Zitierung, zusammengesetzter Modellidentität und fehlender/leerer optionaler Felder. Diese Zwischen-Datensätze bilden die Grundlage für PostgreSQL-Staging; die dauerhafte Katalogstruktur und optionalen Identity-Tabellen werden nach Freigabe abgebildet.
+- Commit: `feat: map MeterApp core snapshot rows`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

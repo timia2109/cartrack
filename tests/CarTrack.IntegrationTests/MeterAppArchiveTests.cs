@@ -38,6 +38,60 @@ public sealed class MeterAppArchiveTests
     }
 
     [Fact]
+    public async Task CoreSnapshotReadsAllSixResourcesByColumnNameAndPreservesExternalKeys()
+    {
+        var fixture = CreateFixture();
+        var modelIndex = Array.FindIndex(fixture, resource => resource.Name == "models");
+        var model = fixture[modelIndex];
+        var modelValues = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["make_name"] = "\"Example, Hersteller\"",
+            ["model_name"] = "Fiktiv ÄÖ",
+            ["model_id"] = "5290000000",
+            ["vehicle_type_id"] = "2",
+            ["make_id"] = "5280000000",
+            ["first_year"] = "2020",
+            ["last_year"] = "2022",
+            ["year_count"] = "3",
+        };
+        fixture[modelIndex] = model with { Bytes = Encoding.UTF8.GetBytes(string.Join(',', model.Fields.Select(field => field.Name)) +
+            "\n" + string.Join(',', model.Fields.Select(field => modelValues[field.Name])) + "\n") };
+
+        var sourceIndex = Array.FindIndex(fixture, resource => resource.Name == "sources");
+        var source = fixture[sourceIndex];
+        fixture[sourceIndex] = source with
+        {
+            Fields = [.. source.Fields, new MeterAppField("license_url", "string", false)],
+            Bytes = Encoding.UTF8.GetBytes(string.Join(',', source.Fields.Select(field => field.Name)) + ",license_url\n" +
+                string.Join(',', source.Fields.Select(_ => "1")) + ",\n"),
+        };
+
+        var manifest = await ReadManifestAsync(fixture);
+        using var tar = CreateArchive(fixture);
+        using var archive = await MeterAppArchive.ExtractAsync(tar, manifest, 1024 * 1024, CancellationToken);
+        var snapshot = MeterAppCoreSnapshotReader.Read(archive, CancellationToken);
+
+        var imported = Assert.Single(snapshot.Models);
+        Assert.Equal(5290000000L, imported.ModelId);
+        Assert.Equal(5280000000L, imported.MakeId);
+        Assert.Equal(2, imported.VehicleTypeId);
+        Assert.Equal("Example, Hersteller", imported.MakeName);
+        Assert.Equal("Fiktiv ÄÖ", imported.Name);
+        Assert.Equal(2020, imported.FirstYear);
+        Assert.Equal(2022, imported.LastYear);
+        Assert.Equal(3, imported.YearCount);
+
+        var importedSource = Assert.Single(snapshot.Sources);
+        Assert.Equal(string.Empty, importedSource.LicenseUrl);
+        Assert.Null(importedSource.YearBasis);
+        Assert.Null(importedSource.Markets);
+        Assert.Single(snapshot.VehicleTypes);
+        Assert.Single(snapshot.Manufacturers);
+        Assert.Single(snapshot.ModelYears);
+        Assert.Single(snapshot.ModelYearSources);
+    }
+
+    [Fact]
     public async Task ExtractedSizeAcrossMultipleFilesIsEnforcedAndTemporaryFilesAreRemoved()
     {
         var fixture = CreateFixture();
@@ -147,7 +201,7 @@ public sealed class MeterAppArchiveTests
                         {
                             name = field.Name,
                             type = corruption == "wrong_core_type" && field.Name == "model_id" ? "string" : field.Type,
-                            constraints = new { required = corruption != "optional_required_field" || field.Name != "model_name" },
+                            constraints = new { required = field.Required && (corruption != "optional_required_field" || field.Name != "model_name") },
                         }),
                     primaryKey = corruption == "wrong_key" && resource.Name == "models" ? ["model_id"] : resource.Keys,
                 },
