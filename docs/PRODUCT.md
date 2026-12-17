@@ -20,7 +20,9 @@ CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und be
 - A erfasst zwei gleichzeitig besessene Autos, beendet eine Besitzperiode und sieht Garage/Historie richtig.
 - Nur Benutzer mit der Keycloak-Client-Rolle `user` für CarTrack erhalten Zugang zur Anwendung und ihren geschützten API-Endpunkten.
 - Die erste berechtigte Anmeldung legt das lokale Konto automatisch an. Nach Rollenentzug wird eine erneute Anmeldung abgelehnt. Fahrzeugdaten und Einstellungen bleiben erhalten und stehen nach erneuter Freigabe derselben Identität wieder zur Verfügung.
-- Benutzer B kann A weder lesen, erraten noch ändern (auch nicht mit direkt eingegebenen IDs).
+- Auch Administratoren können über CarTrack weder auf fremde private Daten zugreifen noch deren Existenz anhand direkt eingegebener IDs feststellen.
+- Alle zugelassenen Nutzer können den Katalog durchsuchen und den aktuellen Datenstand sehen. Nur mit beiden CarTrack-Rollen `user` und `admin` ist der Administrationsbereich zugänglich. Dort können Administratoren den Katalogimport starten und Importhistorie, Fehler, Systemstatus und Anwendungsversion einsehen. Die Anzeigen enthalten keine personenbezogenen Daten oder Geheimnisse.
+- Benutzer und Rollen werden in Keycloak verwaltet. Systemeinstellungen bleiben im MVP der Deployment-Konfiguration vorbehalten.
 - Suche und Historie funktionieren bei ausgefallener Fahrzeugdaten-/Bildquelle, sobald lokale Daten verfügbar sind; manuelle Eingabe auch ohne ersten Import. Keycloak bleibt für neue Anmeldungen eine eigene Abhängigkeit. Kein Versprechen einer offlinefähigen Browser-PWA.
 - Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
 

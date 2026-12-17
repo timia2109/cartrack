@@ -94,7 +94,7 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | GET | /garage | Besitzstatus |
 | GET | /catalog/status | Datenstand/Importzustand ohne sensible Interna |
 
-Nur POST-Lookup mit Body für Kennzeichen/FIN implementieren. Optionaler Admin-Trigger erst nach Rollenentscheidung. Atomare Use-Cases für Fahrzeug + initiales Ereignis/Besitz + Kennzeichen vorsehen, damit keine halbfertigen Datensätze entstehen. Konflikte z.B. 409; Update-Concurrency-Strategie entscheiden.
+Nur POST-Lookup mit Body für Kennzeichen/FIN implementieren. Atomare Use-Cases für Fahrzeug + initiales Ereignis/Besitz + Kennzeichen vorsehen, damit keine halbfertigen Datensätze entstehen. Konflikte z.B. 409; Update-Concurrency-Strategie entscheiden.
 
 ## Authentifizierung und Sicherheit
 Der ASP.NET-Core-Host übernimmt als Backend for Frontend (BFF) die Anmeldung über Keycloak. Er verwendet als vertraulicher OIDC-Client den Authorization Code Flow mit PKCE und Client Secret. Er prüft Aussteller, Zielgruppe, Signatur und Gültigkeit des ID-Tokens. Client Secret, Access- und Refresh-Tokens bleiben im Backend. React erhält keine Tokens zur Anmeldung und speichert sie auch nicht im Local Storage.
@@ -107,7 +107,9 @@ Der Host prüft vor dem Erstellen der CarTrack-Sitzung, ob die validierten Keycl
 
 Erst nach erfolgreicher Rollenprüfung legt der Host bei der ersten Anmeldung den lokalen Benutzer an (Just-in-Time-Provisioning). Er verwendet bei jeder weiteren Anmeldung dieselbe lokale ID und aktualisiert Anzeigename und letzten Anmeldezeitpunkt. Bei fehlender Berechtigung bleiben bestehende Daten unverändert.
 
-Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. Nutzer dürfen keine fremden Fahrzeuge/Kennzeichen verknüpfen. Unbefugte IDs ohne Informationsleck behandeln. Keine sensitiven Request-Bodies, Querystrings, FIN/Kennzeichen oder Tokens in Logs/Telemetry. Optionaler Admin nur nach klarer Rollendefinition. Ein gemeinsamer Katalog enthält niemals private Daten.
+Der Host verlangt für jeden Admin-Endpunkt beide Client-Rollen `user` und `admin` des konfigurierten CarTrack-Clients. Das gilt auch bei direkten API-Aufrufen. Die SPA zeigt den Administrationsbereich nur mit beiden Rollen. Die zusätzlichen Rechte beschränken sich auf den manuellen Katalogimport, die Einsicht in Importhistorie und bereinigte Fehler sowie die Anzeige von Systemstatus und Anwendungsversion.
+
+Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. Nutzer dürfen keine fremden Fahrzeuge/Kennzeichen verknüpfen. Unbefugte IDs ohne Informationsleck behandeln. Keine sensitiven Request-Bodies, Querystrings, FIN/Kennzeichen oder Tokens in Logs/Telemetry. Ein gemeinsamer Katalog enthält niemals private Daten.
 
 ## Ausfallverhalten
 Externe Katalog-/Bilddienste gehören nicht zum kritischen Request-Pfad. API startet mit DB und vorhandenen Daten, erster Import im Hintergrund. Ohne Katalog manuelle Eingabe; Datenstand anzeigen. Keycloak ist für Login/ggf. Tokenerneuerung erforderlich. In Produktion ist keine dauerhaft verfügbare Internetverbindung für Fahrzeugdaten nötig; keine echte Client-Offline-Funktion vereinbart.

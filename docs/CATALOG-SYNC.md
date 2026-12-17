@@ -13,12 +13,16 @@ Core-Tabellen laut Upstream: sources, vehicle_types, makes, models, model_years,
 5. CSV streaming parsen (Quotes, Unicode, Nullwerte, InvariantCulture); in eigenes Staging per Npgsql COPY laden. Erst normalisieren und kanonische Hashes der fachlich relevanten Felder bilden; deterministische Sortierung/Serialisierung, null vs leer definieren. Keine Zeitstempel des Importlaufs in Vergleichshash. Datenquellen und Lizenzinfos persistieren.
 6. Delta gegen aktive UND stillgelegte lokale Datensätze anhand externer Identität bilden: INSERT, UPDATE bei geändertem Inhalt, REACTIVATE, RETIRE bei Entfall. Nicht durch Display-Namen oder unsichere Ähnlichkeit matchen. Externe Schlüssel/Provider/Typ separat zu interner GUID. Verifizierte Alias-/Nachfolgerdaten berücksichtigen; bei nicht belegbarer ID-Änderung keine automatische Zusammenführung, Konflikt melden. Vorab Gesamtzahl und ungewöhnlich große Entfallquote prüfen; Schwelle/Override mit Nutzer festlegen.
 7. Atomar Änderungen in FK-Reihenfolge anwenden, einschließlich Status/Version/Importstatistik; unveränderte Zeilen und persönliche Daten unangetastet. Retire als Soft-Delete, kein Cascade auf Fahrzeuge; weiter in persönlichen Historien lesbar, für neue Suche ggf. ausblenden. Staging-Bereinigung, Transaktionsrollback bei Fehlern. Leser sehen letzten konsistenten Stand, nie halbfertigen Import.
-8. SyncRun protokolliert Start/Ende, Status, Version, insert/update/retire/reactivate/unchanged, Fehlerkategorie ohne vertrauliche Daten. Fehlerstatus unabhängig vom zurückgerollten Delta speichern. Fehler wiederholbar; ein fehlgeschlagener Lauf darf nicht als erfolgreich gesynct gelten. Auf nächstes Intervall/Backoff warten. Admin-Trigger optional nach Rollenentscheidung.
+8. SyncRun protokolliert Start/Ende, Status, Version, insert/update/retire/reactivate/unchanged, Fehlerkategorie ohne vertrauliche Daten. Fehlerstatus unabhängig vom zurückgerollten Delta speichern. Fehler wiederholbar; ein fehlgeschlagener Lauf darf nicht als erfolgreich gesynct gelten. Auf nächstes Intervall/Backoff warten.
+
+## Manueller Start
+Administratoren mit beiden Client-Rollen `user` und `admin` können den Import anstoßen. Für manuelle und geplante Läufe gelten dieselben Sperren, Validierungen, Schutzschwellen und Transaktionsregeln. Der manuelle Start erlaubt keine Umgehung dieser Prüfungen.
 
 ## Akzeptanztests (reales PostgreSQL)
 - Erstimport, Suche und referenzierbare interne GUIDs; identischer Snapshot erneut => keine fachlichen Writes, gleiche GUIDs.
 - Folgeversion: neuer, geänderter, entfallener und wieder aktiver Datensatz; private Fahrzeugreferenzen und gespeicherte Modellnamen bleiben bestehen.
 - Geänderte Release-Assets, Schlüsselkonflikte, unterschiedliche Fahrzeugtypen desselben Modells, Umlaute/CSV-Quoting, fehlendes optionales Feld.
 - Beschädigtes Archiv/Manifest, Prüfsummenfehler, unvollständiger Snapshot, große unerwartete Löschquote, Netzwerkfehler, Abbruch mitten im Merge: kein teilweise veröffentlichter Katalog, Version unverändert, späterer Retry funktioniert.
+- Gleichzeitiger manueller und geplanter Start führt höchstens zu einem aktiven Import. Auch beim manuellen Start bleibt bei fehlerhaftem Snapshot der letzte gute Katalog erhalten.
 - Zwei parallel gestartete Hosts/Jobs: maximal ein Import aktiv; Lock nach Fehler/Shutdown freigegeben. Suchanfragen während Import konsistent.
 - Kein Upstream während Request-Pfad; Test mit abgeschaltetem Netzwerk. Keine realen privaten Kennzeichen/FIN in Fixtures oder Requests.
