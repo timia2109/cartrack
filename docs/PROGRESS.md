@@ -385,5 +385,10 @@
 - Besitzstatus, Garage, Statistik und Wiederherstellung abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify ownership overlap rules and same-day transitions`
 
+## 17.12.2026 — Etappe 0, Spec-Review
+- [14 Empfehlungen](REVIEW.md) als offene Vorschläge dokumentiert. Keine Änderung der beschlossenen Anforderungen. Als Nächstes die Abgrenzung von Fahrzeuglaufleistung und persönlicher Fahrstrecke klären.
+- Nummerierung, lokale Review-Verweise und Git-Diff geprüft. Keine Laufzeittests bei reiner Dokumentation.
+- Commit: `chore: document specification review recommendations`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
