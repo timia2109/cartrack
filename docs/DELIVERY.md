@@ -87,8 +87,24 @@ Das integrierte .NET-Logging schreibt strukturiertes JSON auf die Standardausgab
 
 OpenTelemetry ist optional aktivierbar. Der Betrieb setzt keinen externen Monitoring-Dienst voraus. Logs und Telemetrie enthalten auch in Fehlerfällen keine FINs, Kennzeichen, persönlichen Fahrzeugdaten, Passwörter, Tokens, sonstigen Geheimnisse, Querystrings oder vollständigen Request-Bodies.
 
-## GitHub Actions (Vorschlag, vor Remote-Aktion bestätigen)
-PR/Branch: `dotnet restore --locked-mode` mit eingecheckten NuGet-Lockfiles, anschließend Build und Tests, Web `bun install --frozen-lockfile`, Typecheck, Tests, Build; kurzlebige PostgreSQL-Container über Testcontainers für Datenbanktests. Container Build prüfen, Smoke-Test, SPA/API/Health prüfen. Auf freigegebenem Main ggf. `edge`-Image; SemVer-Tags `vX.Y.Z` erzeugen Multi-Arch Images über Buildx/GHCR `ghcr.io/<owner>/cartrack:<version>`, ggf. `latest` nach Freigabe. GitHub Actions least privilege, `packages:write` nur Publish-Job, Secrets nicht in Fork-PRs, Actions pinnen. Kein Publish/Push durch Codex ohne Auftrag. OSS-Lizenz, Repository-Owner/Sichtbarkeit, Tags und Release-Policy offen. README Installationsbeispiele mit klarer Versionswahl; nicht behaupten, dass ein Image publiziert wurde, bevor Workflow erfolgreich war.
+## GitHub Actions
+### CI
+Jeder Push und jeder Pull Request durchläuft den CI-Workflow. Er veröffentlicht keine Images.
+
+- Backend mit `dotnet restore --locked-mode` wiederherstellen und bauen. Unit-, API- und Integrationstests ausführen. Datenbanktests verwenden PostgreSQL 16 über Testcontainers.
+- Frontend mit `bun install --frozen-lockfile` vorbereiten, Typecheck, Tests und Build ausführen. Kernabläufe mit Playwright für .NET in Chromium prüfen.
+- Docker-Image bauen und SPA, API und Health-Endpunkte im laufenden Container prüfen.
+
+### Release
+Der separate Release-Workflow veröffentlicht automatisch über Buildx ein gemeinsames Multi-Arch-Image für `linux/amd64` und `linux/arm64` unter `ghcr.io/<owner>/cartrack`. Voraussetzung ist eine erfolgreiche CI für genau den zu veröffentlichenden Commit. Pull Requests und fehlgeschlagene oder abgebrochene Prüfungen dürfen keine Veröffentlichung auslösen.
+
+| Auslöser | Image-Tags |
+|---|---|
+| Push auf `main` | `edge` |
+| Stabiles Release `vX.Y.Z` | `X.Y.Z`, `X.Y`, `X` |
+| Aktuelles stabiles Release | zusätzlich `latest` |
+
+Nur der Veröffentlichungsjob erhält `packages:write`. Actions pinnen und keine Secrets in Fork-PRs bereitstellen. Die README dokumentiert die Versionswahl. Die Spezifikation erteilt keine Freigabe für Push oder Veröffentlichung durch Codex.
 
 ## Fahrzeugbilder im MVP
 Wikidata-Suche nach öffentlichen Modell-/Generationsdaten, Kandidaten über Commons-Dateimetadaten, Lizenz/Autor/Quell-URL speichern. Keine FIN/Kennzeichen/Userdaten übertragen. Nutzer bestätigt Bild, keine stillen Generationstreffer. Nur erlaubte Bildlizenzen verwenden und Attribution anzeigen, Downloads und Uploads sowie Dateigrößen begrenzen, MIME/Dateiinhalte prüfen, SSRF verhindern, keine beliebigen externen URLs proxien. Ausfälle ergeben Platzhalter. Vor der Bibliothekswahl HEIC-Dekodierung, WebP-Ausgabe, Lizenzbedingungen und Unterstützung beider Linux-Zielarchitekturen prüfen. Ausgewählte Wikimedia-Bilder und Lizenzangaben aus der lokalen Datenbank ausliefern. Kein S3-Zwang.

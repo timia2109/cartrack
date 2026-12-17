@@ -355,5 +355,10 @@
 - Varianten und Abnahmeplan abgeglichen. `git diff --check` ohne Befund. Keine Compose-Dateien erstellt oder gestartet.
 - Commit: `chore: specify production and local Compose variants`
 
+## 17.12.2026 — Etappe 0, GitHub Actions
+- CI, Multi-Arch-Veröffentlichung und Image-Tags festgelegt. Versionsvergabe und Auslösung stabiler Releases bleiben offen.
+- Auslöser, Testumfang und Tag-Regeln abgeglichen. `git diff --check` ohne Befund. Keine Workflows angelegt oder ausgeführt, keine Veröffentlichung.
+- Commit: `chore: specify CI checks and multi-architecture GHCR releases`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
