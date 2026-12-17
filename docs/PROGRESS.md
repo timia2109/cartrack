@@ -488,5 +488,10 @@
 - Zwei parallele App-Hosts mit derselben PostgreSQL-Datenbank und echtem Keycloak prüfen gleichzeitige erste Anmeldungen, identische lokale Benutzer-ID, zwei unabhängige Sitzungen, gültiges Cookie am zweiten Host, parallele fällige Token-Erneuerung, abgelehnte Cookie-Wiederverwendung nach Logout sowie Erhalt der anderen Sitzung. Release-Build (0 Warnungen, 0 Fehler), alle 38 PostgreSQL-Integrationstests bestanden, davon zwölf echte Keycloak-Tests. Der tatsächliche Docker-Containerwechsel bleibt Teil der Preview-Abnahme.
 - Commit: `fix: enforce exact identity token audience`
 
+## 17.12.2026 — Etappe 3, Manifest- und Archivprüfungen
+- `MeterAppManifest` liest die tatsächliche Manifeststruktur, prüft Ressourcennamen, sichere Pfade, Schlüsselstruktur der sechs Core-Tabellen, SHA-256-Angaben sowie Duplikate. `MeterAppArchive` entpackt über .NET-Bordmittel gestreamt in einen isolierten temporären Ordner, prüft die tatsächliche Anzahl entpackter Bytes über sämtliche Dateien und jeden manifestierten SHA-256-Digest. Unbekannte, doppelte, fehlende oder unsichere Archiveinträge werden abgelehnt; temporäre Dateien bei Erfolg, Fehler und Abbruch bereinigt. Die spätere CSV-Feldvalidierung und der Download mit komprimiertem Größenlimit folgen separat.
+- Release-Build (0 Warnungen, 0 Fehler), alle 52 Tests bestanden, davon 14 neue Archiv-/Manifesttests mit fiktiven Dateien (exaktes Größenlimit, Überschreitung um ein Byte, fehlende und doppelte Ressourcen, Path-Traversal, Symlinks, Hashfehler, fehlerhafter Manifestvertrag und Abbruch). Zusätzlich die beiden realen Referenzarchive mit den neuen .NET-Klassen temporär geprüft: je 16 Dateien, insgesamt 18.767.152 bzw. 18.769.151 Byte. Keine neue Bibliothek.
+- Commit: `feat: validate and extract MeterApp snapshots`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
