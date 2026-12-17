@@ -1,7 +1,7 @@
 # Softwarearchitektur
 
 ## Verbindlicher Rahmen
-Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL, ein EF Core DbContext-Typ, gemeinsame Migrationen. Der Host wendet ausstehende EF-Core-Migrationen beim Start selbst an. Erst nach erfolgreicher Schemaprüfung bzw. Migration wird die Anwendung bereit und darf der Katalogimport starten. Der Importer ist ein registrierter Hosted Service (`BackgroundService`), kein separater Prozess. Die SPA wird in Produktion von demselben Host unter derselben Origin ausgeliefert. Keycloak ist extern. Keine Pflicht zu Redis, Broker, S3 oder Aspire.
+Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL 16, ein EF Core DbContext-Typ, gemeinsame Migrationen. Der Host wendet ausstehende EF-Core-Migrationen beim Start selbst an. Erst nach erfolgreicher Schemaprüfung bzw. Migration wird die Anwendung bereit und darf der Katalogimport starten. Der Importer ist ein registrierter Hosted Service (`BackgroundService`), kein separater Prozess. Die SPA wird in Produktion von demselben Host unter derselben Origin ausgeliefert. Keycloak ist extern. Keine Pflicht zu Redis, Broker, S3 oder Aspire.
 
 ```mermaid
 flowchart LR
@@ -59,7 +59,7 @@ Die drei Backend-Testprojekte verwenden xUnit mit den integrierten Assertions (`
 - `CarTrack.IntegrationTests` prüft Migrationen, Constraints, Sperren und Katalogimporte gegen echtes PostgreSQL.
 - `CarTrack.Api.Tests` prüft mit `Microsoft.AspNetCore.Mvc.Testing` HTTP-Endpunkte, Validierung, Authentifizierung und insbesondere die Isolation zwischen Benutzern.
 
-Automatisierte Tests mit Datenbankzugriff verwenden über `Testcontainers.PostgreSql` eigene kurzlebige PostgreSQL-Container. Die Datenbank und das Volume der lokalen Vorschau bleiben unangetastet.
+Automatisierte Tests mit Datenbankzugriff verwenden über `Testcontainers.PostgreSql` eigene kurzlebige Container mit PostgreSQL 16. Die Datenbank und das Volume der lokalen Vorschau bleiben unangetastet.
 
 ## Frontend
 React SPA + TypeScript, Bun als Paketmanager/Bundler/Devserver, Tailwind CSS + daisyUI. `bun install --frozen-lockfile`; Build-Skript via `Bun.build` mit Tailwind-Plugin (nicht blind CLI-Plugin-Flags verwenden). Entwicklungsserver separat, API-Zugriff über begrenzten Dev-Proxy oder explizit konfigurierte Dev-Origin; keine permissive Produktions-CORS. SPA-Routing fallback nur für UI-Routen, API-404 bleibt API-404. Bun ist nicht im Produktionslaufzeitimage erforderlich. React Router/TanStack Query sind Vorschläge; bestätigen.

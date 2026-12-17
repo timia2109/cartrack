@@ -95,5 +95,10 @@
 - Datenmodell, Sitzungsregeln, Betrieb und Testplan abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify PostgreSQL sessions and refresh token protection`
 
+## 17.12.2026 — Etappe 0, PostgreSQL-Version
+- PostgreSQL 16 für die vorhandene Instanz und isolierte Testumgebungen festgelegt. Extensions und Berechtigungen bleiben offen.
+- Versionsvorgaben in Architektur und Betrieb abgeglichen. `git diff --check` ohne Befund. Keine Datenbankverbindung oder Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: target PostgreSQL 16 for deployment and testing`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
