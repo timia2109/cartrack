@@ -455,5 +455,12 @@
 - Dokumentationsdiff geprüft, Implementierungs- und Laufzeittests folgen. Erster Schritt: Benutzerkern mit JIT-Persistenz, zweiter echter Migration und Upgrade-Test.
 - Commit: `chore: confirm Keycloak session and CSRF contracts`
 
+## 17.12.2026 — Etappe 2, Benutzerkern und Schema-Upgrade
+- Fachliches Benutzermodell mit UUIDv7, exakter `(Issuer, Subject)`-Identität, optionalem Anzeigenamen und persönlichen Einstellungen. Der JIT-Persistenzvertrag in Application und die PostgreSQL-Implementierung verwenden einen atomaren Upsert und eindeutigen Index. Parallele Erstlogins erhalten dieselbe ID; spätere Logins aktualisieren Anzeigename und Anmeldezeit unter Erhalt persönlicher Einstellungen.
+- Zweite Migration `AddUsers` im vorhandenen `CarTrackDbContext`, Schema `public`. Readiness prüft den Migrationsstand und das Vorhandensein aller vom Modell erwarteten Tabellen. Keycloak 26.8.3 für die kommenden automatisierten Authentifizierungstests bestätigt.
+- `dotnet restore --locked-mode`, Release-Build (0 Warnungen, 0 Fehler), EF-Modellprüfung ohne ausstehende Änderungen und 17 PostgreSQL-Integrationstests bestanden. Darunter acht parallele Provisionierungen, Identitätsabgrenzung, Folgeanmeldung mit Präferenzen, ungeordnete Aktualisierungen sowie Upgrade vom alten Schema mit unverändertem Schlüsselring-Testdatensatz.
+- Auch die bestehende lokale Test-Compose-Vorschau wurde neu gebaut und auf ihrem vorhandenen Volume von einer auf zwei angewandte Migrationen aktualisiert; Readiness HTTP 200. Damit ist der zuvor ausstehende echte Upgrade-Test abgeschlossen und die technischen Abnahmekriterien der Etappe 1 sind erfüllt. Die Authentifizierungsendpunkte und Sitzungsverwaltung folgen in Etappe 2.
+- Commit: `feat: add local users and atomic provisioning`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

@@ -1,6 +1,6 @@
 # CarTrack
 
-Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Etappe 1 (Host, PostgreSQL-Persistenz, SPA-Basis und lokale Compose-Vorschau).
+Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Etappe 2 (abgeschlossene Anwendungsbasis, Benutzerkern in Arbeit).
 
 CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughistorie: gefahrene Fahrzeuge, eigene Fahrzeuge mit Besitzzeiträumen und wiederverwendbare Kennzeichen mit zeitlicher Zuordnung. Der Fahrzeugkatalog wird lokal in PostgreSQL gehalten.
 

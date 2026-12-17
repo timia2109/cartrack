@@ -1,3 +1,5 @@
+using CarTrack.Application.Users;
+using CarTrack.Infrastructure.Persistence.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +16,7 @@ public static class DatabaseConfiguration
             options.UseNpgsql(GetConnectionString(provider.GetRequiredService<IConfiguration>()), ConfigurePostgres));
 
         services.AddScoped<DatabaseMigrator>();
+        services.AddScoped<IUserProvisioner, PostgresUserProvisioner>();
         return services;
     }
 

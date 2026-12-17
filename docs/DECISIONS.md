@@ -102,6 +102,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – BFF-Routen `GET /auth/login`, `POST /auth/logout`, `GET /auth/csrf`, `GET /api/v1/me` und ASP.NET Core Antiforgery bestätigt. API-Mutationen übertragen den erhaltenen Request-Token im Header `X-CSRF-TOKEN`. Der zentrale Logout verwendet ein geschütztes POST-Formular und Browserweiterleitung.
 - 17.12.2026 – RP-initiierter Keycloak-Logout mit `client_id` und registrierter Rücksprung-URI. Keycloak kann eine Bestätigung anzeigen. Die Sitzung speichert deshalb kein zusätzliches ID-Token für den Logout.
 - 17.12.2026 – Automatisierte Auth-Integrationstests verwenden einen isolierten, kurzlebigen realen Keycloak-Container mit fiktivem Realm, um Rollen und Rotation tatsächlich zu prüfen. Die lokale Vorschau nutzt weiterhin den vorhandenen Keycloak des Betreibers.
+- 17.12.2026 – Keycloak 26.8.3 als konkrete Version für die automatisierten Auth-Integrationstests bestätigt. Die vorhandene Keycloak-Instanz der lokalen Vorschau wird separat angebunden.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Konkrete Endpunkte sind Vorschläge.

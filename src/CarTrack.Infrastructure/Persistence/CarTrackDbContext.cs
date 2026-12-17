@@ -1,3 +1,5 @@
+using CarTrack.Domain.Users;
+using CarTrack.Infrastructure.Persistence.Users;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,10 +9,12 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+    public DbSet<CarTrackUser> Users => Set<CarTrackUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("public");
         modelBuilder.Entity<DataProtectionKey>().ToTable("DataProtectionKeys");
+        modelBuilder.ApplyConfiguration(new CarTrackUserConfiguration());
     }
 }
