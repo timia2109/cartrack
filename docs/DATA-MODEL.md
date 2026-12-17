@@ -1,6 +1,6 @@
 # Datenmodell und Invarianten
 
-Ein `CarTrackDbContext`, eine PostgreSQL-Datenbank, eine Migrationshistorie. Alle CarTrack-Tabellen einschließlich Benutzer, Sitzungen, Schlüsselring, Katalog, Importstatus und EF-Core-Migrationshistorie liegen im PostgreSQL-Schema `public`. Zeitpunkte UTC/DateTimeOffset, fachliche Kalendertage DateOnly. Pflichtfelder, Grenzwerte und genaue Typen vor Implementierung mit Nutzer klären, sofern nicht eindeutig.
+Ein `CarTrackDbContext`, eine PostgreSQL-Datenbank, eine Migrationshistorie. Alle CarTrack-Tabellen einschließlich Benutzer, Sitzungen, Schlüsselring, Katalog, Importstatus und EF-Core-Migrationshistorie liegen im PostgreSQL-Schema `public`. Zeitpunkte UTC/DateTimeOffset, vollständig bekannte Kalendertage DateOnly. Pflichtfelder, Grenzwerte und genaue Typen vor Implementierung mit Nutzer klären, sofern nicht eindeutig.
 
 Alle fachlichen Entitäten erhalten ihre interne UUIDv7 vor dem Speichern über `Guid.CreateVersion7()` in .NET 10. PostgreSQL 16 speichert diese IDs und die zugehörigen Fremdschlüssel als `uuid`. Externe IDs bleiben separate Referenzen. Die EF-Core-Migrationshistorie und `DataProtectionKeys` behalten die vom Framework vorgesehenen Schlüssel.
 
@@ -39,7 +39,10 @@ Bei der ersten berechtigten Anmeldung erhalten `CreatedAt` und `LastLoginAt` den
 
 Die Fahrzeugtypauswahl ist eine persönliche Einstellung des Benutzers. Sie verändert weder gemeinsame Katalogdaten noch bestehende Fahrzeugzuordnungen.
 
-Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindestens Hersteller und Modell; Referenzen können fehlen. Katalogjahr, Baujahr und Erstzulassung sind unterschiedliche Fakten. Keine Ableitung nicht vorhandener Motor-/Ausstattungsdaten. Leistung in PS kann aus kW berechnet werden (metrische PS). Freitext ggf. für nicht abgedeckte Fahrzeugtypen statt falscher Pflichtwerte.
+Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindestens Hersteller und Modell; Referenzen können fehlen. Keine Ableitung nicht vorhandener Motor-/Ausstattungsdaten. Leistung in PS kann aus kW berechnet werden (metrische PS). Freitext ggf. für nicht abgedeckte Fahrzeugtypen statt falscher Pflichtwerte.
+
+## Baujahr, Modelljahr und Erstzulassung
+Alle drei Angaben sind unabhängig und optional. Baujahr und Modelljahr sind Jahreszahlen. Das Modelljahr kann auch ohne Katalogreferenz erfasst werden. Die Erstzulassung behält beim Speichern, Lesen und Bearbeiten die eingegebene Genauigkeit (Jahr, Monat mit Jahr oder vollständiges Datum). Fehlende Bestandteile bleiben unbekannt. Kein Feld wird aus einem anderen abgeleitet.
 
 ## Zeitintervalle und Identität
 - UI-Beispiel 01.01.2021 bis einschließlich 14.07.2022. Empfohlen: bestätigte Zeiträume als halb-offene DB-Intervalle `[from, untilExclusive)`; Umrechnung im API/UI transparent. Benutzereingabe einschließlich Endtag und offene Enden explizit dokumentieren. Tageswechsel/gleichentags Wechsel, Teilgenauigkeit (nur Monat/Jahr) mit Nutzer klären. Enddatum vor Start ist ungültig.
