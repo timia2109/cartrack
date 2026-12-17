@@ -1,6 +1,8 @@
 # Datenmodell und Invarianten
 
-Ein `CarTrackDbContext`, eine PostgreSQL-Datenbank, eine Migrationshistorie. Alle CarTrack-Tabellen einschließlich Benutzer, Sitzungen, Schlüsselring, Katalog, Importstatus und EF-Core-Migrationshistorie liegen im PostgreSQL-Schema `public`. IDs intern GUID; Zeitpunkte UTC/DateTimeOffset, fachliche Kalendertage DateOnly. Pflichtfelder, Grenzwerte und genaue Typen vor Implementierung mit Nutzer klären, sofern nicht eindeutig.
+Ein `CarTrackDbContext`, eine PostgreSQL-Datenbank, eine Migrationshistorie. Alle CarTrack-Tabellen einschließlich Benutzer, Sitzungen, Schlüsselring, Katalog, Importstatus und EF-Core-Migrationshistorie liegen im PostgreSQL-Schema `public`. Zeitpunkte UTC/DateTimeOffset, fachliche Kalendertage DateOnly. Pflichtfelder, Grenzwerte und genaue Typen vor Implementierung mit Nutzer klären, sofern nicht eindeutig.
+
+Alle fachlichen Entitäten erhalten ihre interne UUIDv7 vor dem Speichern über `Guid.CreateVersion7()` in .NET 10. PostgreSQL 16 speichert diese IDs und die zugehörigen Fremdschlüssel als `uuid`. Externe IDs bleiben separate Referenzen. Die EF-Core-Migrationshistorie und `DataProtectionKeys` behalten die vom Framework vorgesehenen Schlüssel.
 
 ```mermaid
 erDiagram
@@ -22,7 +24,7 @@ erDiagram
 ## Private Entitäten (Kern)
 | Entität | Felder / Bedeutung |
 |---|---|
-| User | Id (GUID), Issuer, Subject, DisplayName?, Language?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
+| User | Id (UUIDv7), Issuer, Subject, DisplayName?, Language?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
 | Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, Notizen?, CreatedAt, UpdatedAt |
 | DrivingEvent | Id, VehicleId, Date, optional EndDate, UsageType?, Notes?; Datum ist fachlich, kein GPS/Tracking |
 | OwnershipPeriod | Id, VehicleId, From, Until?; optional OwnershipType/Notes; Preise/Kilometerstände nur nach Freigabe |

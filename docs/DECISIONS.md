@@ -38,9 +38,10 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Variante A mit eigener Datenbank und einer dedizierten PostgreSQL-Rolle für Migrationen und Betrieb. Ein Connection String vereinfacht die Einrichtung. Die Rolle behält Änderungsrechte an den eigenen Datenbankobjekten im laufenden Betrieb.
 - 17.12.2026 – Ein gemeinsamer exklusiver PostgreSQL Advisory Lock verhindert parallele Migrationen und Katalogimporte über Instanzgrenzen hinweg. Der Host wartet standardmäßig bis zu 60 Sekunden auf die Sperre (konfigurierbar). Bei Timeout oder Migrationsfehler bricht der Start ab.
 - 17.12.2026 – Alle CarTrack-Datenbankobjekte einschließlich der Migrationshistorie liegen in `public`. Die fachliche Trennung bleibt in den .NET-Projekten. Zusätzliche PostgreSQL-Schemas sind damit entbehrlich.
+- 17.12.2026 – UUIDv7 für alle fachlichen Entitäten. Die Erzeugung mit `Guid.CreateVersion7()` in .NET 10 stellt IDs schon vor dem Speichern bereit und erfordert keine PostgreSQL-Extension.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
-GUIDs, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
+24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
