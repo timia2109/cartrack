@@ -118,7 +118,17 @@ Bei jahresübergreifenden Messintervallen verteilt CarTrack die gefahrenen Kilom
 
 Bei ungenau datierten Kilometerständen verwendet die Statistik die Monats- oder Jahresmitte als rechnerischen Bezugspunkt. Davon abhängige Ergebnisse tragen das Zeichen `≈`. Bei widersprüchlichen Werten oder unklarer Reihenfolge entfällt die Schätzung für den betroffenen Abschnitt. Die Fahrzeughistorie zeigt die ursprüngliche Datumsgenauigkeit und auch Ablesungen ohne Datum.
 
+## Persönlicher Papierkorb
+Vor dem Löschen eines Fahrzeugs zeigt CarTrack die Anzahl der betroffenen Einträge. Das Fahrzeug gelangt mit seiner zugehörigen Historie in den Papierkorb. Ein Verkauf beendet lediglich den Besitzzeitraum.
+
+Einzeln gelöschte Fahrereignisse und Kennzeichenzuordnungen betreffen nur den jeweiligen Eintrag. Ein gelöschter Besitzzeitraum umfasst auch seine Kilometerstände. Gelöschte Daten erscheinen weder in Garage und Historie noch in Suche und Statistiken.
+
+Nur der jeweilige Benutzer darf seinen Papierkorb einsehen, Einträge wiederherstellen oder nach ausdrücklicher Bestätigung endgültig löschen. Vor der Wiederherstellung prüft CarTrack die aktuellen Konfliktregeln. Das Backend entfernt Einträge nach der konfigurierbaren Aufbewahrungsfrist von standardmäßig 30 Tagen automatisch. Der gemeinsame Katalog bleibt unverändert.
+
 ## MVP-Abnahme
+- Nach dem Löschen und konfliktfreien Wiederherstellen eines Besitzzeitraums sind seine Kilometerstände wieder sichtbar. Separat gespeicherte Fahrereignisse bleiben durchgehend erhalten.
+- Auch über direkte API-Aufrufe können andere Benutzer einschließlich Administratoren fremde Papierkorbeinträge weder einsehen noch wiederherstellen oder löschen.
+- Mit kontrollierter Uhr die automatische Bereinigung nach 30 Tagen und bei geänderter Frist prüfen. Vor Fristablauf erfordert die endgültige Löschung eine ausdrückliche Bestätigung.
 - Für Ablesungen aus Juni 2022 und 2023 verwendet die Statistik die Mitte des Juni 2022 und die Mitte des Jahres 2023. Die Historie zeigt weiterhin „Juni 2022“ und „2023“. Bei zwei Ablesungen mit der alleinigen Angabe „2023“ ergibt sich keine zeitliche Reihenfolge für eine Interpolation.
 - Bei 20.000 km am 01.01.2022 und 50.000 km am 01.01.2024 zeigt die Statistik für 2022 und 2023 jeweils ≈ 15.000 km. Die belegte Gesamtdistanz beträgt 30.000 km ohne Schätzzeichen. Für 2024 ergibt sich daraus keine Hochrechnung.
 - Zwei Fahrereignisse mit demselben Fahrzeug zählen als zwei Ereignisse und ein gefahrenes Fahrzeug. Fehlende Leistungsdaten ändern die Fahrzeuganzahl nicht.
