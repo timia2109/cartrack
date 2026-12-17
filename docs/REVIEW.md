@@ -126,6 +126,8 @@ Für Wikimedia zulässige Lizenzen und Versionen festlegen. Quelle, Urheber, Liz
 
 ## 13. Vorschau, Backup und Upgrades
 
+**Bestätigt am 17.12.2026.** Der gesamte folgende Vorschlag wird umgesetzt.
+
 [Betrieb](DELIVERY.md) · [Plan](PLAN.md)
 
 Bereits in Etappe 1 einen lokalen Docker-Build bereitstellen. Testprojekt und Konfiguration in allen Befehlen ausdrücklich trennen. Vorgeschlagener Aufruf für die spätere Vorschau:

@@ -20,12 +20,14 @@ Beide Produktionsvarianten bieten einen konfigurierbaren HTTP-Port und einen Hea
 ## Datensicherung und Betrieb
 Der Data-Protection-Schlüsselring liegt in PostgreSQL und ist Teil der Datenbanksicherung. Für den Schlüsselring ist kein eigenes App-Volume erforderlich. CarTrack verschlüsselt den Schlüsselring vor dem Speichern nicht. Wer die Tabelle `DataProtectionKeys` oder eine vollständige Sicherung lesen kann, erhält Zugriff auf das Schlüsselmaterial. Eine vollständige Sicherung enthält auch die verschlüsselten Refresh-Tokens aus `UserSessions`. Mit dem enthaltenen Schlüsselring lassen sich diese Tokens entschlüsseln. Lese- und Schreibrechte für Datenbank und Sicherungen entsprechend beschränken. Eine vollständige PostgreSQL-Sicherung enthält auch die gespeicherten Fahrzeugbilder. Deren Umfang bei der Speicher- und Backupplanung berücksichtigen. Ein separates Bildervolume ist nicht erforderlich. Dokumentiere DB-Backup/Restore, Upgrade, Rollback (Schema-Kompatibilität beachten), externe URL/Reverse Proxy, Keycloak Client-Setup, Rechte für Migrationen. CarTrack installiert und verwendet keine PostgreSQL-Extensions.
 
+Vor jedem Upgrade ist ein wiederherstellbares Backup erforderlich. Bei einem inkompatiblen Schema verweigert eine ältere CarTrack-Version den Start. Für einen Rollback die passende Anwendung und den gesicherten Datenstand gemeinsam wiederherstellen. Nach einer Rücksicherung alte Sitzungen vor Freigabe der Anwendung invalidieren. Lokale Secrets bleiben außerhalb von Git und Docker-Buildkontext.
+
 ## Lokale Vorschau vor dem Commit (ab Etappe 1 geplant)
 Die separate Datei `compose.test.yaml` im Repository-Stamm startet CarTrack und PostgreSQL 16 mit eigenem Testvolume. Der Build verwendet das lokale Arbeitsverzeichnis einschließlich uncommitteter Änderungen an SPA und Backend. Ein Commit, ein Push oder ein veröffentlichtes CarTrack-Image ist dafür nicht erforderlich.
 
 1. Lokale Einstellungen gemäß Beispiel setzen. Ab Etappe 2 den vorhandenen Keycloak mit passenden lokalen Redirect-URIs für Anmeldung und Abmeldung konfigurieren. Ein eigener Client für die lokale Vorschau wird empfohlen. Die Anleitung nennt Browser-URL und erforderliche Client-Einstellungen. Kein lokaler Keycloak-Container und keine Umgehung der Anmeldung.
-2. Mit `docker compose -f compose.test.yaml up --build` die Vorschau starten. CarTrack wartet auf die Testdatenbank, migriert sie selbst und liefert die SPA lokal aus. Änderungen nach erneutem Build im Browser prüfen.
-3. Mit `docker compose -f compose.test.yaml down` stoppen. Testdaten bleiben für den nächsten Start erhalten. Nur für einen bewussten Neustart mit leerer Testdatenbank `docker compose -f compose.test.yaml down -v` verwenden.
+2. Mit `docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml up --build` die Vorschau starten. CarTrack wartet auf die Testdatenbank, migriert sie selbst und liefert die SPA lokal aus. Änderungen nach erneutem Build im Browser prüfen.
+3. Mit `docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml down` stoppen. Testdaten bleiben für den nächsten Start erhalten. Nur für einen bewussten Neustart mit leerer Testdatenbank den gleichen Befehl mit `down -v` verwenden.
 
 ## Keycloak-Konfiguration
 CarTrack nutzt einen vorhandenen Realm. Die Anwendung legt weder Realms noch Clients an und verändert sie nicht. Die Installationsanleitung beschreibt Schritt für Schritt die Einrichtung des vertraulichen Clients, Redirect-URIs für An- und Abmeldung, Client-Rollen, deren Zuweisung und die Übermittlung der Rollen an CarTrack auch bei Token-Erneuerung. Sie erläutert die Keycloak-Sitzungslaufzeiten und die Unterstützung der Refresh-Token-Rotation.
@@ -72,6 +74,8 @@ Validiere erforderliche Konfiguration, dokumentiere Defaults und Secret-Handling
 Für CarTrack werden auf der vorhandenen PostgreSQL-16-Instanz eine eigene Datenbank `cartrack` und eine dedizierte Login-Rolle `cartrack` bereitgestellt. Der Host verwendet pro Umgebung einen einzigen Connection String für Startmigrationen, API und Hintergrunddienste.
 
 Die Rolle benötigt `USAGE` und `CREATE` auf dem vorhandenen Schema `public` und darf ihre eigenen Tabellen und Indizes ändern. CarTrack legt keine weiteren Schemas an. Diese Rechte bleiben im laufenden Betrieb bestehen. Die Rolle erhält keine Superuser-, Datenbankerstellungs- oder Rollenverwaltungsrechte (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`). Die lokale Vorschau verwendet dieselben Rollenbeschränkungen in ihrer isolierten Testdatenbank.
+
+Bei der Initialisierung durch Compose wird die eingeschränkte Anwendungsrolle getrennt vom privilegierten Bootstrap-Benutzer angelegt.
 
 ## Migrationen und Health
 Der ASP.NET-Core-Host führt bei jedem Start ausstehende EF-Core-Migrationen über den gemeinsamen CarTrackDbContext aus, lokal wie in Produktion. Kein separater Migrationscontainer oder manueller Migrationsschritt.

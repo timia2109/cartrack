@@ -408,5 +408,10 @@
 - Dokumentationsdiff und `git diff --check` geprüft. Laufzeittests der Sperren folgen im Persistenz- und Katalog-Slice.
 - Commit: `chore: refine advisory locking for migrations and imports`
 
+## 17.12.2026 — Etappe 1, Testframework und Upgrades
+- xUnit v3 und Review-Punkt 13 bestätigt. Spezifikation für Test-Compose, Datenbankinitialisierung, Backup/Rollback, Ablehnung inkompatibler Schemas und Sitzungsinvalidierung nach Restore ergänzt.
+- Dokumentationsdiff und `git diff --check` geprüft. Die Implementierung und Laufzeitprüfung folgen in den relevanten Slices.
+- Commit: `chore: confirm xUnit v3 and safe upgrade workflow`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

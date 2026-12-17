@@ -92,6 +92,8 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Entwicklung direkt auf `main` mit kleinen, lokal geprüften Commits. Für die gemeinsame Entwicklung ist kein zusätzlicher Integrationsbranch nötig. Veröffentlichung und Push bleiben separat freigabepflichtig.
 - 17.12.2026 – Der Katalogpersistenzvertrag liegt in `CarTrack.Application`. Catalog und Infrastructure können diese Schnittstelle über die vorhandenen Projektabhängigkeiten nutzen und implementieren, ohne einen zyklischen Verweis zu erzeugen.
 - 17.12.2026 – Zwei Advisory Locks nach [Review-Punkt 6](REVIEW.md#6-startmigration-und-katalogimport) bestätigt. Eine Importsperre gilt für den gesamten Importlauf; die gemeinsame Sperre von Import und Startmigration gilt nur während der Datenbankphase des Imports. Während des Downloads bleibt die gemeinsame Sperre frei. Vor den Datenbankänderungen erneut die Schemakompatibilität prüfen und bei Verbindungsverlust abbrechen. Die bisherige Entscheidung für eine gemeinsame Sperre während des gesamten Imports wird damit angepasst.
+- 17.12.2026 – xUnit v3 als einheitliche Testframework-Generation für die neuen .NET-10-Testprojekte bestätigt.
+- 17.12.2026 – [Review-Punkt 13](REVIEW.md#13-vorschau-backup-und-upgrades) vollständig bestätigt. Explizites Test-Compose-Projekt, getrennte lokale Konfiguration, eingeschränkte Anwendungsrolle, Startabbruch bei inkompatiblem Schema, Backup vor Upgrade und Wiederherstellung mit passender Anwendungsversion begrenzen versehentliche Änderungen und ermöglichen einen sicheren Rückweg. Nach Rücksicherung vor Freigabe alte Sitzungen invalidieren.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Konkrete Endpunkte sind Vorschläge.
