@@ -483,5 +483,10 @@
 - Offene Entscheidungen zu Identity-Umfang, Review-Punkt 10 und Attribution gestellt; dieser Checkpoint dokumentiert Fakten. Parser, Datenmodell und Datenbankimport folgen nach Beantwortung. Keine Codeänderungen in diesem Dokumentations-Slice.
 - Commit: `chore: verify MeterApp release contracts`
 
+## 17.12.2026 — Etappe 2, erweiterte reale Authentifizierungsprüfungen
+- Access-Token-Issuer und -Audience exakt gebunden; OIDC-Backchannel folgt keinen HTTP-Weiterleitungen. Echter Keycloak-Test stellt den passenden CarTrack-Rollennamen ohne die erforderliche Audience aus und prüft die Ablehnung, zusätzlich abweichende konfigurierte Rollennamen.
+- Zwei parallele App-Hosts mit derselben PostgreSQL-Datenbank und echtem Keycloak prüfen gleichzeitige erste Anmeldungen, identische lokale Benutzer-ID, zwei unabhängige Sitzungen, gültiges Cookie am zweiten Host, parallele fällige Token-Erneuerung, abgelehnte Cookie-Wiederverwendung nach Logout sowie Erhalt der anderen Sitzung. Release-Build (0 Warnungen, 0 Fehler), alle 38 PostgreSQL-Integrationstests bestanden, davon zwölf echte Keycloak-Tests. Der tatsächliche Docker-Containerwechsel bleibt Teil der Preview-Abnahme.
+- Commit: `fix: enforce exact identity token audience`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Xunit;
 
 namespace CarTrack.IntegrationTests;
@@ -52,6 +53,89 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(admin, me.GetProperty("isAdmin").GetBoolean());
         Assert.Equal(7, me.GetProperty("id").GetGuid().Version);
         AssertReferenceOnlyCookie(host.Services, login.Callback);
+    }
+
+    [Fact]
+    public async Task ConfiguredRoleNamesAreUsedInsteadOfDefaultNames()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock(), userRole: "driver", adminRole: "operator");
+        using var rejectedClient = CreateBrowserClient(host);
+        using var rejected = await LoginAsync(rejectedClient, "administrator");
+        Assert.Equal(HttpStatusCode.Forbidden, rejected.Callback.StatusCode);
+
+        using var client = CreateBrowserClient(host);
+        using var accepted = await LoginAsync(client, "alternate-roles");
+        Assert.Equal(HttpStatusCode.Redirect, accepted.Callback.StatusCode);
+        Assert.True((await GetMeAsync(client)).GetProperty("isAdmin").GetBoolean());
+    }
+
+    [Fact]
+    public async Task AccessTokenWithoutCarTrackAudienceIsRejected()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var correctRoleWithoutAudience = false;
+        await using var host = CreateHost(connectionString, new TestClock(), KeycloakFixture.NoAudienceClientId,
+            inspectToken: token =>
+            {
+                correctRoleWithoutAudience = !token.Audiences.Contains(KeycloakFixture.NoAudienceClientId) &&
+                    token.TryGetPayloadValue<JsonElement>("resource_access", out var access) &&
+                    access.TryGetProperty(KeycloakFixture.NoAudienceClientId, out var clientRoles) &&
+                    clientRoles.GetProperty("roles").EnumerateArray().Any(role => role.GetString() == "user");
+            });
+        using var client = CreateBrowserClient(host);
+        using var login = await LoginAsync(client, "no-audience");
+        Assert.True(correctRoleWithoutAudience, "Keycloak must issue the required role without the target audience for this test.");
+        Assert.Equal(HttpStatusCode.Forbidden, login.Callback.StatusCode);
+        await using var scope = host.Services.CreateAsyncScope();
+        Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<CarTrackDbContext>().Users.CountAsync(CancellationToken));
+    }
+
+    [Fact]
+    public async Task ParallelRealLoginsAndRefreshAcrossHostsPreserveTheLocalUserAndCookie()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        await using var first = CreateHost(connectionString, clock);
+        await using var second = CreateHost(connectionString, clock);
+        using var firstClient = CreateBrowserClient(first);
+        using var secondClient = CreateBrowserClient(second);
+
+        var logins = await Task.WhenAll(LoginAsync(firstClient, "parallel-user"), LoginAsync(secondClient, "parallel-user"));
+        using var firstLogin = logins[0];
+        using var secondLogin = logins[1];
+        Assert.Equal(HttpStatusCode.Redirect, firstLogin.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, secondLogin.Callback.StatusCode);
+        var identity = (await GetMeAsync(firstClient)).GetProperty("id").GetGuid();
+        Assert.Equal(identity, (await GetMeAsync(secondClient)).GetProperty("id").GetGuid());
+
+        await using var scope = first.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        Assert.Equal(1, await db.Users.CountAsync(CancellationToken));
+        Assert.Equal(2, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM public."UserSessions"
+            """).SingleAsync(CancellationToken));
+
+        using var replayClient = second.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = PublicOrigin,
+            AllowAutoRedirect = false,
+            HandleCookies = false,
+        });
+        replayClient.DefaultRequestHeaders.Add("Cookie", SessionCookie(firstLogin.Callback).Split(';')[0]);
+        Assert.Equal(identity, (await GetMeAsync(replayClient)).GetProperty("id").GetGuid());
+
+        clock.Advance(TimeSpan.FromMinutes(15));
+        var results = await Task.WhenAll(GetMeAsync(firstClient), GetMeAsync(replayClient));
+        Assert.All(results, result => Assert.Equal(identity, result.GetProperty("id").GetGuid()));
+
+        var csrf = await firstClient.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken);
+        using var logout = await firstClient.PostAsync("/auth/logout", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["__RequestVerificationToken"] = csrf.GetProperty("requestToken").GetString()! }), CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        using var replay = await replayClient.GetAsync("/api/v1/me", CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+        Assert.Equal(identity, (await GetMeAsync(secondClient)).GetProperty("id").GetGuid());
     }
 
     [Fact]
@@ -154,21 +238,26 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(HttpStatusCode.Redirect, result.StatusCode);
     }
 
-    private WebApplicationFactory<Program> CreateHost(string connectionString, TestClock clock) =>
+    private WebApplicationFactory<Program> CreateHost(string connectionString, TestClock clock,
+        string clientId = KeycloakFixture.ClientId, string userRole = "user", string adminRole = "admin",
+        Action<JsonWebToken>? inspectToken = null) =>
         CarTrackTestHost.Create(connectionString).WithWebHostBuilder(builder => builder
             .UseEnvironment("Testing")
             .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Authentication:Authority"] = keycloak.Authority,
-                ["Authentication:ClientId"] = KeycloakFixture.ClientId,
+                ["Authentication:ClientId"] = clientId,
                 ["Authentication:ClientSecret"] = keycloak.ClientSecret,
+                ["Authentication:UserRole"] = userRole,
+                ["Authentication:AdminRole"] = adminRole,
                 ["App:PublicUrl"] = KeycloakFixture.PublicUrl,
             }))
             .ConfigureServices(services =>
             {
                 services.AddSingleton<TimeProvider>(clock);
                 services.Configure<OpenIdConnectOptions>("Keycloak", options =>
-                    options.BackchannelHttpHandler = keycloak.CreateHandler());
+                    options.BackchannelHttpHandler = inspectToken is null ? keycloak.CreateHandler() :
+                        new AccessTokenInspectionHandler(keycloak.CreateHandler(), inspectToken));
                 services.AddHttpClient("KeycloakTokenEndpoint").ConfigurePrimaryHttpMessageHandler(keycloak.CreateHandler);
             }));
 
@@ -260,8 +349,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
 
     private static void AssertReferenceOnlyCookie(IServiceProvider services, HttpResponseMessage response)
     {
-        var cookie = response.Headers.GetValues("Set-Cookie").Single(value =>
-            value.StartsWith("__Host-CarTrack.Session=", StringComparison.Ordinal));
+        var cookie = SessionCookie(response);
         Assert.True(cookie.Contains("secure", StringComparison.OrdinalIgnoreCase), "Session cookie must be Secure.");
         Assert.True(cookie.Contains("httponly", StringComparison.OrdinalIgnoreCase), "Session cookie must be HttpOnly.");
         var encoded = cookie.Split(';')[0]["__Host-CarTrack.Session=".Length..];
@@ -274,6 +362,9 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.True(Guid.TryParse(claim.Value, out _));
         Assert.True(!ticket.Properties.GetTokens().Any(), "Session cookie must contain no identity provider tokens.");
     }
+
+    private static string SessionCookie(HttpResponseMessage response) => response.Headers.GetValues("Set-Cookie").Single(value =>
+        value.StartsWith("__Host-CarTrack.Session=", StringComparison.Ordinal));
 
     private static IEnumerable<string> ExtractForms(string html) =>
         Regex.Matches(html, "<form\\b[^>]*>.*?</form>", RegexOptions.IgnoreCase | RegexOptions.Singleline,
@@ -305,6 +396,22 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         {
             Callback.Dispose();
             KeycloakBrowser.Dispose();
+        }
+    }
+
+    private sealed class AccessTokenInspectionHandler(HttpMessageHandler inner, Action<JsonWebToken> inspectToken)
+        : DelegatingHandler(inner)
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var response = await base.SendAsync(request, cancellationToken);
+            if (response.IsSuccessStatusCode && request.RequestUri?.AbsolutePath.EndsWith("/token", StringComparison.Ordinal) == true)
+            {
+                await response.Content.LoadIntoBufferAsync(cancellationToken);
+                var payload = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+                inspectToken(new JsonWebToken(payload.GetProperty("access_token").GetString()!));
+            }
+            return response;
         }
     }
 

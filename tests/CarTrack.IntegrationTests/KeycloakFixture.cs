@@ -17,6 +17,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
 {
     public const string Realm = "cartrack-test";
     public const string ClientId = "cartrack-tests";
+    public const string NoAudienceClientId = "cartrack-no-audience";
     public const string PublicUrl = "https://cartrack.example.invalid";
     private const string AdminUsername = "fixture-bootstrap";
     private readonly string adminPassword = Guid.NewGuid().ToString("N");
@@ -133,7 +134,8 @@ public sealed class KeycloakFixture : IAsyncLifetime
             realm = new[] { new { name = "user" } },
             client = new Dictionary<string, object[]>
             {
-                [ClientId] = [new { name = "user" }, new { name = "admin" }],
+                [ClientId] = [new { name = "user" }, new { name = "admin" }, new { name = "driver" }, new { name = "operator" }],
+                [NoAudienceClientId] = [new { name = "user" }],
                 ["other-app"] = [new { name = "user" }],
             },
         },
@@ -169,6 +171,36 @@ public sealed class KeycloakFixture : IAsyncLifetime
                     },
                 },
             },
+            new
+            {
+                clientId = NoAudienceClientId,
+                secret = ClientSecret,
+                publicClient = false,
+                protocol = "openid-connect",
+                standardFlowEnabled = true,
+                directAccessGrantsEnabled = false,
+                redirectUris = new[] { $"{PublicUrl}/signin-oidc" },
+                defaultClientScopes = new[] { "profile" },
+                attributes = new Dictionary<string, string> { ["pkce.code.challenge.method"] = "S256" },
+                protocolMappers = new[]
+                {
+                    new
+                    {
+                        name = "client-roles-without-audience",
+                        protocol = "openid-connect",
+                        protocolMapper = "oidc-usermodel-client-role-mapper",
+                        config = new Dictionary<string, string>
+                        {
+                            ["usermodel.clientRoleMapping.clientId"] = NoAudienceClientId,
+                            ["claim.name"] = $"resource_access.{NoAudienceClientId}.roles",
+                            ["jsonType.label"] = "String",
+                            ["multivalued"] = "true",
+                            ["access.token.claim"] = "true",
+                            ["id.token.claim"] = "false",
+                        },
+                    },
+                },
+            },
             new { clientId = "other-app", protocol = "openid-connect", publicClient = true },
         },
         users = new[]
@@ -182,10 +214,14 @@ public sealed class KeycloakFixture : IAsyncLifetime
             CreateUser("revocable", ["user", "admin"]),
             CreateUser("deactivatable", ["user"]),
             CreateUser("logout-user", ["user"]),
+            CreateUser("parallel-user", ["user"]),
+            CreateUser("alternate-roles", ["driver", "operator"]),
+            CreateUser("no-audience", [], noAudienceRoles: ["user"]),
         },
     };
 
-    private object CreateUser(string username, string[] roles, string[]? realmRoles = null, string[]? otherRoles = null) => new
+    private object CreateUser(string username, string[] roles, string[]? realmRoles = null, string[]? otherRoles = null,
+        string[]? noAudienceRoles = null) => new
     {
         username,
         enabled = true,
@@ -195,7 +231,10 @@ public sealed class KeycloakFixture : IAsyncLifetime
         emailVerified = true,
         credentials = new[] { new { type = "password", value = UserPassword, temporary = false } },
         realmRoles = realmRoles ?? [],
-        clientRoles = new Dictionary<string, string[]> { [ClientId] = roles, ["other-app"] = otherRoles ?? [] },
+        clientRoles = new Dictionary<string, string[]>
+        {
+            [ClientId] = roles, ["other-app"] = otherRoles ?? [], [NoAudienceClientId] = noAudienceRoles ?? [],
+        },
     };
 
     public async ValueTask DisposeAsync()

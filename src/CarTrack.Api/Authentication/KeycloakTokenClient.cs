@@ -19,6 +19,9 @@ internal sealed class KeycloakTokenClient(
     public async Task<string[]?> ValidateAccessTokenAsync(
         string accessToken, string issuer, string subject, CancellationToken cancellationToken)
     {
+        if (issuer != keycloakOptions.Value.Authority.TrimEnd('/'))
+            return null;
+
         var manager = oidcOptions.Get(CarTrackAuthenticationNames.Oidc).ConfigurationManager!;
         var configuration = await manager.GetConfigurationAsync(cancellationToken);
         if (configuration.Issuer != issuer)
@@ -158,6 +161,7 @@ internal sealed class KeycloakTokenClient(
             ValidateLifetime = true,
             ValidateIssuer = true,
             ValidateAudience = true,
+            IgnoreTrailingSlashWhenValidatingAudience = false,
             ValidateIssuerSigningKey = true,
         };
         return new JsonWebTokenHandler().ValidateTokenAsync(token, parameters);

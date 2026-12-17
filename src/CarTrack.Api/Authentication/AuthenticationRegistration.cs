@@ -62,6 +62,7 @@ internal static class AuthenticationRegistration
             options.SaveTokens = false;
             options.MapInboundClaims = false;
             options.BackchannelTimeout = TimeSpan.FromSeconds(15);
+            options.BackchannelHttpHandler = new HttpClientHandler { AllowAutoRedirect = false };
             options.Scope.Clear();
             options.Scope.Add("openid");
             options.Scope.Add("profile");
