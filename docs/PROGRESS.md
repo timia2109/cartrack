@@ -290,5 +290,10 @@
 - Produktregeln, Datenmodell, Konfiguration und Abnahmekriterien abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify personal trash and configurable retention`
 
+## 17.12.2026 — Etappe 0, Wiederherstellung
+- Wiederverwendung von FIN und Kennzeichen sowie atomare Wiederherstellung bestätigt. Manuelles Zusammenführen bleibt offen.
+- Datenmodell und Konfliktfälle abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify conflict handling for atomic trash restores`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

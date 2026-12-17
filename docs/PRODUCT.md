@@ -125,7 +125,12 @@ Einzeln gelöschte Fahrereignisse und Kennzeichenzuordnungen betreffen nur den j
 
 Nur der jeweilige Benutzer darf seinen Papierkorb einsehen, Einträge wiederherstellen oder nach ausdrücklicher Bestätigung endgültig löschen. Vor der Wiederherstellung prüft CarTrack die aktuellen Konfliktregeln. Das Backend entfernt Einträge nach der konfigurierbaren Aufbewahrungsfrist von standardmäßig 30 Tagen automatisch. Der gemeinsame Katalog bleibt unverändert.
 
+### Wiederherstellung
+Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne Konflikte lässt sich ein Eintrag direkt wiederherstellen. Andernfalls zeigt der Dialog die doppelte FIN oder die betroffenen Kennzeichen- und Besitzzeiträume. Nutzer können die wiederherzustellenden Angaben dort korrigieren. CarTrack überschreibt keine bestehenden Daten und führt keine Fahrzeuge automatisch zusammen.
+
 ## MVP-Abnahme
+- Nach dem Löschen eines Fahrzeugs lassen sich dessen FIN und Kennzeichen erneut verwenden. Bei einem Wiederherstellungsversuch mit beiden Konflikten genügt die Korrektur der FIN allein nicht. Bei Abbruch bleibt die gesamte gelöschte Historie unverändert im Papierkorb. Erst nach Lösung aller Konflikte wird sie mit dem Fahrzeug wiederhergestellt.
+- Ein zwischen Prüfung im Dialog und Speichern entstandener Konflikt verhindert auch bei parallelen Anfragen eine teilweise Wiederherstellung.
 - Nach dem Löschen und konfliktfreien Wiederherstellen eines Besitzzeitraums sind seine Kilometerstände wieder sichtbar. Separat gespeicherte Fahrereignisse bleiben durchgehend erhalten.
 - Auch über direkte API-Aufrufe können andere Benutzer einschließlich Administratoren fremde Papierkorbeinträge weder einsehen noch wiederherstellen oder löschen.
 - Mit kontrollierter Uhr die automatische Bereinigung nach 30 Tagen und bei geänderter Frist prüfen. Vor Fristablauf erfordert die endgültige Löschung eine ausdrückliche Bestätigung.
