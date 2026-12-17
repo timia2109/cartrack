@@ -12,7 +12,8 @@ public static class PostgresAdvisoryLock
         NpgsqlConnection connection,
         long key,
         TimeSpan timeout,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string lockName = "schema")
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(timeout);
@@ -29,7 +30,7 @@ public static class PostgresAdvisoryLock
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new TimeoutException("Timed out waiting for the CarTrack database schema lock.");
+            throw new TimeoutException($"Timed out waiting for the CarTrack database {lockName} lock.");
         }
     }
 

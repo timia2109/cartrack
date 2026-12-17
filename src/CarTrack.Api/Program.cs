@@ -1,6 +1,8 @@
 using CarTrack.Api.Errors;
 using CarTrack.Api.Health;
+using CarTrack.Application.Authentication;
 using CarTrack.Infrastructure.Persistence;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 if (args is ["--health-check"])
@@ -20,6 +22,17 @@ builder.Logging.AddFilter("Npgsql", LogLevel.None);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<SanitizedExceptionHandler>();
 builder.Services.AddCarTrackPersistence();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddDataProtection()
+    .SetApplicationName("CarTrack")
+    .PersistKeysToDbContext<CarTrackDbContext>();
+builder.Services.AddOptions<CarTrackSessionOptions>()
+    .Bind(builder.Configuration.GetSection("Authentication"))
+    .Validate(options => options.IdleTimeout > TimeSpan.Zero && options.AbsoluteTimeout > TimeSpan.Zero &&
+        options.RevalidationInterval > TimeSpan.Zero, "Authentication session timeouts must be positive.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.UserRole) && !string.IsNullOrWhiteSpace(options.AdminRole) &&
+        options.UserRole != options.AdminRole, "Authentication roles must be distinct and nonempty.")
+    .ValidateOnStart();
 builder.Services.AddOptions<DatabaseOptions>()
     .Bind(builder.Configuration.GetSection("Database"))
     .Validate(options => options.MigrationLockTimeout > TimeSpan.Zero,

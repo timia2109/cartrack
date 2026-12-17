@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using CarTrack.Infrastructure.Persistence;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -58,16 +59,18 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
         Assert.Equal(false, await ScalarAsync(connection, "SELECT has_database_privilege(current_database(), 'CREATE')"));
         Assert.Equal(16, await ScalarAsync(connection, "SELECT current_setting('server_version_num')::integer / 10000"));
 
-        await ExecuteAsync(connection, """
-            INSERT INTO public."DataProtectionKeys" ("FriendlyName", "Xml") VALUES ('fictional-key', '<fixture/>')
-            """);
+        var protector = first.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("restart-test");
+        var protectedFixture = protector.Protect("fictional keyring persistence check");
+        Assert.True(Assert.IsType<long>(await ScalarAsync(connection, "SELECT count(*) FROM public.\"DataProtectionKeys\"")) > 0);
         await first.DisposeAsync();
         await second.DisposeAsync();
 
         await using var restart = CarTrackTestHost.Create(connectionString);
         using var restartedClient = restart.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await restartedClient.GetAsync("/health/ready", CancellationToken)).StatusCode);
-        Assert.Equal(1L, await ScalarAsync(connection, "SELECT count(*) FROM public.\"DataProtectionKeys\""));
+        var restartedProtector = restart.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("restart-test");
+        Assert.Equal("fictional keyring persistence check", restartedProtector.Unprotect(protectedFixture));
+        Assert.True(Assert.IsType<long>(await ScalarAsync(connection, "SELECT count(*) FROM public.\"DataProtectionKeys\"")) > 0);
         Assert.Equal(expectedMigrationCount, await ScalarAsync(connection, "SELECT count(*) FROM public.\"__EFMigrationsHistory\""));
     }
 
@@ -83,8 +86,17 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
         await using (var original = new CarTrackDbContext(options))
         {
             await original.GetService<IMigrator>().MigrateAsync("20261217111422_InitialCreate", CancellationToken);
-            original.DataProtectionKeys.Add(new() { FriendlyName = "fictional-upgrade-key", Xml = "<fixture/>" });
-            await original.SaveChangesAsync(CancellationToken);
+        }
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<CarTrackDbContext>(builder => builder.UseNpgsql(connectionString));
+        services.AddDataProtection().SetApplicationName("CarTrack").PersistKeysToDbContext<CarTrackDbContext>();
+        string protectedFixture;
+        await using (var originalServices = services.BuildServiceProvider())
+        {
+            protectedFixture = originalServices.GetRequiredService<IDataProtectionProvider>()
+                .CreateProtector("upgrade-test").Protect("fictional upgrade check");
         }
 
         await using var upgraded = CarTrackTestHost.Create(connectionString);
@@ -92,7 +104,8 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
         await using var scope = upgraded.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
-        Assert.Equal("fictional-upgrade-key", (await db.DataProtectionKeys.SingleAsync(CancellationToken)).FriendlyName);
+        Assert.Equal("fictional upgrade check", scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector("upgrade-test").Unprotect(protectedFixture));
         Assert.Equal(0, await db.Users.CountAsync(CancellationToken));
         Assert.Equal(db.Database.GetMigrations(), await db.Database.GetAppliedMigrationsAsync(CancellationToken));
     }

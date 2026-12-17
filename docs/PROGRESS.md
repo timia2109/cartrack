@@ -462,5 +462,11 @@
 - Auch die bestehende lokale Test-Compose-Vorschau wurde neu gebaut und auf ihrem vorhandenen Volume von einer auf zwei angewandte Migrationen aktualisiert; Readiness HTTP 200. Damit ist der zuvor ausstehende echte Upgrade-Test abgeschlossen und die technischen Abnahmekriterien der Etappe 1 sind erfüllt. Die Authentifizierungsendpunkte und Sitzungsverwaltung folgen in Etappe 2.
 - Commit: `feat: add local users and atomic provisioning`
 
+## 17.12.2026 — Etappe 2, serverseitiger Sitzungsspeicher
+- Migration `AddUserSessions` ergänzt den gemeinsamen DbContext. Data Protection mit persistentem PostgreSQL-Schlüsselring eingerichtet. Sitzungsspeicher verschlüsselt Refresh-Tokens, speichert ausschließlich relevante geprüfte Client-Rollen und berechnet Inaktivitäts-, absolute und Revalidierungsgrenzen per TimeProvider. Instanzübergreifender Advisory Lock pro Sitzung mit dauerhaftem Erneuerungsmarker schützt vor unklarer Rotation. Enden und Bereinigen der Sitzung erfolgen ohne Löschen des lokalen Benutzers.
+- Locked Restore, Release-Build (0 Warnungen, 0 Fehler), EF-Modellprüfung ohne ausstehende Änderungen und 26 PostgreSQL-Integrationstests bestanden. Neue Prüfungen umfassen verschlüsselten Token, Entschlüsselung nach Hostwechsel, mehrere Sitzungen, Ablauf/Bereinigung, parallele Rotation, vollständige Rollenaktualisierung, temporären Provider-Ausfall, fehlende Berechtigung, unklare Rotation, Logout-Rennen und Abbruchmarker. Die Providerantworten hierfür sind kontrollierte Testantworten. Auch das Entschlüsseln über den tatsächlichen Schlüsselring nach Schema-Upgrade wird geprüft.
+- Der Sitzungsspeicher wird im nächsten Slice mit dem echten OIDC-Adapter, Cookie-Sitzungen, Autorisierung, CSRF, geplantem Cleanup und realem Keycloak-Integrationstest verbunden. Lokale Compose-Vorschau läuft noch auf der vorherigen geprüften Benutzermigration.
+- Commit: `feat: add encrypted persistent user sessions`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
