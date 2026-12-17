@@ -95,13 +95,18 @@ Jeder Push und jeder Pull Request durchläuft den CI-Workflow. Er veröffentlich
 - Frontend mit `bun install --frozen-lockfile` vorbereiten, Typecheck, Tests und Build ausführen. Kernabläufe mit Playwright für .NET in Chromium prüfen.
 - Docker-Image bauen und SPA, API und Health-Endpunkte im laufenden Container prüfen.
 
+### Versionierung und Freigabe
+CarTrack verwendet Semantic Versioning. Die Entwicklung beginnt mit `0.1.0` und bleibt bis zur vollständigen MVP-Abnahme bei `0.x.x`. Das erste abgenommene MVP erhält `1.0.0`. Ab dann erhöhen Fehlerbehebungen die Patch-Version, kompatible neue Funktionen die Minor-Version und inkompatible Änderungen die Major-Version.
+
+Der Betreiber gibt eine Version manuell frei, indem er einen Git-Tag im Format `vX.Y.Z` erstellt und zu GitHub pusht. Für den markierten Commit läuft die CI. Erst nach erfolgreicher Prüfung veröffentlicht der Release-Workflow das Container-Image und das zugehörige GitHub-Release mit automatisch aus den Änderungen generierten Release Notes. Ein Push auf `main` allein erzeugt ausschließlich das Entwicklungsimage `edge`. Der Administrationsbereich zeigt die Anwendungsversion und den Git-Commit des Builds.
+
 ### Release
 Der separate Release-Workflow veröffentlicht automatisch über Buildx ein gemeinsames Multi-Arch-Image für `linux/amd64` und `linux/arm64` unter `ghcr.io/<owner>/cartrack`. Voraussetzung ist eine erfolgreiche CI für genau den zu veröffentlichenden Commit. Pull Requests und fehlgeschlagene oder abgebrochene Prüfungen dürfen keine Veröffentlichung auslösen.
 
 | Auslöser | Image-Tags |
 |---|---|
 | Push auf `main` | `edge` |
-| Stabiles Release `vX.Y.Z` | `X.Y.Z`, `X.Y`, `X` |
+| Manuell freigegebener Git-Tag `vX.Y.Z` | `X.Y.Z`, `X.Y`, `X` |
 | Aktuelles stabiles Release | zusätzlich `latest` |
 
 Nur der Veröffentlichungsjob erhält `packages:write`. Actions pinnen und keine Secrets in Fork-PRs bereitstellen. Die README dokumentiert die Versionswahl. Die Spezifikation erteilt keine Freigabe für Push oder Veröffentlichung durch Codex.

@@ -360,5 +360,10 @@
 - Auslöser, Testumfang und Tag-Regeln abgeglichen. `git diff --check` ohne Befund. Keine Workflows angelegt oder ausgeführt, keine Veröffentlichung.
 - Commit: `chore: specify CI checks and multi-architecture GHCR releases`
 
+## 17.12.2026 — Etappe 0, Versionierung
+- SemVer, manuelle Tag-Freigabe und automatische Release Notes bestätigt. Owner und Sichtbarkeit bleiben offen.
+- CI-Auslöser und Admin-Anzeige abgeglichen. `git diff --check` ohne Befund. Keine Tags oder Releases erstellt.
+- Commit: `chore: specify semantic versioning and tag-based releases`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

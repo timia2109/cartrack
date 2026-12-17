@@ -118,7 +118,7 @@ Der Host prüft vor dem Erstellen der CarTrack-Sitzung, ob die validierten Keycl
 
 Erst nach erfolgreicher Rollenprüfung legt der Host bei der ersten Anmeldung den lokalen Benutzer an (Just-in-Time-Provisioning). Er verwendet bei jeder weiteren Anmeldung dieselbe lokale ID und aktualisiert Anzeigename und letzten Anmeldezeitpunkt. Bei fehlender Berechtigung bleiben bestehende Daten unverändert.
 
-Der Host verlangt für jeden Admin-Endpunkt beide Client-Rollen `user` und `admin` des konfigurierten CarTrack-Clients. Das gilt auch bei direkten API-Aufrufen. Die SPA zeigt den Administrationsbereich nur mit beiden Rollen. Die zusätzlichen Rechte beschränken sich auf den manuellen Katalogimport, die Einsicht in Importhistorie und bereinigte Fehler sowie die Anzeige von Systemstatus und Anwendungsversion.
+Der Host verlangt für jeden Admin-Endpunkt beide Client-Rollen `user` und `admin` des konfigurierten CarTrack-Clients. Das gilt auch bei direkten API-Aufrufen. Die SPA zeigt den Administrationsbereich nur mit beiden Rollen. Die zusätzlichen Rechte beschränken sich auf den manuellen Katalogimport, die Einsicht in Importhistorie und bereinigte Fehler sowie die Anzeige von Systemstatus, Anwendungsversion und Git-Commit des Builds.
 
 Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. Nutzer dürfen keine fremden Fahrzeuge/Kennzeichen verknüpfen. Unbefugte IDs ohne Informationsleck behandeln. Keine sensitiven Request-Bodies, Querystrings, FIN/Kennzeichen oder Tokens in Logs/Telemetry. Ein gemeinsamer Katalog enthält niemals private Daten.
 
