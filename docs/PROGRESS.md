@@ -110,5 +110,10 @@
 - Datenmodell und Abnahmekriterien abgeglichen. `git diff --check` ohne Befund. Parallelitätstest für Etappe 4 vorgesehen.
 - Commit: `chore: specify API validation for overlapping plate assignments`
 
+## 17.12.2026 — Etappe 0, Katalogsuche
+- Lokale EF-Core-Suche und Verhalten der Live-Suche bestätigt. Nächste Frage zu Migrationsrechten.
+- MVP-Abnahme, API-Entwurf und Testplan abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify local catalog search and result ordering`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

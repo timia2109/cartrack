@@ -75,13 +75,16 @@ Die SPA verwendet i18next mit react-i18next. Übersetzungen liegen nach Sprache 
 ## API-Struktur
 CarTrack.Api verwendet ASP.NET Core Minimal APIs. Pro Fachbereich registriert eine eigene Datei unter `Endpoints/` die Routen als Route Group mit gemeinsamen Zugriffsregeln. `Program.cs` bindet die Gruppen ein. Die Endpunkte verarbeiten HTTP-Anfragen, rufen Anwendungsfälle auf und liefern HTTP-Antworten. Die Geschäftslogik liegt in Application und Domain. Fehlerantworten verwenden einheitlich `ProblemDetails`.
 
+### Katalogsuche
+Die API durchsucht über EF Core ausschließlich den lokalen PostgreSQL-Katalog ohne Extensions. Jeder Suchbegriff muss als Teil von Hersteller oder Modell vorkommen. Groß- und Kleinschreibung spielen keine Rolle. Filter für Hersteller, Modell und Modelljahr schränken die Treffer zusätzlich ein. Exakte Treffer stehen vor Teiltreffern. Die API sortiert vor der Seiteneinteilung und verwendet bei Gleichstand eine stabile Reihenfolge. Die SPA startet die Live-Suche 300 ms nach der letzten Eingabe. Automatische Tippfehlerkorrektur gehört nicht zum MVP.
+
 ### Routenentwurf (vor Festschreibung bestätigen)
 Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, paginierte Listen, Cancellation. Keine UserId aus Request als Autorität.
 
 | Methode | Route | Zweck |
 |---|---|---|
 | GET | /me | lokale Identität |
-| GET | /catalog/search?q=&year=&limit= | lokale Suche, stabile IDs |
+| GET | /catalog/search?q=&make=&model=&year=&page=&limit= | lokale Suche, stabile IDs |
 | GET | /catalog/models/{id} | Modell/Optionen |
 | GET | /vehicles | private Fahrzeuge/Filter |
 | POST | /vehicles | konkretes Fahrzeug |
