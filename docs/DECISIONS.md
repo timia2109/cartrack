@@ -78,6 +78,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Variante B für [ausgewählte Wikimedia-Bilder](PRODUCT.md#ausgewählte-wikimedia-bilder). Dauerhafte lokale Kopien mit Quellen- und Lizenzangaben halten die Galerie bei Ausfällen verfügbar. Nur öffentliche Bildinhalte dürfen gemeinsam gespeichert werden.
 - 17.12.2026 – Persönlichen Datenexport vorerst aus dem MVP ausklammern. Die Entscheidung betrifft die Benutzerfunktion. Datenbanksicherungen bleiben für den Betrieb vorgesehen.
 - 17.12.2026 – Kontolöschung in CarTrack vorerst aus dem MVP ausklammern. Der persönliche Papierkorb bleibt für das Löschen einzelner Einträge verfügbar.
+- 17.12.2026 – [Navigation](PRODUCT.md#navigation) mit einklappbarer Seitenleiste am Desktop und unterer Leiste am Smartphone. Beide Layouts bieten direkten Zugang zur Schnellerfassung und zeigen die Administration rollenabhängig.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
