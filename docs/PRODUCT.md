@@ -1,7 +1,7 @@
 # Fachliche Spezifikation
 
 ## Ziel und Grenzen
-CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und besessener Autos, kein Fahrtenbuch. Keine GPS-Aufzeichnung, keine Strecken, keine Pflicht zur Erfassung täglicher Fahrten eigener Autos. Mehrere Benutzer mit privaten, getrennten Daten; gemeinsamer öffentlicher Modellkatalog innerhalb der Installation. Die erste Version benötigt keine kostenpflichtige Fahrzeug-API.
+CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und besessener Autos, kein Fahrtenbuch. Keine GPS-Aufzeichnung, keine Aufzeichnung von Routen, keine Pflicht zur Erfassung täglicher Fahrten eigener Autos. Mehrere Benutzer mit privaten, getrennten Daten; gemeinsamer öffentlicher Modellkatalog innerhalb der Installation. Die erste Version benötigt keine kostenpflichtige Fahrzeug-API.
 
 ## Kern-Use-Cases
 1. **Gefahrenes Auto erfassen:** Optionales Datum (heute, rückdatiert oder unbekannt), optional Kennzeichen/FIN eingeben, bekannte Fahrzeuge mit zeitlichem Kontext finden, Zuordnung bestätigen oder neues konkretes Fahrzeug anlegen. Fahrzeug per Hersteller/Modell/Jahr im lokalen Katalog auswählen oder manuell erfassen. Nach dem Speichern erscheint ein Fahrereignis in der Historie. Weitere Informationen können später ergänzt werden.
@@ -44,7 +44,9 @@ Ein Wechsel des Besitztyps beginnt einen neuen Zeitraum am selben Fahrzeug. Frü
 ## Fahrereignisse und Kilometerstände
 Ohne Enddatum wird ein einzelnes Fahrereignis erfasst. Mit Enddatum zeigt die Historie den zusammenhängenden Nutzungszeitraum einschließlich des Endtags als genau ein Ereignis. CarTrack erzeugt keine Tagesfahrten. Weitere Fahrereignisse mit demselben Fahrzeug sind möglich. Ereignisse mit unterschiedlichen Fahrzeugen dürfen sich zeitlich überschneiden.
 
-Für ein Fahrereignis lassen sich die Kilometerstände des Fahrzeugs zu Beginn und am Ende in km erfassen.
+Bei ein- und mehrtägigen Fahrereignissen sind Start- und Endkilometerstand unabhängig voneinander optional. Aus beiden Ständen berechnet CarTrack die gefahrene Strecke. Alternativ lässt sich die Strecke allein in Kilometern eingeben. Fehlende Tachostände bleiben leer. Alle Angaben lassen sich nachtragen und korrigieren. Die Historie zeigt die bekannte Strecke an.
+
+Negative Eingaben sind unzulässig. Liegt der Endstand unter dem Startstand, warnt CarTrack vor einer möglichen Abweichung, etwa nach einem Tachowechsel. Beide Stände lassen sich speichern, ohne eine negative Strecke auszuweisen.
 
 ## Nutzungsarten
 Pro Fahrereignis kann der Nutzer eine Nutzungsart auswählen und die Historie danach filtern. Zur Auswahl stehen eigenes Fahrzeug, Mietwagen, Carsharing, Firmenwagen, Poolfahrzeug, privat geliehen, Probefahrt, Werkstattersatzwagen, Fahrschule, Veranstaltung und Sonstige. Bei „Sonstige“ ist eine eigene Beschreibung möglich.
@@ -94,7 +96,9 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
-- Eine Mietwagennutzung vom 1. bis 14. August erscheint als ein Ereignis. Nach erneutem Öffnen zeigt es den Startstand von 12.400 km und den Endstand von 13.050 km. Eine Fahrt mit einem anderen Fahrzeug am 5. August lässt sich separat speichern.
+- Eine eintägige Fahrt mit manuell eingetragenen 80 km zeigt nach erneutem Öffnen 80 km und zwei leere Tachostände. Ein einzelner Tachostand ohne Streckenangabe ergibt keine Distanz. Zwei identische Stände ergeben 0 km.
+- Negative Eingaben werden abgewiesen. Bei niedrigerem Endstand erscheint eine Warnung und die Historie zeigt keine negative Distanz.
+- Eine Mietwagennutzung vom 1. bis 14. August erscheint als ein Ereignis. Nach erneutem Öffnen zeigt es den Startstand von 12.400 km und den Endstand von 13.050 km. Die Historie zeigt 650 km an. Eine Korrektur des Endstands auf 13.100 km aktualisiert die Strecke auf 700 km. Eine Fahrt mit einem anderen Fahrzeug am 5. August lässt sich separat speichern.
 - Bei geplantem Ende „Juni 2028“ bleiben Besitz oder Kennzeichenzuordnung bis einschließlich 30. Juni aktiv und gelten ab 1. Juli als beendet. Bei „2028“ erfolgt der Wechsel am 1. Januar 2029. Die Anzeige bleibt jeweils „Juni 2028“ bzw. „2028“.
 - Ein laufender Besitz mit Enddatum 15. Juni bleibt am 15. Juni aktuell und erscheint ab dem 16. Juni ohne manuelle Änderung als beendet. Wird das geplante Ende vorher entfernt, bleibt der Besitz aktuell.
 - Eine Fahrt mit morgigem Datum wird abgelehnt. Ein Fahrzeug mit dem nächsten Modelljahr lässt sich erfassen, ein Baujahr im nächsten Jahr wird abgelehnt.

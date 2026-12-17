@@ -28,7 +28,7 @@ erDiagram
 |---|---|
 | User | Id (UUIDv7), Issuer, Subject, DisplayName?, Language?, DefaultPlateCountryCode?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
 | Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/FaceliftId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), VehicleType?, GenerationName?, FaceliftName?, SeriesCode?, Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, HSN?, TSN?, Nickname?, Notizen?, CreatedAt, UpdatedAt |
-| DrivingEvent | Id, VehicleId, Date?, EndDate?, StartOdometerKm, EndOdometerKm, UsageType?, OtherUsageDescription? (nur bei Sonstige), Notes?; Datum ist fachlich, kein GPS/Tracking |
+| DrivingEvent | Id, VehicleId, Date?, EndDate?, StartOdometerKm?, EndOdometerKm?, ManualDistanceKm?, UsageType?, OtherUsageDescription? (nur bei Sonstige), Notes?; Datum ist fachlich, kein GPS/Tracking |
 | OwnershipPeriod | Id, VehicleId, From?, Until?, Status, OwnershipType?, OtherOwnershipDescription? (nur bei Sonstige), Notes?; Preise/Kilometerstände nur nach Freigabe |
 | LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
 | PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, Status (Confirmed oder Observed), IsPrimary. Einzelne Beobachtungen bleiben über die zugehörigen Fahrereignisse nachvollziehbar. |
@@ -43,6 +43,9 @@ Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindest
 
 ## Antriebsangaben
 Motorisierung, Energieträger, angetriebene Räder und Getriebe sind unabhängig voneinander optional. Für Energieträger sind mehrere unterschiedliche Werte möglich, für die übrigen Kategorien jeweils höchstens einer. Jede Kategorie erlaubt bei „Sonstige“ einen eigenen optionalen Freitext.
+
+## Strecke je Fahrereignis
+Kilometerstände und manuelle Distanz sind optional und nicht negativ. Bei zwei Ständen mit Ende ≥ Beginn ergibt sich die Strecke aus der Differenz. Nach Korrekturen gilt die aktualisierte Differenz. Die manuelle Distanz ist eine Alternative zur Berechnung. Ohne berechenbare oder eingegebene Strecke bleibt die Distanz unbekannt.
 
 ## Metrische Einheiten
 Pro Messgröße wird ein Wert gespeichert. Leistung und Ladeleistung in kW, Batteriekapazität in kWh und Beschleunigungszeit in Sekunden unterstützen Dezimalwerte. Für Hubraum gilt cm³, für Drehmoment Nm, für Reichweite km, für Höchstgeschwindigkeit km/h, für Abmessungen mm und für Gewicht kg.
