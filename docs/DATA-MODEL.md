@@ -1,6 +1,6 @@
 # Datenmodell und Invarianten
 
-Ein `CarTrackDbContext`, eine PostgreSQL-Datenbank, eine Migrationshistorie. Logische Schemas `cartrack`, `catalog`, `sync` (Vorschlag für Namen). IDs intern GUID; Zeitpunkte UTC/DateTimeOffset, fachliche Kalendertage DateOnly. Pflichtfelder, Grenzwerte und genaue Typen vor Implementierung mit Nutzer klären, sofern nicht eindeutig.
+Ein `CarTrackDbContext`, eine PostgreSQL-Datenbank, eine Migrationshistorie. Alle CarTrack-Tabellen einschließlich Benutzer, Sitzungen, Schlüsselring, Katalog, Importstatus und EF-Core-Migrationshistorie liegen im PostgreSQL-Schema `public`. IDs intern GUID; Zeitpunkte UTC/DateTimeOffset, fachliche Kalendertage DateOnly. Pflichtfelder, Grenzwerte und genaue Typen vor Implementierung mit Nutzer klären, sofern nicht eindeutig.
 
 ```mermaid
 erDiagram

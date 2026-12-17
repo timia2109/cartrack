@@ -39,7 +39,7 @@ Validiere erforderliche Konfiguration, dokumentiere Defaults und Secret-Handling
 ## Datenbankberechtigungen
 Für CarTrack werden auf der vorhandenen PostgreSQL-16-Instanz eine eigene Datenbank `cartrack` und eine dedizierte Login-Rolle `cartrack` bereitgestellt. Der Host verwendet pro Umgebung einen einzigen Connection String für Startmigrationen, API und Hintergrunddienste.
 
-Die Rolle darf in der CarTrack-Datenbank eigene Schemas, Tabellen und Indizes anlegen und ändern. Diese Rechte bleiben im laufenden Betrieb bestehen. Die Rolle erhält keine Superuser-, Datenbankerstellungs- oder Rollenverwaltungsrechte (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`). Die lokale Vorschau verwendet dieselben Rollenbeschränkungen in ihrer isolierten Testdatenbank.
+Die Rolle benötigt `USAGE` und `CREATE` auf dem vorhandenen Schema `public` und darf ihre eigenen Tabellen und Indizes ändern. CarTrack legt keine weiteren Schemas an. Diese Rechte bleiben im laufenden Betrieb bestehen. Die Rolle erhält keine Superuser-, Datenbankerstellungs- oder Rollenverwaltungsrechte (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`). Die lokale Vorschau verwendet dieselben Rollenbeschränkungen in ihrer isolierten Testdatenbank.
 
 ## Migrationen und Health
 Der ASP.NET-Core-Host führt bei jedem Start ausstehende EF-Core-Migrationen über den gemeinsamen CarTrackDbContext aus, lokal wie in Produktion. Kein separater Migrationscontainer oder manueller Migrationsschritt.

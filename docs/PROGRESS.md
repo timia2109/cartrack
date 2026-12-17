@@ -125,5 +125,10 @@
 - Betriebsablauf, Importregeln und Testplan abgeglichen. `git diff --check` ohne Befund. Parallelstarttests folgen bei der Implementierung.
 - Commit: `chore: specify advisory locking for startup migrations and catalog imports`
 
+## 17.12.2026 — Etappe 0, PostgreSQL-Schema
+- Einheitlich `public` festgelegt. Migrationsrechte und Abnahmekriterien angepasst. ID-Strategie bleibt offen.
+- Schemaverweise geprüft, `git diff --check` ohne Befund. Keine Datenbankänderungen.
+- Commit: `chore: specify the public schema for all CarTrack tables`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

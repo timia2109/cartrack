@@ -5,7 +5,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 ## Festgelegt durch Nutzer / Gespräch
 - CarTrack dokumentiert gefahrene konkrete Autos und Besitzzeiträume, kein tägliches Fahrtenbuch eigener Autos.
 - Wiederholte Fahrten mit demselben Auto ergänzen dessen Historie; Kennzeichen zeitlich zuordenbar, Wiedervergabe möglich; FIN/Technik optional.
-- MeterApp Vehicle DB als Startquelle; regelmäßiger automatischer Background-Import in eigenes PostgreSQL-Schema, lokaler Delta-Sync. Bilder optional, Wikimedia-Verhalten selbst nachbauen möglich.
+- MeterApp Vehicle DB als Startquelle; regelmäßiger automatischer Background-Import in eigene Tabellen in `public`, lokaler Delta-Sync. Bilder optional, Wikimedia-Verhalten selbst nachbauen möglich.
 - ASP.NET Core, .NET-Projekte fachlich getrennt, EF Core, genau ein DbContext/eine DB. Modularer Monolith. Kein eigener Worker-Prozess; BackgroundService innerhalb des Backends.
 - React (kein Next.js), Bun als Paketmanager/Bundler, Tailwind CSS und daisyUI. Produktions-SPA durch ASP.NET Core ausgeliefert. Ein CarTrack-Container.
 - Keycloak zur Anmeldung, mehrere Nutzer möglich. Keine eigene Passwortverwaltung.
@@ -37,9 +37,10 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Katalogsuche](ARCHITECTURE.md#katalogsuche) über EF Core mit kombinierten Teilbegriffen, Filtern und exakten Treffern zuerst. Lokale, paginierte Suche ohne Tippfehlerkorrektur im MVP hält den Betrieb unabhängig von Extensions und externen Diensten.
 - 17.12.2026 – Variante A mit eigener Datenbank und einer dedizierten PostgreSQL-Rolle für Migrationen und Betrieb. Ein Connection String vereinfacht die Einrichtung. Die Rolle behält Änderungsrechte an den eigenen Datenbankobjekten im laufenden Betrieb.
 - 17.12.2026 – Ein gemeinsamer exklusiver PostgreSQL Advisory Lock verhindert parallele Migrationen und Katalogimporte über Instanzgrenzen hinweg. Der Host wartet standardmäßig bis zu 60 Sekunden auf die Sperre (konfigurierbar). Bei Timeout oder Migrationsfehler bricht der Start ab.
+- 17.12.2026 – Alle CarTrack-Datenbankobjekte einschließlich der Migrationshistorie liegen in `public`. Die fachliche Trennung bleibt in den .NET-Projekten. Zusätzliche PostgreSQL-Schemas sind damit entbehrlich.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
-Separate logische Schemas, GUIDs, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
+GUIDs, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
