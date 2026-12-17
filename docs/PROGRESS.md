@@ -25,5 +25,10 @@
 - Spezifikation auf widersprüchliche API-Vorgaben geprüft, `git diff --check` ohne Befund.
 - Commit: `chore: specify minimal APIs with feature-based route groups`
 
+## 17.12.2026 — Etappe 0, Backend-Tests
+- Drei xUnit-Projekte und getrennte PostgreSQL-Testcontainer festgelegt. NuGet-Verwaltung bleibt offen.
+- Architektur und CI-Vorschlag abgeglichen, `git diff --check` ohne Befund. Nur Spezifikation, keine Testprojekte angelegt.
+- Commit: `chore: specify backend testing with xUnit and isolated PostgreSQL containers`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

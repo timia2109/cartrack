@@ -34,13 +34,25 @@ src/
   CarTrack.VehicleCatalog.Providers.MeterApp/ # HTTP/CSV/Manifest-Adapter, kein produktiver DB-Zugriff
   CarTrack.VehicleImages/           # erst bei Umsetzung des Bildfeatures anlegen
   CarTrack.Web/                    # React, TypeScript, bun.lock, build.ts
- tests/                            # Unit-, PostgreSQL-Integrationstests, Webtests
+tests/
+  CarTrack.UnitTests/
+  CarTrack.IntegrationTests/
+  CarTrack.Api.Tests/
  deploy/                           # Compose, ggf. spätere Kubernetes-Beispiele
  docs/
 ```
 Abhängigkeitsrichtung: Domain ohne Infrastruktur; Application hängt von Domain ab; Infrastructure implementiert Application-Ports; Catalog verwendet Domain/Application-Ports und kennt keinen API-Host; MeterApp implementiert den Provider-Vertrag des Catalog-Moduls; der Host ist Composition Root und registriert BackgroundService/Implementierungen. Persistence implementiert bei Bedarf einen Catalog-Port, ohne einen zyklischen Projektverweis zu erzeugen. Keine zweite EF-Persistence-Schicht. Ob Catalog-Persistenz-Port in Application oder Catalog liegt, bei Scaffold bestätigen. Keine generischen Repository-Abstraktionen ohne konkreten Nutzen.
 
 Verbindliche Basis ist .NET 10 LTS mit ASP.NET Core 10 und kompatiblen Versionen von EF Core und Npgsql. Beim Scaffold die konkreten Versionen anhand offizieller Kompatibilitätsangaben und der vorhandenen Umgebung prüfen und festlegen. SDK-Version über `global.json` fixieren. Kein Preview ohne Zustimmung. Konfiguration mit Options-Validierung, DI, IHttpClientFactory, TimeProvider, CancellationToken. Scoped `CarTrackDbContext` pro Request/Job; niemals parallel dieselbe Instanz. Für Bulk-Import Npgsql COPY in derselben kontrollierten DB/Transaktion verwenden, EF für Modell/Migration und normale Use-Cases. Keine unbeabsichtigten getrennten Transaktionen.
+
+## Backend-Tests
+Alle drei Testprojekte verwenden xUnit mit den integrierten Assertions (`Xunit.Assert`). Für Testdoubles externer Abhängigkeiten dient NSubstitute.
+
+- `CarTrack.UnitTests` prüft Geschäftsregeln wie die zeitliche Zuordnung von Kennzeichen und Besitzzeiträumen.
+- `CarTrack.IntegrationTests` prüft Migrationen, Constraints, Sperren und Katalogimporte gegen echtes PostgreSQL.
+- `CarTrack.Api.Tests` prüft mit `Microsoft.AspNetCore.Mvc.Testing` HTTP-Endpunkte, Validierung, Authentifizierung und insbesondere die Isolation zwischen Benutzern.
+
+Automatisierte Tests mit Datenbankzugriff verwenden über `Testcontainers.PostgreSql` eigene kurzlebige PostgreSQL-Container. Die Datenbank und das Volume der lokalen Vorschau bleiben unangetastet.
 
 ## Frontend
 React SPA + TypeScript, Bun als Paketmanager/Bundler/Devserver, Tailwind CSS + daisyUI. `bun install --frozen-lockfile`; Build-Skript via `Bun.build` mit Tailwind-Plugin (nicht blind CLI-Plugin-Flags verwenden). Entwicklungsserver separat, API-Zugriff über begrenzten Dev-Proxy oder explizit konfigurierte Dev-Origin; keine permissive Produktions-CORS. SPA-Routing fallback nur für UI-Routen, API-404 bleibt API-404. Bun ist nicht im Produktionslaufzeitimage erforderlich. React Router/TanStack Query sind Vorschläge; bestätigen.
