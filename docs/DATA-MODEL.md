@@ -27,12 +27,12 @@ erDiagram
 | Entität | Felder / Bedeutung |
 |---|---|
 | User | Id (UUIDv7), Issuer, Subject, DisplayName?, Language?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
-| Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/FaceliftId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, Notizen?, CreatedAt, UpdatedAt |
+| Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/FaceliftId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), VehicleType?, GenerationName?, FaceliftName?, SeriesCode?, Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, HSN?, TSN?, Nickname?, Notizen?, CreatedAt, UpdatedAt |
 | DrivingEvent | Id, VehicleId, Date, optional EndDate, UsageType?, Notes?; Datum ist fachlich, kein GPS/Tracking |
 | OwnershipPeriod | Id, VehicleId, From, Until?; optional OwnershipType/Notes; Preise/Kilometerstände nur nach Freigabe |
 | LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
 | PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, FirstObservedOn?, LastObservedOn?; ausdrücklicher Status für bestätigte vs. lediglich beobachtete Zuordnung empfohlen |
-| TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, FuelType?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, BatteryCapacityKWh?, HSN?, TSN?; optionale Felder, Auswahl vor Implementierung bestätigen |
+| TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, FuelType?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, GearCount?, BatteryCapacityKWh?, ElectricRange?, ChargingPower?, TopSpeed?, Acceleration0To100Kmh?, Length?, Width?, Height?, Wheelbase?, CurbWeight?, GrossVehicleWeightRating?, BodyStyle?, DoorCount?, SeatCount? |
 | VehicleImage | Id, VehicleId, SourceType, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, optional CacheReference, CreatedAt; bei Bildfeature |
 
 Bei der ersten berechtigten Anmeldung erhalten `CreatedAt` und `LastLoginAt` den Anmeldezeitpunkt. Auch bei parallelen Erstanmeldungen entsteht genau ein Benutzer pro `(Issuer, Subject)`. Folgeanmeldungen aktualisieren `DisplayName` aus Keycloak und `LastLoginAt`. Die persönliche Sprachwahl (`de`, `en` oder ohne Auswahl die Browsersprache mit englischem Fallback) und `CreatedAt` bleiben erhalten. Die Benutzertabelle speichert keine Passwörter, E-Mail-Adressen oder Rollen.

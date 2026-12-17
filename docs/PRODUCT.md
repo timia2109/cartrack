@@ -12,6 +12,22 @@ CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und be
 6. **Historie betrachten:** Liste/Zeitleiste mit Fahrereignissen und Besitzperioden, getrennte Garage für aktuelle/ehemalige eigene Autos, Fahrzeugdetail mit Kennzeichenhistorie, technischen Angaben und optionalem Bild. Suche und Filter. Keine Anzeige fremder Nutzerinformationen.
 7. **Bilder optional:** Modellbilder über Wikidata/Wikimedia Commons recherchieren, Nutzer wählt passenden Kandidaten. Eigenes Bild hat Vorrang, sofern Upload-Scope freigegeben. Platzhalter bei fehlendem Bild. Bilder dürfen nie das Anlegen/Lesen eines Fahrzeugs blockieren. Bei der Bildersuche nach Möglichkeit die gewählte Generation und das Facelift berücksichtigen. Exakte Generation/Farbe/Ausstattung nicht garantieren. Kein Kennzeichen/FIN in externe Suchanfrage.
 
+## Fahrzeugprofil im MVP
+Die Schnellerfassung verlangt für das Fahrzeug nur Hersteller und Modell. Alle übrigen Angaben können einzeln und später ergänzt werden. Die technischen Kategorien sind unabhängig voneinander aufklappbar.
+
+| Bereich | Optionale Angaben |
+|---|---|
+| Grunddaten | Fahrzeugtyp, Generation, Facelift, Baureihencode, Ausstattungsvariante, Baujahr, Modelljahr, Erstzulassung, Farbe, FIN, HSN, TSN, persönlicher Spitzname, Notizen |
+| Motor | Motorcode, Hubraum, Zylinderzahl, Leistung, Drehmoment |
+| Antrieb | Kraftstoffart, Antriebsart, Getriebe, Ganganzahl |
+| Elektromobilität | Batteriekapazität, elektrische Reichweite, Ladeleistung |
+| Fahrleistungen | Höchstgeschwindigkeit, Beschleunigung von 0 auf 100 km/h |
+| Abmessungen | Länge, Breite, Höhe, Radstand |
+| Gewicht | Leergewicht, zulässiges Gesamtgewicht |
+| Karosserie | Karosserieform, Türen, Sitzplätze |
+
+Katalogwerte können übernommen werden, wenn sie für das ausgewählte Fahrzeug eindeutig belegt sind. Unbekannte oder mehrdeutige Werte bleiben bis zur manuellen Eingabe leer.
+
 ## Jahresangaben und Erstzulassung
 Das Baujahr bezeichnet das Herstellungsjahr. Das Modelljahr des Herstellers kann manuell angegeben oder aus dem Katalog gewählt werden. Für die Erstzulassung genügt je nach Kenntnis das Jahr, Monat und Jahr oder ein vollständiges Datum. Alle drei Angaben können leer bleiben. Bei ungewöhnlichen Kombinationen wie einer Erstzulassung vor dem Baujahr zeigt CarTrack eine Warnung und erlaubt das Speichern.
 
@@ -25,6 +41,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Nach der Schnellerfassung lässt sich jedes optionale Profilfeld unabhängig ergänzen, ändern und wieder leeren. Nach erneutem Öffnen bleiben die übrigen Angaben unverändert. Mehrdeutige Katalogdaten führen zu keiner Vorbelegung.
 - Nach Speichern und erneutem Öffnen bleiben beispielsweise `2023`, `03/2023` und `15.03.2023` als drei unterschiedliche Genauigkeiten der Erstzulassung erhalten. Leere Jahresangaben bleiben leer. Bei Baujahr 2022 und Erstzulassung 2021 erscheint eine Warnung, beide Werte lassen sich unverändert speichern.
 - Ein Fahrzeug lässt sich allein mit Hersteller und Modell anlegen. Passen im Übergangsjahr mehrere Generationen oder Facelift-Stände, bleiben sie zur Auswahl und die Zuordnung bleibt bis zur Bestätigung offen. Manuelle Ergänzungen verändern den gemeinsamen Katalog nicht.
 - Die Suche findet passende Modelle aus allen Ländern sowie Modelle ohne Marktzuordnung. Es gibt keinen Länderfilter. Ein Wechsel der Oberflächensprache verändert die Treffermenge nicht.
