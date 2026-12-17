@@ -34,6 +34,9 @@ Kennzeichen aus aller Welt sind optional erfassbar. Die Länderauswahl zeigt ISO
 ## Fahrzeugidentifikationsnummer (FIN)
 Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhandene Fahrzeug an und bietet an, eine Fahrt oder Besitzperiode hinzuzufügen. Der Benutzer bestätigt die Zuordnung. CarTrack legt kein zweites Fahrzeug mit derselben FIN an und führt keine Datensätze automatisch zusammen.
 
+## Historische Datumsangaben
+Für Fahrereignisse, Besitz- und Kennzeichenzeiträume sowie die Erstzulassung genügt ein Jahr, ein Monat mit Jahr oder ein vollständiges Datum. Beginn und Ende können unterschiedlich genau sein. Die Historie ordnet Einträge chronologisch ein und zeigt nur die bekannten Datumsbestandteile. Nutzer können Angaben später präzisieren.
+
 ## Kennzeichenzuordnungen
 Für eigene Fahrzeuge ist „Bestätigt“ vorausgewählt, für andere „Beobachtet“. Nutzer können die Auswahl ändern. Bei bestätigten Zuordnungen geben sie den Beginn und optional das Ende an. Eine Beobachtung dokumentiert das Kennzeichen bei einer konkreten Fahrt und sperrt keine Zeiträume.
 
@@ -65,6 +68,8 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Eine Fahrt aus 2018 und ein Besitzbeginn im Juni 2018 behalten nach erneutem Öffnen ihre Genauigkeit. Nach Präzisierung auf einen Tag aktualisiert sich die zeitliche Einordnung.
+- Endet eine bestätigte Zuordnung im Juni 2018 und beginnt die nächste für ein anderes Fahrzeug am 15. Juni 2018, darf nach Warnung gespeichert werden. Eine Präzisierung des ersten Endes auf den 20. Juni wird abgelehnt, auf den 10. Juni ist sie zulässig.
 - Bei einer zweiten Fahrt mit demselben beobachteten Kennzeichen schlägt CarTrack das bekannte Fahrzeug vor. Nach Auswahl bleiben beide Beobachtungen einzeln sichtbar. Für einen Tag dazwischen zeigt die Suche keine daraus abgeleitete bestätigte Zuordnung.
 - Eine Beobachtung verhindert keine bestätigte Zuordnung zu einem anderen Fahrzeug. Beim nachträglichen Bestätigen prüft CarTrack den angegebenen Zeitraum auf Konflikte mit bestehenden bestätigten Zuordnungen.
 - Dieselbe Zeichenfolge lässt sich für zwei Länder getrennt speichern und suchen. Nach einem Wechsel der persönlichen Ländervorgabe bleiben Land und Originalschreibweise bestehender Kennzeichen erhalten. Auch historische Formate sind erfassbar.

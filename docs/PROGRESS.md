@@ -210,5 +210,10 @@
 - Datenmodell, Suchverhalten und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: distinguish observed and confirmed plate assignments`
 
+## 17.12.2026 — Etappe 0, historische Datumsangaben
+- Drei Genauigkeitsstufen und Konfliktprüfung bei Präzisierung bestätigt. Endtag und Wechsel am selben Tag bleiben offen.
+- Datenmodell und MVP-Beispiele abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify partial dates and historical overlap checks`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
