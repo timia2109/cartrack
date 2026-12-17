@@ -8,6 +8,7 @@
     <Project Path="src/CarTrack.VehicleCatalog.Providers.MeterApp/CarTrack.VehicleCatalog.Providers.MeterApp.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CarTrack.UnitTests/CarTrack.UnitTests.csproj" />
     <Project Path="tests/CarTrack.IntegrationTests/CarTrack.IntegrationTests.csproj" />
   </Folder>
 </Solution>

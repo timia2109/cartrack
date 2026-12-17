@@ -1,7 +1,7 @@
 using CarTrack.Application.Catalog;
 using Xunit;
 
-namespace CarTrack.IntegrationTests;
+namespace CarTrack.UnitTests;
 
 public sealed class CatalogRetirementGuardTests
 {
