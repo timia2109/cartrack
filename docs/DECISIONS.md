@@ -62,6 +62,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Vollständig unbekannte Daten bei Fahrten, Kennzeichenbeobachtungen und Besitz zulassen. Der Besitzstatus trennt aktuellen von beendetem Besitz auch ohne Enddatum. Ein eigener Bereich der Historie bewahrt undatierte Einträge ohne Ersatzdaten.
 - 17.12.2026 – [Zukünftige Angaben](PRODUCT.md#zukünftige-angaben) für Modelljahr, Besitzende und Kennzeichenende zulassen. So lassen sich bekannte Endtermine vorab erfassen, während Fahrten und Besitzbeginn tatsächliche Ereignisse dokumentieren.
 - 17.12.2026 – Geplante Besitz- und Kennzeichenzeiträume mit Monats- oder Jahresangabe wechseln erst nach Ablauf des angegebenen Monats oder Jahres auf „Beendet“. So endet der aktive Status nicht vorzeitig und die erfasste Genauigkeit bleibt erhalten.
+- 17.12.2026 – [Mehrtägige Fahrereignisse](PRODUCT.md#fahrereignisse-und-kilometerstände) mit optionalem Enddatum und Kilometerständen zu Beginn und Ende erfassen. Ein zusammenhängender Nutzungszeitraum zählt einmal und erfordert keine täglichen Einträge.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -74,7 +75,7 @@ GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, Reac
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
-- Mehrtagesfahrten? Löschpolitik und Merge-Verhalten; Preise/Kilometerstände/Statistiken gewünscht?
+- Pflichtstatus, Distanzberechnung und Validierung der Kilometerstände bei Fahrereignissen? Löschpolitik und Merge-Verhalten; Preise und Kilometerstände bei Besitzwechseln, Statistiken gewünscht?
 - Bilder bereits im MVP oder erst danach? Eigene Uploads/Cache/Attribution? Benutzer-Export und Kontolöschung? Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release
 - GHCR-Owner, Sichtbarkeit, Tag-/latest-/edge-Regel, Versionierung und Release-Automation. Kubernetes-Beispiele zusätzlich zu Compose? Lizenz und Drittanbieter-Attribution. Freigabe zur tatsächlichen Veröffentlichung.

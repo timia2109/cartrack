@@ -250,5 +250,10 @@
 - Kalenderbeispiele rechnerisch geprüft, `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify status transitions for partial end dates`
 
+## 17.12.2026 — Etappe 0, mehrtägige Fahrereignisse
+- Ein Ereignis pro Nutzungszeitraum mit Start- und Endkilometerstand bestätigt. Eingaberegeln und Distanzberechnung bleiben offen.
+- MVP-Abnahme und Datenmodell abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify multi-day driving events and odometer readings`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

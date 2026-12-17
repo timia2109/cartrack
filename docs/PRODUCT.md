@@ -41,6 +41,11 @@ Der Besitzbeginn darf unbekannt sein. Die Garage unterscheidet „Aktuell“, �
 
 Ein Wechsel des Besitztyps beginnt einen neuen Zeitraum am selben Fahrzeug. Frühere Zeiträume bleiben in der Historie erhalten. Die Garage zeigt alle aktuell zugeordneten Fahrzeuge auch ohne Typangabe und lässt sich nach Besitztyp filtern.
 
+## Fahrereignisse und Kilometerstände
+Ohne Enddatum wird ein einzelnes Fahrereignis erfasst. Mit Enddatum zeigt die Historie den zusammenhängenden Nutzungszeitraum einschließlich des Endtags als genau ein Ereignis. CarTrack erzeugt keine Tagesfahrten. Weitere Fahrereignisse mit demselben Fahrzeug sind möglich. Ereignisse mit unterschiedlichen Fahrzeugen dürfen sich zeitlich überschneiden.
+
+Für ein Fahrereignis lassen sich die Kilometerstände des Fahrzeugs zu Beginn und am Ende in km erfassen.
+
 ## Nutzungsarten
 Pro Fahrereignis kann der Nutzer eine Nutzungsart auswählen und die Historie danach filtern. Zur Auswahl stehen eigenes Fahrzeug, Mietwagen, Carsharing, Firmenwagen, Poolfahrzeug, privat geliehen, Probefahrt, Werkstattersatzwagen, Fahrschule, Veranstaltung und Sonstige. Bei „Sonstige“ ist eine eigene Beschreibung möglich.
 
@@ -89,6 +94,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Eine Mietwagennutzung vom 1. bis 14. August erscheint als ein Ereignis. Nach erneutem Öffnen zeigt es den Startstand von 12.400 km und den Endstand von 13.050 km. Eine Fahrt mit einem anderen Fahrzeug am 5. August lässt sich separat speichern.
 - Bei geplantem Ende „Juni 2028“ bleiben Besitz oder Kennzeichenzuordnung bis einschließlich 30. Juni aktiv und gelten ab 1. Juli als beendet. Bei „2028“ erfolgt der Wechsel am 1. Januar 2029. Die Anzeige bleibt jeweils „Juni 2028“ bzw. „2028“.
 - Ein laufender Besitz mit Enddatum 15. Juni bleibt am 15. Juni aktuell und erscheint ab dem 16. Juni ohne manuelle Änderung als beendet. Wird das geplante Ende vorher entfernt, bleibt der Besitz aktuell.
 - Eine Fahrt mit morgigem Datum wird abgelehnt. Ein Fahrzeug mit dem nächsten Modelljahr lässt sich erfassen, ein Baujahr im nächsten Jahr wird abgelehnt.
@@ -127,4 +133,4 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Neuer Katalogstand aktualisiert Daten ohne Verlust persönlicher Einträge.
 
 ## Nachrangig / nicht automatisch Teil des MVP
-Statistiken (gefahrene Autos, Modelle, Marken, stärkstes Auto, Besitzdauer), Duplikat-Merge, eigener Bild-Upload, Preise/Kilometerstände, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
+Statistiken (gefahrene Autos, Modelle, Marken, stärkstes Auto, Besitzdauer), Duplikat-Merge, eigener Bild-Upload, Preise und Kilometerstände bei Besitzwechseln, Export/Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Fahrzeugmodellbilder können zunächst deaktiviert bleiben; genaue Priorität klären. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
