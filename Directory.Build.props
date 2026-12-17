@@ -6,5 +6,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <Version>0.1.0</Version>
+    <Version Condition="'$(CarTrackBuildVersion)' != ''">$(CarTrackBuildVersion)</Version>
   </PropertyGroup>
 </Project>

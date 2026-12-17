@@ -155,6 +155,8 @@ CarTrack verwendet Semantic Versioning. Die Entwicklung beginnt mit `0.1.0` und 
 
 Der Betreiber gibt eine Version manuell frei, indem er einen Git-Tag im Format `vX.Y.Z` erstellt und zu GitHub pusht. Für den markierten Commit läuft die CI. Erst nach erfolgreicher Prüfung veröffentlicht der Release-Workflow das Container-Image und das zugehörige GitHub-Release mit automatisch aus den Änderungen generierten Release Notes. Ein Push auf `main` allein erzeugt ausschließlich das Entwicklungsimage `edge`. Der Administrationsbereich zeigt die Anwendungsversion und den Git-Commit des Builds.
 
+Der Docker-Build akzeptiert `CARTRACK_BUILD_VERSION` (SemVer ohne `v`) und `CARTRACK_BUILD_COMMIT` (vollständiger Git-Hash des gebauten Quellstands) als Build-Argumente. Die Werte werden beim .NET-Publish in die Assembly-Metadaten übernommen. `GET /api/v1/admin/status` liefert sie rollenbeschränkt aus. Lokale Builds ohne Argumente verwenden die Entwicklungsversion aus `Directory.Build.props` und melden einen unbekannten Commit (`null`). Die Test-Compose-Datei kann beide Argumente übernehmen. Bei uncommitteten Vorschauänderungen den Commit leer lassen.
+
 ### Release
 Der separate Release-Workflow veröffentlicht automatisch über Buildx ein gemeinsames Multi-Arch-Image für `linux/amd64` und `linux/arm64` unter `ghcr.io/<owner>/cartrack`. Voraussetzung ist eine erfolgreiche CI für genau den zu veröffentlichenden Commit. Pull Requests und fehlgeschlagene oder abgebrochene Prüfungen dürfen keine Veröffentlichung auslösen.
 

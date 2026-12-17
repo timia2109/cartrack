@@ -91,7 +91,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
         await using var loginHost = CreateHost(connectionString, new TestClock(), developmentHttp: true);
         using var loginClient = CreateBrowserClient(loginHost, new Uri(KeycloakFixture.DevelopmentPublicUrl));
-        using var login = await LoginAsync(loginClient, "basic");
+        using var login = await LoginAsync(loginClient, "administrator");
         Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
         var identity = (await GetMeAsync(loginClient)).GetProperty("id").GetGuid();
         var cookie = login.Callback.Headers.GetValues("Set-Cookie").Single(value =>
@@ -107,12 +107,31 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
             await first.StartAsync(CancellationToken);
             using var client = CreateContainerClient(first, cookie);
             Assert.Equal(identity, (await GetMeAsync(client)).GetProperty("id").GetGuid());
+            await AssertContainerBuildStatusAsync(client);
         }
 
         await using var replacement = CreateApplicationContainer(image, containerConnectionString);
         await replacement.StartAsync(CancellationToken);
         using var replacementClient = CreateContainerClient(replacement, cookie);
         Assert.Equal(identity, (await GetMeAsync(replacementClient)).GetProperty("id").GetGuid());
+        await AssertContainerBuildStatusAsync(replacementClient);
+    }
+
+    private static async Task AssertContainerBuildStatusAsync(HttpClient client)
+    {
+        using var response = await client.GetAsync("/api/v1/admin/status", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("Healthy", status.GetProperty("databaseStatus").GetString());
+        var version = status.GetProperty("version").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(version));
+        var expectedVersion = Environment.GetEnvironmentVariable("CARTRACK_TEST_APP_VERSION");
+        if (expectedVersion is not null)
+            Assert.Equal(expectedVersion, version);
+
+        var expectedCommit = Environment.GetEnvironmentVariable("CARTRACK_TEST_APP_COMMIT");
+        if (expectedCommit is not null)
+            Assert.Equal(expectedCommit.Length == 0 ? null : expectedCommit, status.GetProperty("commit").GetString());
     }
 
     private IContainer CreateApplicationContainer(string image, string connectionString) => new ContainerBuilder(image)

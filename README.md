@@ -68,6 +68,8 @@ docker build -t cartrack-validation:container-test .
 CARTRACK_TEST_APP_IMAGE=cartrack-validation:container-test dotnet test --solution CarTrack.slnx -c Release
 ```
 
+Für einen Build mit expliziter Version und Git-Commit aus einem sauberen Arbeitsstand können dem Docker-Build `--build-arg CARTRACK_BUILD_VERSION=0.1.0` und `--build-arg CARTRACK_BUILD_COMMIT="$(git rev-parse HEAD)"` übergeben werden. Der Containerwechsel-Test prüft zusätzlich die Admin-Statusanzeige gegen `CARTRACK_TEST_APP_VERSION` und `CARTRACK_TEST_APP_COMMIT`, sofern diese Variablen gesetzt sind. Ohne explizite Angaben verwendet das Image die Entwicklungsversion aus `Directory.Build.props` und zeigt keinen Commit an; `CARTRACK_TEST_APP_COMMIT=''` prüft diesen Fall ausdrücklich.
+
 Die Entwicklung erfolgt mit kleinen lokalen Commits auf `main`. Die Arbeitsregeln stehen in `AGENTS.md`; einen Push oder die Veröffentlichung von Images separat freigeben.
 
 ## Dokumente

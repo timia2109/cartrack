@@ -11,8 +11,11 @@ COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY src/ ./src/
 RUN dotnet restore src/CarTrack.Api/CarTrack.Api.csproj --locked-mode
 COPY --from=frontend-build /workspace/src/CarTrack.Api/wwwroot ./src/CarTrack.Api/wwwroot
+ARG CARTRACK_BUILD_VERSION
+ARG CARTRACK_BUILD_COMMIT
 RUN dotnet publish src/CarTrack.Api/CarTrack.Api.csproj --no-restore \
-    --configuration Release --output /app/publish -p:UseAppHost=false
+    --configuration Release --output /app/publish -p:UseAppHost=false \
+    -p:CarTrackBuildVersion="$CARTRACK_BUILD_VERSION" -p:SourceRevisionId="$CARTRACK_BUILD_COMMIT"
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble AS runtime
 WORKDIR /app
