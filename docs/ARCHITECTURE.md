@@ -141,6 +141,8 @@ Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. N
 
 - `GET /auth/login` startet die Anmeldeweiterleitung an Keycloak.
 - `GET /api/v1/me` liefert die lokale Identität und die für die aktuelle Sitzung geprüften Berechtigungen.
+- `PATCH /api/v1/me/preferences` speichert die persönliche Sprache (`de`, `en` oder `null` für Browsersprache) ausschließlich beim authentifizierten lokalen Nutzer. Die Nutzer-ID stammt aus der Sitzung. Die Anfrage benötigt den Antiforgery-Request-Token im Header.
+- `GET /api/v1/admin/status` erfordert beide CarTrack-Client-Rollen und liefert Anwendungsversion, Git-Commit soweit im Build vorhanden und den Datenbank-Bereitschaftsstatus ohne Diagnose- oder personenbezogene Daten.
 - `GET /auth/csrf` stellt dem Browser den serverseitigen ASP.NET-Antiforgery-Request-Token bereit. Schreibende API-Anfragen benötigen ihn im Header `X-CSRF-TOKEN`.
 - `POST /auth/logout` validiert den Antiforgery-Token aus dem Formular, beendet die lokale Sitzung und leitet den Browser zur zentralen Keycloak-Abmeldung mit `client_id` und registrierter Rücksprung-URI weiter. Keycloak kann eine Abmeldebestätigung anzeigen. Ein ID-Token wird nicht für Logout-Zwecke persistiert.
 

@@ -37,11 +37,22 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         await using var host = CreateHost(connectionString, new TestClock());
         using var client = CreateBrowserClient(host);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/status", CancellationToken)).StatusCode);
 
         using var login = await LoginAsync(client, username);
         Assert.Equal(allowed ? HttpStatusCode.Redirect : HttpStatusCode.Forbidden, login.Callback.StatusCode);
         using var result = await client.GetAsync("/api/v1/me", CancellationToken);
         Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, result.StatusCode);
+        using var adminStatus = await client.GetAsync("/api/v1/admin/status", CancellationToken);
+        Assert.Equal(!allowed ? HttpStatusCode.Unauthorized : admin ? HttpStatusCode.OK : HttpStatusCode.Forbidden,
+            adminStatus.StatusCode);
+        if (allowed && admin)
+        {
+            var status = await adminStatus.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.False(string.IsNullOrWhiteSpace(status.GetProperty("version").GetString()));
+            Assert.Equal("Healthy", status.GetProperty("databaseStatus").GetString());
+            Assert.True(status.TryGetProperty("commit", out _));
+        }
 
         await using var scope = host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
@@ -68,6 +79,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         using var accepted = await LoginAsync(client, "alternate-roles");
         Assert.Equal(HttpStatusCode.Redirect, accepted.Callback.StatusCode);
         Assert.True((await GetMeAsync(client)).GetProperty("isAdmin").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/admin/status", CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -149,20 +161,92 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
         var before = await GetMeAsync(client);
         Assert.True(before.GetProperty("isAdmin").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/admin/status", CancellationToken)).StatusCode);
 
         await keycloak.SetClientRoleAsync("revocable", "admin", false, CancellationToken);
         clock.Advance(TimeSpan.FromMinutes(15));
         var downgraded = await GetMeAsync(client);
         Assert.False(downgraded.GetProperty("isAdmin").GetBoolean());
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/admin/status", CancellationToken)).StatusCode);
 
         await keycloak.SetClientRoleAsync("revocable", "user", false, CancellationToken);
         clock.Advance(TimeSpan.FromMinutes(15));
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/status", CancellationToken)).StatusCode);
 
         await keycloak.SetClientRoleAsync("revocable", "user", true, CancellationToken);
         using var nextLogin = await LoginAsync(client, "revocable");
         Assert.Equal(HttpStatusCode.Redirect, nextLogin.Callback.StatusCode);
         Assert.Equal(before.GetProperty("id").GetGuid(), (await GetMeAsync(client)).GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task PersonalLanguageRequiresCsrfAndSurvivesReloginWithoutAllowingAdminToChangeOtherUsers()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var userClient = CreateBrowserClient(host);
+        using var adminClient = CreateBrowserClient(host);
+
+        using (var anonymous = await SetLanguageAsync(userClient, "de", null))
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        using var userLogin = await LoginAsync(userClient, "basic");
+        using var adminLogin = await LoginAsync(adminClient, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, userLogin.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, adminLogin.Callback.StatusCode);
+        var user = await GetMeAsync(userClient);
+        Assert.Equal(JsonValueKind.Null, user.GetProperty("language").ValueKind);
+
+        var userCsrf = (await userClient.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString()!;
+        var adminCsrf = (await adminClient.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString()!;
+
+        using (var missingCsrf = await SetLanguageAsync(userClient, "de", null))
+            Assert.Equal(HttpStatusCode.BadRequest, missingCsrf.StatusCode);
+        using (var wrongCsrf = await SetLanguageAsync(userClient, "de", adminCsrf))
+            Assert.Equal(HttpStatusCode.BadRequest, wrongCsrf.StatusCode);
+        using (var invalidLanguage = await SetLanguageAsync(userClient, "fr", userCsrf))
+            Assert.Equal(HttpStatusCode.BadRequest, invalidLanguage.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await GetMeAsync(userClient)).GetProperty("language").ValueKind);
+
+        using (var changed = await SetLanguageAsync(userClient, "de", userCsrf))
+            Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        Assert.Equal("de", (await GetMeAsync(userClient)).GetProperty("language").GetString());
+
+        using var targetingRequest = new HttpRequestMessage(HttpMethod.Patch, "/api/v1/me/preferences")
+        {
+            Content = JsonContent.Create(new { language = "en", userId = user.GetProperty("id").GetGuid() }),
+        };
+        targetingRequest.Headers.Add("X-CSRF-TOKEN", adminCsrf);
+        using (var targeted = await adminClient.SendAsync(targetingRequest, CancellationToken))
+            Assert.Equal(HttpStatusCode.BadRequest, targeted.StatusCode);
+        using (var changed = await SetLanguageAsync(adminClient, "en", adminCsrf))
+            Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        Assert.Equal("de", (await GetMeAsync(userClient)).GetProperty("language").GetString());
+        Assert.Equal("en", (await GetMeAsync(adminClient)).GetProperty("language").GetString());
+
+        using var newUserClient = CreateBrowserClient(host);
+        using var newLogin = await LoginAsync(newUserClient, "basic");
+        Assert.Equal(HttpStatusCode.Redirect, newLogin.Callback.StatusCode);
+        var after = await GetMeAsync(newUserClient);
+        Assert.Equal(user.GetProperty("id").GetGuid(), after.GetProperty("id").GetGuid());
+        Assert.Equal("de", after.GetProperty("language").GetString());
+
+        var csrf = (await newUserClient.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString()!;
+        using (var reset = await SetLanguageAsync(newUserClient, null, csrf))
+            Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await GetMeAsync(newUserClient)).GetProperty("language").ValueKind);
+    }
+
+    private static async Task<HttpResponseMessage> SetLanguageAsync(HttpClient client, string? language, string? csrf)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, "/api/v1/me/preferences")
+        {
+            Content = JsonContent.Create(new { language }),
+        };
+        if (csrf is not null)
+            request.Headers.Add("X-CSRF-TOKEN", csrf);
+        return await client.SendAsync(request, CancellationToken);
     }
 
     [Fact]

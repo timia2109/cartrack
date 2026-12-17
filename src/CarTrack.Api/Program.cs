@@ -70,6 +70,7 @@ app.UseAuthorization();
 app.UseAntiforgery();
 app.UseMiddleware<ApiAntiforgeryMiddleware>();
 app.MapAuthenticationEndpoints();
+app.MapAdminEndpoints();
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false,

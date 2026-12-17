@@ -14,6 +14,8 @@ public sealed class CarTrackUser
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset LastLoginAt { get; private set; }
 
+    public static bool IsSupportedLanguage(string? language) => language is null or "de" or "en";
+
     public static CarTrackUser Create(string issuer, string subject, string? displayName, DateTimeOffset loginTime)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(issuer);

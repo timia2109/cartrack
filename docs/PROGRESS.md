@@ -564,5 +564,10 @@
 - Mit installiertem SDK 10.0.405: Locked Restore, Release-Build (0 Warnungen, 0 Fehler), alle 148 Unit-/Integrationstests bestanden. Der aktuelle Docker-Single-Image-Build mit dem neuen SDK-Tag war ebenfalls erfolgreich (ARM64). NuGet-Lockfiles unverändert.
 - Commit: `chore: update dotnet SDK to 10.0.405`
 
+## 17.12.2026 — Etappe 2, persönliche Sprache und direkter Admin-Status
+- `PATCH /api/v1/me/preferences` aktualisiert ausschließlich die Sprache des authentifizierten lokalen Benutzers (Deutsch, Englisch oder Browsersprache mit `null`). Der API-Mutationsschutz verlangt einen gültigen CSRF-Token für die aktuelle Sitzung. Übermittelte fremde Benutzer-IDs und ungültige Sprachen werden verworfen. Ein atomarer EF-Core-Spaltenupdate bewahrt die übrigen Profildaten.
+- `GET /api/v1/admin/status` prüft beide konfigurierten Client-Rollen und liefert Anwendungsversion, Git-Commit soweit im Build vorhanden und Datenbank-Bereitschaft. Release-Build (0 Warnungen, 0 Fehler), alle 149 Tests bestanden. Reale Keycloak-Tests prüfen die Admin-Route direkt für alle sechs Rollenkombinationen und beim Rollenentzug. Ein neuer realer Test prüft fehlenden/falschen CSRF-Token, ungültige Sprache, getrennte Einstellungen auch beim Admin, Ablehnung fremder Benutzer-ID, Erhalt bei erneuter Anmeldung und Rücksetzen auf Browsersprache.
+- Commit: `feat: persist personal language and authorize admin status`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

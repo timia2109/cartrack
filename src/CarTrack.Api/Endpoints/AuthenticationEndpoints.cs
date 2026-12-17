@@ -1,6 +1,9 @@
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Application.Authentication;
+using CarTrack.Application.Users;
+using CarTrack.Domain.Users;
 using CarTrack.Infrastructure.Persistence.Authentication;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -18,6 +21,22 @@ internal static class AuthenticationEndpoints
         auth.MapGet("/csrf", GetCsrfToken).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
         auth.MapPost("/logout", LogoutAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
         endpoints.MapGet("/api/v1/me", GetMe).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+        endpoints.MapPatch("/api/v1/me/preferences", SetLanguageAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+    }
+
+    private static async Task<IResult> SetLanguageAsync(HttpContext context, ChangeLanguageRequest request,
+        IUserLanguagePreferences preferences, CancellationToken cancellationToken)
+    {
+        if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
+            return Results.Unauthorized();
+
+        if (!CarTrackUser.IsSupportedLanguage(request.Language))
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest,
+                extensions: new Dictionary<string, object?> { ["code"] = "invalid_language" });
+
+        context.Response.Headers.CacheControl = "no-store";
+        return await preferences.SetLanguageAsync(user.Id, request.Language, cancellationToken)
+            ? Results.NoContent() : Results.Unauthorized();
     }
 
     private static IResult GetMe(HttpContext context, IOptions<CarTrackSessionOptions> options)
@@ -63,5 +82,11 @@ internal static class AuthenticationEndpoints
         await sessions.EndAsync(sessionId, cancellationToken);
         return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" },
             [CarTrackAuthenticationNames.Cookie, CarTrackAuthenticationNames.Oidc]);
+    }
+
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    private sealed record ChangeLanguageRequest
+    {
+        public required string? Language { get; init; }
     }
 }
