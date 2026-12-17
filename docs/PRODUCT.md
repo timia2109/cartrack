@@ -4,9 +4,9 @@
 CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und besessener Autos, kein Fahrtenbuch. Keine GPS-Aufzeichnung, keine Strecken, keine Pflicht zur Erfassung täglicher Fahrten eigener Autos. Mehrere Benutzer mit privaten, getrennten Daten; gemeinsamer öffentlicher Modellkatalog innerhalb der Installation. Die erste Version benötigt keine kostenpflichtige Fahrzeug-API.
 
 ## Kern-Use-Cases
-1. **Gefahrenes Auto erfassen:** Datum (Vorschlag heute, rückdatierbar), optional Kennzeichen/FIN eingeben, bekannte Fahrzeuge mit zeitlichem Kontext finden, Zuordnung bestätigen oder neues konkretes Fahrzeug anlegen. Fahrzeug per Hersteller/Modell/Jahr im lokalen Katalog auswählen oder manuell erfassen. Nach dem Speichern erscheint ein Fahrereignis in der Historie. Weitere Informationen können später ergänzt werden.
+1. **Gefahrenes Auto erfassen:** Optionales Datum (heute, rückdatiert oder unbekannt), optional Kennzeichen/FIN eingeben, bekannte Fahrzeuge mit zeitlichem Kontext finden, Zuordnung bestätigen oder neues konkretes Fahrzeug anlegen. Fahrzeug per Hersteller/Modell/Jahr im lokalen Katalog auswählen oder manuell erfassen. Nach dem Speichern erscheint ein Fahrereignis in der Historie. Weitere Informationen können später ergänzt werden.
 2. **Dasselbe Auto erneut fahren:** Vorhandenes konkretes Fahrzeug auswählen, zusätzliches Fahrereignis speichern, keine Duplikate des Fahrzeugdatensatzes. Bei unsicherer Identität bewusst neues Fahrzeug anlegen können. Keine automatische Zusammenführung aufgrund gleicher Modellnamen oder Kennzeichen.
-3. **Eigenes Auto erfassen:** Fahrzeug wie oben anlegen/auswählen, Besitzbeginn und optional Besitzende erfassen; fehlendes Ende = aktueller Besitz. Keine täglichen Fahrereignisse nötig. Verkauf beendet den Zeitraum; erneuter Erwerb kann einen weiteren Zeitraum desselben Fahrzeugs erzeugen. Mehrere eigene Autos gleichzeitig erlaubt.
+3. **Eigenes Auto erfassen:** Fahrzeug wie oben anlegen/auswählen, Besitzstatus und bekannte Datumsangaben erfassen. Keine täglichen Fahrereignisse nötig. Verkauf beendet den Zeitraum; erneuter Erwerb kann einen weiteren Zeitraum desselben Fahrzeugs erzeugen. Mehrere eigene Autos gleichzeitig erlaubt.
 4. **Kennzeichenhistorie:** Ein Auto kann verschiedene Kennzeichen tragen, dasselbe Kennzeichen zu unterschiedlichen Zeiten an verschiedene Autos vergeben sein. Beispiel: HER-CT 123 vom 01.01.2021 bis einschließlich 14.07.2022 an Auto A, später an B. Historische Suche nutzt das relevante Datum und zeigt Unsicherheit an. Nutzer bestätigt eine Zuordnung. Unbekannte Gültigkeit von Mietwagenkennzeichen darf nicht zu einer erfundenen dauerhaften Zuordnung werden.
 5. **Details ergänzen:** Farbe, Ausstattung, FIN, Baujahr/Modelljahr/Erstzulassung, Hubraum, Leistung usw. freiwillig; eigene Fahrzeuge können detaillierter erfasst werden. Felder dürfen leer sein, kein Raten aus Modellname oder Bild.
 6. **Historie betrachten:** Liste/Zeitleiste mit Fahrereignissen und Besitzperioden, getrennte Garage für aktuelle/ehemalige eigene Autos, Fahrzeugdetail mit Kennzeichenhistorie, technischen Angaben und optionalem Bild. Suche und Filter. Keine Anzeige fremder Nutzerinformationen.
@@ -37,6 +37,8 @@ Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhande
 ## Besitztypen und Garage
 Die Garage umfasst auch Fahrzeuge, die dauerhaft zur Verfügung stehen, etwa persönlich zugewiesene Firmenwagen. Pro Besitzzeitraum ist eine der folgenden Angaben optional: Eigentum, Finanzierung, Leasing, Auto-Abo, Firmenwagen, Langzeitmiete, Familienfahrzeug, Dauerleihgabe oder Sonstige. Bei „Sonstige“ ist eine eigene Beschreibung möglich. Kaufpreis, Leasingrate und Vertragsdaten sind keine Pflichtangaben.
 
+Der Besitzbeginn darf unbekannt sein. Die Garage unterscheidet „Aktuell“, „Beendet“ mit bekanntem Enddatum und „Beendet, Datum unbekannt“. Auch ohne bekannte Daten erscheint ein abgegebenes Fahrzeug bei den ehemaligen Fahrzeugen.
+
 Ein Wechsel des Besitztyps beginnt einen neuen Zeitraum am selben Fahrzeug. Frühere Zeiträume bleiben in der Historie erhalten. Die Garage zeigt alle aktuell zugeordneten Fahrzeuge auch ohne Typangabe und lässt sich nach Besitztyp filtern.
 
 ## Nutzungsarten
@@ -45,7 +47,7 @@ Pro Fahrereignis kann der Nutzer eine Nutzungsart auswählen und die Historie da
 Liegt die Fahrt innerhalb eines Besitzzeitraums, schlägt CarTrack „Eigenes Fahrzeug“ vor. Die Auswahl lässt sich ändern oder leer lassen. Ein Besitzzeitraum erfordert keine einzelnen Fahrereignisse.
 
 ## Historische Datumsangaben
-Für Fahrereignisse, Besitz- und Kennzeichenzeiträume sowie die Erstzulassung genügt ein Jahr, ein Monat mit Jahr oder ein vollständiges Datum. Beginn und Ende können unterschiedlich genau sein. Die Historie ordnet Einträge chronologisch ein und zeigt nur die bekannten Datumsbestandteile. Nutzer können Angaben später präzisieren.
+Für Fahrereignisse, Besitz- und Kennzeichenzeiträume sowie die Erstzulassung genügt ein Jahr, ein Monat mit Jahr oder ein vollständiges Datum. Beginn und Ende können unterschiedlich genau sein. Die Historie ordnet datierbare Einträge chronologisch ein und zeigt nur bekannte Datumsbestandteile. Vollständig undatierte Fahrten und Besitzzeiträume erscheinen in einem eigenen Bereich. Nutzer können Daten später ergänzen oder präzisieren. Das Erstellungsdatum dient nie als Ersatz.
 
 Bei Kennzeichen, Besitz und mehrtägigen Fahrten zählt der Endtag mit. Eine Fahrt vom 14. bis 15. Juni umfasst beide Tage.
 
@@ -82,6 +84,8 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Ein Fahrzeug mit unbekanntem Besitzbeginn und unbekanntem Abgabedatum erscheint bei beendetem Besitz ausschließlich in der früheren Garage, sofern kein weiterer Besitzzeitraum besteht. Ein aktueller Besitz ohne bekannte Daten erscheint in der aktuellen Garage.
+- Eine undatierte Fahrt mit Kennzeichen bleibt samt Beobachtung ohne zeitliche Zuordnung. Nach Eintragen des Fahrtdatums erscheint die Fahrt chronologisch und die Beobachtung übernimmt das Datum.
 - Nach einem Wechsel von Leasing zu Eigentum erscheint das Fahrzeug einmal in der aktuellen Garage. Der Filter „Eigentum“ findet es, der Filter „Leasing“ zeigt es bei den aktuellen Fahrzeugen nicht mehr. Die Historie zeigt beide Zeiträume mit ihrem jeweiligen Besitztyp.
 - Für dasselbe Fahrzeug lassen sich eine Probefahrt und eine spätere Fahrt während des Besitzes speichern. Bei der zweiten Fahrt erscheint der Vorschlag „Eigenes Fahrzeug“. Der Filter „Probefahrt“ zeigt nur das erste Fahrereignis. Fahrten ohne Nutzungsart und „Sonstige“ mit oder ohne Beschreibung lassen sich speichern.
 - Zwei unterschiedliche Kennzeichen desselben Landes lassen sich zeitgleich einem Fahrzeug zuordnen. Nach einem Wechsel des Hauptkennzeichens zeigen Garage und Fahrzeuglisten die neue Auswahl. Beide Kennzeichen bleiben mit unveränderten Zeiträumen auffindbar. Auch ohne Hauptkennzeichen lässt sich das Fahrzeug speichern.

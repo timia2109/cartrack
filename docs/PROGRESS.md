@@ -235,5 +235,10 @@
 - Datenmodell, API-Entwurf und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify ownership types and garage filtering`
 
+## 17.12.2026 — Etappe 0, unbekannte Datumsangaben
+- Undatierte Einträge und expliziter Besitzstatus bestätigt. Zukünftige Daten bleiben offen.
+- Garage, Historie und Datenmodell abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify undated history entries and explicit ownership status`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
