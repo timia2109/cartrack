@@ -3,6 +3,7 @@
 Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freigabe als entschieden markieren. Neue Antworten mit Datum und Begründung dokumentieren. Keine Wiederholung bereits entschiedener Fragen.
 
 ## Festgelegt durch Nutzer / Gespräch
+
 - CarTrack dokumentiert gefahrene konkrete Autos und Besitzzeiträume, kein tägliches Fahrtenbuch eigener Autos.
 - Wiederholte Fahrten mit demselben Auto ergänzen dessen Historie; Kennzeichen zeitlich zuordenbar, Wiedervergabe möglich; FIN/Technik optional.
 - MeterApp Vehicle DB als Startquelle; regelmäßiger automatischer Background-Import in eigene Tabellen in `public`, lokaler Delta-Sync. Bilder pro Fahrzeug freiwillig.
@@ -103,22 +104,31 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – RP-initiierter Keycloak-Logout mit `client_id` und registrierter Rücksprung-URI. Keycloak kann eine Bestätigung anzeigen. Die Sitzung speichert deshalb kein zusätzliches ID-Token für den Logout.
 - 17.12.2026 – Automatisierte Auth-Integrationstests verwenden einen isolierten, kurzlebigen realen Keycloak-Container mit fiktivem Realm, um Rollen und Rotation tatsächlich zu prüfen. Die lokale Vorschau nutzt weiterhin den vorhandenen Keycloak des Betreibers.
 - 17.12.2026 – Keycloak 26.8.3 als konkrete Version für die automatisierten Auth-Integrationstests bestätigt. Die vorhandene Keycloak-Instanz der lokalen Vorschau wird separat angebunden.
+- 17.12.2026 – Produktion hinter einem Reverse Proxy mit TLS-Terminierung; CarTrack lauscht intern per HTTP, die öffentliche Origin ist HTTPS und produktive Cookies sind Secure. Für DEV ist HTTP ausreichend, begrenzt auf die lokale Loopback-Entwicklung gemäß der besprochenen Vorschau-Ausnahme.
+- 17.12.2026 – `PATCH /api/v1/me/preferences` für persönliche Spracheinstellungen und `GET /api/v1/admin/status` zur direkten Prüfung der Admin-Autorisierung und betrieblichen Statusanzeige bestätigt. Die Sprache wird dem authentifizierten lokalen Konto zugeordnet, der Admin-Endpunkt verlangt beide konfigurierten Client-Rollen.
+- 17.12.2026 – SDK-Sicherheitsupdate auf .NET SDK 10.0.405 bestätigt. Dieser SDK-Stand enthält die gepatchte Runtime 10.0.16; die bisherige genaue SDK-Fixierung wird entsprechend aktualisiert. Der produktive Runtime-Image-Tag ist bereits 10.0.16.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
+
 Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
+
 ### Vor Abschluss von Etappe 2 / lokaler Vorschau
+
 - Externen Keycloak-Issuer, Client-ID und öffentliche Vorschau-Origin bestätigen. Prüfen, ob der Client bereits besteht und die Audience- und Rollenmapper gesetzt sind. Zugangsdaten ausschließlich in lokaler Secret-Konfiguration setzen.
-- HTTPS-Vorschau über bestehenden vertrauenswürdigen Reverse Proxy (Empfehlung) oder eine ausdrücklich auf die isolierte Loopback-Testvorschau begrenzte HTTP-Ausnahme festlegen. Produktive Cookies bleiben Secure.
-- API-Routen für persönliche Spracheinstellungen (`PATCH /api/v1/me/preferences` empfohlen, alternativ GET/PUT `/api/v1/settings`) und Direktprüfung der Admin-Autorisierung (`GET /api/v1/admin/status`) bestätigen.
-- SDK-Sicherheitsupdate auf 10.0.405 (enthält die korrigierte .NET-Runtime 10.0.16; Empfehlung) oder den bisherigen SDK-Pin 10.0.401 bei Auth-Vorschau im gepatchten Runtime-Container beibehalten. Die transitive OIDC-Sicherheitsabhängigkeit wurde bereits auf die sichere Version korrigiert.
+
 ### Vor Katalogimplementierung
+
 - Vollständigen belegten Identity-Graphen einschließlich Quellen, Märkten und Aliasbedingungen (Empfehlung) oder Teilimport mit Generationen/Facelifts und den benötigten Aliasen/Belegen bestätigen. Tatsächlicher Umfang und Feldstruktur sind in CATALOG-SYNC.md dokumentiert.
 - [Review-Punkt 10](REVIEW.md#10-katalogidentität-und-fehlerbehandlung) vollständig übernehmen (Empfehlung) oder die bisherige Spezifikation beibehalten. Die technischen Release-, Archiv-, CSV- und Sperrgrundlagen sind bereits geprüft.
 - Laufzeitimport mit Quellen-/Lizenzbelegen und Attribution in App und README (Empfehlung) oder zunächst README-Attribution und spätere separate Freigabe der In-App-Attribution bestätigen. Die Datenlizenz und Größenlimits wurden anhand konkreter Releases geprüft.
+
 ### Vor fachlichem Datenmodell/UX
+
 - API-Routen und Verfahren für konkurrierende Änderungen vor der jeweiligen Umsetzung bestätigen.
 - Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
+
 ### Vor Release
+
 - MIT-Lizenztext mit Copyright-Vermerk ergänzen und Drittanbieter-Attribution prüfen. Ausdrückliche Freigabe für Einrichtung und Veröffentlichung.

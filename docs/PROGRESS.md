@@ -555,5 +555,9 @@
 - Release-Build (0 Warnungen, 0 Fehler), beide xUnit-Projekte erfolgreich, insgesamt 148 Tests (34 Unit- und 114 Integrationstests), davon 14 neue Unit-Tests mit fiktiven FINs und Messwerten.
 - Commit: `feat: normalize vehicle identifiers and metric units`
 
+## 17.12.2026 — Etappe 2, beantwortete Rückfragen
+- Die Nutzerantworten in DECISIONS.md bestätigen HTTP für die lokale Entwicklungs-Vorschau, HTTPS-Terminierung am Reverse Proxy in Produktion, die vorgeschlagenen Routen für persönliche Spracheinstellungen und direkten Admin-Status sowie das Sicherheitsupdate von .NET SDK 10.0.401 auf 10.0.405. Die Entscheidungen wurden in den verbindlichen Abschnitt übernommen; das bestehende Keycloak-Issuer-/Client-Setup und die konkrete öffentliche Vorschau-Origin stehen weiter aus. Die entsprechenden Implementierungs- und Test-Slices folgen.
+- Commit: `chore: confirm preview origin preferences and SDK update`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
