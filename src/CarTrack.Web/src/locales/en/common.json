@@ -11,5 +11,20 @@
   "signedInAs": "Signed in as {{name}}",
   "sessionUnavailable": "Your sign-in cannot be checked right now.",
   "logoutUnavailable": "Signing out is currently unavailable.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "adminStatus": {
+    "title": "System status",
+    "loading": "Loading system status …",
+    "unavailable": "System status is currently unavailable.",
+    "version": "Application version",
+    "commit": "Git commit",
+    "unknownCommit": "Unknown",
+    "database": "Database",
+    "databaseStates": {
+      "Healthy": "Ready",
+      "Degraded": "Degraded",
+      "Unhealthy": "Not ready"
+    },
+    "refresh": "Refresh"
+  }
 }

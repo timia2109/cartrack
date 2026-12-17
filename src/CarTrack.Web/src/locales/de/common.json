@@ -11,5 +11,20 @@
   "signedInAs": "Angemeldet als {{name}}",
   "sessionUnavailable": "Die Anmeldung kann momentan nicht geprüft werden.",
   "logoutUnavailable": "Die Abmeldung ist momentan nicht verfügbar.",
-  "retry": "Erneut versuchen"
+  "retry": "Erneut versuchen",
+  "adminStatus": {
+    "title": "Systemstatus",
+    "loading": "Systemstatus wird geladen …",
+    "unavailable": "Der Systemstatus ist momentan nicht verfügbar.",
+    "version": "Anwendungsversion",
+    "commit": "Git-Commit",
+    "unknownCommit": "Unbekannt",
+    "database": "Datenbank",
+    "databaseStates": {
+      "Healthy": "Bereit",
+      "Degraded": "Eingeschränkt verfügbar",
+      "Unhealthy": "Nicht bereit"
+    },
+    "refresh": "Aktualisieren"
+  }
 }

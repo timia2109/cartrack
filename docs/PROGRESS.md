@@ -610,5 +610,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 161 .NET-Tests inklusive des neuen Tests und des aktivierten Containerwechsel-Tests bestanden. Der dauerhafte Identity-Graph und Delta-Abgleich benötigen weiterhin die Katalogentscheidungen. Die Fragen nach Review-Punkt 5 (gleichzeitige Änderungen) und 8 (Zeitzone und Datumsgrenzen) sind in DECISIONS.md als offene Vorschläge festgehalten.
 - Commit: `feat: verify catalog staging pipeline`
 
+## 17.12.2026 — Etappe 5, erste Admin-Statusanzeige
+- Rollenabhängige Admin-Komponente in der bestehenden React-Oberfläche zeigt den bestätigten Systemstatus-Endpunkt mit Anwendungsversion, vollständigem Git-Commit bzw. unbekanntem Commit sowie lokalisiertem Datenbankstatus an. Lade- und Fehlerzustände, Wiederholung und manuelles Aktualisieren enthalten; bei HTTP 401/403 verschwinden Status und vorherige Daten aus der Oberfläche. Ein normales Benutzerkonto fordert den Admin-Endpunkt nicht an. Die weitere Administration und Navigation folgen mit Katalog- und Fachfunktionen.
+- Bun-Typecheck, alle 13 Frontend-Tests (vier neue Fälle für Admin-Status, fehlende Rolle, Wiederholung/Aktualisieren und entzogene Berechtigung) und Produktionsbuild erfolgreich. Die serverseitige Admin-Autorisierung und die Build-Metadaten wurden bereits separat mit echtem Keycloak und Anwendungscontainern geprüft. Die letzte vollständige .NET-Suite umfasst 161 bestandene Tests.
+- Commit: `feat: display localized admin system status`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

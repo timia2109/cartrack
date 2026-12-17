@@ -1,6 +1,6 @@
 # CarTrack
 
-Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Anwendungsbasis, Authentifizierung und Katalog-Importgrundlagen implementiert; externe Keycloak-Vorschau und dauerhafter Katalogimport offen.
+Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Anwendungsbasis, Authentifizierung, Admin-Systemstatus und Katalog-Importgrundlagen implementiert; externe Keycloak-Vorschau und dauerhafter Katalogimport offen.
 
 CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughistorie: gefahrene Fahrzeuge, eigene Fahrzeuge mit Besitzzeiträumen und wiederverwendbare Kennzeichen mit zeitlicher Zuordnung. Der Fahrzeugkatalog wird lokal in PostgreSQL gehalten.
 

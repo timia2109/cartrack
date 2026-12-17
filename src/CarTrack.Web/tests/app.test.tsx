@@ -113,3 +113,56 @@ describe("Session UI", () => {
     expect(await screen.findByRole("link", { name: "Anmelden" })).toBeDefined();
   });
 });
+
+describe("Admin status", () => {
+  function mockAdminSession(language: "de" | "en" = "de", isAdmin = true) {
+    fetchMock.mockResolvedValueOnce(Response.json({ id: "fixture", displayName: "Example", language, isAdmin }));
+    fetchMock.mockResolvedValueOnce(Response.json({ requestToken: "fictional-request-token" }));
+  }
+
+  test("displays localized build and database status to administrators", async () => {
+    mockAdminSession();
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+    fetchMock.mockResolvedValueOnce(Response.json({ version: "0.2.3", commit, databaseStatus: "Healthy" }));
+    await renderApp();
+    expect(await screen.findByRole("heading", { name: "Systemstatus" })).toBeDefined();
+    expect(await screen.findByText("0.2.3")).toBeDefined();
+    expect(screen.getByText(commit)).toBeDefined();
+    expect(screen.getByText("Bereit")).toBeDefined();
+    expect(fetchMock.mock.calls[2]![0]).toBe("/api/v1/admin/status");
+    expect(fetchMock.mock.calls[2]![1]?.cache).toBe("no-store");
+  });
+
+  test("does not request admin status for ordinary users", async () => {
+    mockAdminSession("de", false);
+    await renderApp();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Abmelden" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByRole("heading", { name: "Systemstatus" })).toBeNull();
+    expect(fetchMock.mock.calls).toHaveLength(2);
+  });
+
+  test("retries temporary errors and refreshes the build and readiness status", async () => {
+    mockAdminSession("en");
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    fetchMock.mockResolvedValueOnce(Response.json({ version: "0.1.0", commit: null, databaseStatus: "Unhealthy" }));
+    fetchMock.mockResolvedValueOnce(Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" }));
+    await renderApp();
+    expect(await screen.findByText("System status is currently unavailable.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Not ready")).toBeDefined();
+    expect(screen.getByText("Unknown")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await screen.findByText("Ready")).toBeDefined();
+  });
+
+  test("removes a previously visible status when the server withdraws admin access", async () => {
+    mockAdminSession();
+    fetchMock.mockResolvedValueOnce(Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    await renderApp();
+    expect(await screen.findByText("Bereit")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Systemstatus" })).toBeNull());
+    expect(screen.queryByText("0.1.0")).toBeNull();
+  });
+});

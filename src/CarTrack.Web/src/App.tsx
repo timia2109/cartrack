@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AdminStatusPanel } from "./AdminStatusPanel";
 import { resolveLanguage, type AppLanguage } from "./i18n";
 
 type CurrentUser = { id: string; displayName: string | null; language: "de" | "en" | null; isAdmin: boolean };
@@ -153,6 +154,7 @@ export function App() {
             )}
           </div>
         </section>
+        {session.status === "authenticated" && session.user.isAdmin && <AdminStatusPanel key={session.user.id} />}
       </main>
     </div>
   );
