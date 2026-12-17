@@ -28,6 +28,9 @@ Die Schnellerfassung verlangt für das Fahrzeug nur Hersteller und Modell. Alle 
 
 Katalogwerte können übernommen werden, wenn sie für das ausgewählte Fahrzeug eindeutig belegt sind. Unbekannte oder mehrdeutige Werte bleiben bis zur manuellen Eingabe leer.
 
+## Internationale Kennzeichen
+Kennzeichen aus aller Welt sind optional erfassbar. Die Länderauswahl zeigt ISO-Ländercodes und ausgeschriebene Ländernamen. Deutschland ist vorausgewählt. Nutzer können ihre persönliche Vorgabe ändern und bei jeder Erfassung ein anderes Land wählen. Diese Auswahl beeinflusst die Katalogsuche nicht.
+
 ## Fahrzeugidentifikationsnummer (FIN)
 Bei einer bereits im eigenen Konto gespeicherten FIN zeigt CarTrack das vorhandene Fahrzeug an und bietet an, eine Fahrt oder Besitzperiode hinzuzufügen. Der Benutzer bestätigt die Zuordnung. CarTrack legt kein zweites Fahrzeug mit derselben FIN an und führt keine Datensätze automatisch zusammen.
 
@@ -57,6 +60,7 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
 ## MVP-Abnahme
+- Dieselbe Zeichenfolge lässt sich für zwei Länder getrennt speichern und suchen. Nach einem Wechsel der persönlichen Ländervorgabe bleiben Land und Originalschreibweise bestehender Kennzeichen erhalten. Auch historische Formate sind erfassbar.
 - Unterschiede in Großschreibung und Leerzeichen erzeugen keine FIN-Duplikate. Bei paralleler Anlage im selben Konto wird höchstens ein Fahrzeug mit dieser FIN gespeichert. Ein anderes Konto kann sie unabhängig und ohne Hinweis auf fremde Daten verwenden.
 - Moderne FINs mit falscher Länge oder unzulässigen Zeichen werden abgelehnt. Abweichende historische Nummern lassen sich mit Warnung speichern. Mehrere Fahrzeuge ohne FIN bleiben möglich.
 - Ein Plug-in-Hybrid lässt sich mit Benzin und Strom ohne Angaben zu Getriebe oder angetriebenen Rädern speichern. Beim erneuten Öffnen bleiben beide Energieträger ausgewählt. Freitexte zu „Sonstige“ bleiben der jeweiligen Kategorie zugeordnet.

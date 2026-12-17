@@ -26,7 +26,7 @@ erDiagram
 ## Private Entitäten (Kern)
 | Entität | Felder / Bedeutung |
 |---|---|
-| User | Id (UUIDv7), Issuer, Subject, DisplayName?, Language?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
+| User | Id (UUIDv7), Issuer, Subject, DisplayName?, Language?, DefaultPlateCountryCode?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
 | Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/FaceliftId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), VehicleType?, GenerationName?, FaceliftName?, SeriesCode?, Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, HSN?, TSN?, Nickname?, Notizen?, CreatedAt, UpdatedAt |
 | DrivingEvent | Id, VehicleId, Date, optional EndDate, UsageType?, Notes?; Datum ist fachlich, kein GPS/Tracking |
 | OwnershipPeriod | Id, VehicleId, From, Until?; optional OwnershipType/Notes; Preise/Kilometerstände nur nach Freigabe |
@@ -58,7 +58,8 @@ Alle drei Angaben sind unabhängig und optional. Baujahr und Modelljahr sind Jah
 - Bestätigte Zuordnungen desselben Kennzeichens eines Benutzers dürfen sich für verschiedene Fahrzeuge nicht überschneiden (ggf. auch redundante Intervalle desselben Fahrzeugs ablehnen). Alle API-Schreibwege prüfen über EF Core beim Anlegen, Ändern und Bestätigen die Überschneidung mit anderen bestätigten Zuordnungen. Prüfung und Speicherung müssen auch bei parallelen Anfragen atomar sein. Direkte SQL-Änderungen außerhalb der Anwendung sind von dieser Garantie ausgenommen. Beobachtungen als unsichere Kandidaten, nicht als bestätigte Intervalle. In Konfliktfällen Nutzer fragen/Bestätigung einholen.
 - Ein Fahrzeug kann mehrere Kennzeichen über die Zeit haben. Ob gleichzeitig mehrere Länder-/Sonderkennzeichen erlaubt sind, ist offen; keine zusätzliche Beschränkung erfinden.
 - Besitzzeiträume unterschiedlicher Fahrzeuge dürfen sich überschneiden. Überschneidende Besitzzeiträume desselben Fahrzeugs ablehnen oder als Konflikt behandeln; genaues Verhalten bestätigen.
-- Normalisierung eines Kennzeichens länderspezifisch und konservativ; Original behalten. Deutschland initial möglich, internationale Regeln nicht erfinden. Keine Kollision über Länder/Benutzer hinweg. Bei unklarer Normalisierung keinen automatischen Merge.
+- Kennzeichen sind optional. Für neue Kennzeichen gilt die persönliche Ländervorauswahl, ohne Einstellung Deutschland. Der am Kennzeichen gespeicherte ISO-Ländercode bleibt unabhängig von späteren Änderungen der Vorauswahl.
+- Die Originalschreibweise bleibt in `DisplayValue` erhalten. Für die Suche `NormalizedValue` nach belegten länderspezifischen Regeln konservativ bilden. Unbekannte oder historische Formate ohne strikte Formatprüfung zulassen. Keine automatische Zusammenführung bei unklarer Normalisierung. Identische Suchwerte bleiben je Land und Benutzer getrennt.
 - Die FIN ist optional und bleibt lokal. Vor Prüfung, Suche und Speicherung Leerzeichen entfernen und in Großbuchstaben umwandeln. Leere Eingaben gelten als fehlend. Moderne FINs müssen genau 17 Zeichen aus A–Z ohne I, O und Q sowie 0–9 enthalten. Abweichende historische Formate sind mit Warnung zulässig.
 - Jede angegebene normalisierte FIN ist je Benutzer eindeutig, auch bei historischen Formaten und parallelen Änderungen. Mehrere Fahrzeuge ohne FIN sind erlaubt. Suche und Duplikatprüfung bleiben auf das eigene Konto beschränkt. Nie extern versenden.
 - Lookup mit Datum liefert bestätigte Zuordnung, vergangene Zuordnungen und unsichere Beobachtungen klar getrennt. Keine automatische Fahrzeug-Zusammenführung.

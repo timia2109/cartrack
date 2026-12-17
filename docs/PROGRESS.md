@@ -200,5 +200,10 @@
 - Zeichensatz, Datenmodell und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
 - Commit: `chore: specify VIN validation and per-user uniqueness`
 
+## 17.12.2026 — Etappe 0, internationale Kennzeichen
+- Weltweite Erfassung und persönliche Ländervorauswahl bestätigt. Zeitgenauigkeit bleibt offen.
+- Datenmodell, Katalogsuche und MVP-Abnahme abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify international license plates and personal country defaults`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
