@@ -28,6 +28,7 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 
 ## Weitere Konfiguration (Namen vorgeschlagen)
 - `ConnectionStrings__CarTrack`
+- `Database__MigrationLockTimeout` (Wartezeit auf die Sperre, standardmäßig 60 Sekunden)
 - `Authentication__IdleTimeout` (7 Tage), `Authentication__AbsoluteTimeout` (30 Tage), `Authentication__RevalidationInterval` (15 Minuten)
 - `CatalogSync__Enabled`, `CatalogSync__Interval`, `CatalogSync__RunOnStartup`, `CatalogSync__Repository`, Timeouts/Größenlimits und optional GitHub-Token mit minimalen Rechten
 - `VehicleImages__Enabled`, Cache-Konfiguration (wenn umgesetzt)
@@ -41,7 +42,13 @@ Für CarTrack werden auf der vorhandenen PostgreSQL-16-Instanz eine eigene Daten
 Die Rolle darf in der CarTrack-Datenbank eigene Schemas, Tabellen und Indizes anlegen und ändern. Diese Rechte bleiben im laufenden Betrieb bestehen. Die Rolle erhält keine Superuser-, Datenbankerstellungs- oder Rollenverwaltungsrechte (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`). Die lokale Vorschau verwendet dieselben Rollenbeschränkungen in ihrer isolierten Testdatenbank.
 
 ## Migrationen und Health
-Der ASP.NET-Core-Host führt bei jedem Start ausstehende EF-Core-Migrationen über den gemeinsamen CarTrackDbContext aus, lokal wie in Produktion. Kein separater Migrationscontainer oder manueller Migrationsschritt. Erst danach sind Readiness und Importstart zulässig. Bei mehreren Instanzen explizite Serialisierung oder nachgewiesene EF-Migrationssperre mit kompatiblem Provider; Migration und Import nicht konkurrieren lassen. Migrationsfehler => nicht ready, klarer Fehler, keine versteckte Datenreparatur. DB-Liveness getrennt von Prozess-Liveness; Readiness nach Schema/DB verfügbar, erster Import muss nicht erfolgreich sein. Katalogstatus sichtbar als eigener Zustand; GitHub/Wikimedia-Ausfall macht Host nicht unhealthy. Health-Endpunkte ohne vertrauliche Details, strukturierte Logs und optionale OpenTelemetry.
+Der ASP.NET-Core-Host führt bei jedem Start ausstehende EF-Core-Migrationen über den gemeinsamen CarTrackDbContext aus, lokal wie in Produktion. Kein separater Migrationscontainer oder manueller Migrationsschritt.
+
+Vor der Prüfung auf ausstehende Migrationen fordert der Host denselben exklusiven, sitzungsgebundenen PostgreSQL Advisory Lock wie der Katalogimport an. Ist die Sperre belegt, wartet der Host standardmäßig bis zu 60 Sekunden. Das konfigurierbare Limit gilt nur für den Erwerb der Sperre. Der Host hält die Datenbankverbindung während der gesamten Prüfung und Migration offen und gibt die Sperre auch im Fehlerfall vor Rückgabe der Verbindung an den Pool frei.
+
+Bei Zeitüberschreitung oder Migrationsfehler bricht der Start mit einer verständlichen Fehlermeldung ab. Erst nach erfolgreicher Prüfung, gegebenenfalls Migration und Freigabe der Sperre darf der Host Bereitschaft melden und Hintergrunddienste starten.
+
+DB-Liveness getrennt von Prozess-Liveness; Readiness nach Schema/DB verfügbar, erster Import muss nicht erfolgreich sein. Katalogstatus sichtbar als eigener Zustand; GitHub/Wikimedia-Ausfall macht Host nicht unhealthy. Health-Endpunkte ohne vertrauliche Details, strukturierte Logs und optionale OpenTelemetry.
 
 ## GitHub Actions (Vorschlag, vor Remote-Aktion bestätigen)
 PR/Branch: `dotnet restore --locked-mode` mit eingecheckten NuGet-Lockfiles, anschließend Build und Tests, Web `bun install --frozen-lockfile`, Typecheck, Tests, Build; kurzlebige PostgreSQL-Container über Testcontainers für Datenbanktests. Container Build prüfen, Smoke-Test, SPA/API/Health prüfen. Auf freigegebenem Main ggf. `edge`-Image; SemVer-Tags `vX.Y.Z` erzeugen Multi-Arch Images über Buildx/GHCR `ghcr.io/<owner>/cartrack:<version>`, ggf. `latest` nach Freigabe. GitHub Actions least privilege, `packages:write` nur Publish-Job, Secrets nicht in Fork-PRs, Actions pinnen. Kein Publish/Push durch Codex ohne Auftrag. OSS-Lizenz, Repository-Owner/Sichtbarkeit, Tags und Release-Policy offen. README Installationsbeispiele mit klarer Versionswahl; nicht behaupten, dass ein Image publiziert wurde, bevor Workflow erfolgreich war.

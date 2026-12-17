@@ -13,6 +13,9 @@ Jede Etappe in kleine funktionierende Slices teilen. AGENTS.md gilt; echte lokal
 | 6 – Bilder/Optionen | Nur freigegebene optionale Features; ggf. Wikimedia mit Lizenzanzeige, Offline-Fallback. | `feat: add optional model image search` |
 | 7 – Delivery | Produktionspaket und Upgrade mit Startmigration prüfen, Health/Logging, CI/CD und Installationsanleitung. Smoke-Test AMD64/ARM64 soweit Umgebung erlaubt. Keine ungefragte Veröffentlichung. | `build: package single application image`, `ci: configure multi-arch builds`, `docs: add self-hosting guide` |
 
+### Startmigration und Katalogimport in Etappen 1 und 3
+Zwei Hosts parallel gegen dieselbe PostgreSQL-16-Testdatenbank starten. Prüfen, dass nur einer die ausstehende Migration anwendet und der andere anschließend den aktuellen Stand erkennt. Bei blockierter Sperre den Startabbruch nach konfigurierter Wartezeit prüfen. Bei Migrationsfehler darf der Host keine Bereitschaft melden. Nach Fehler oder Abbruch muss ein neuer Start die Sperre erwerben können. Beide Richtungen testen: Ein laufender Import verzögert die Migration, eine laufende Migration verhindert den Import.
+
 ### Sitzungsprüfungen in Etappe 2
 Nach einem Containerwechsel mit derselben PostgreSQL-Datenbank prüfen, dass ein weiterhin gültiges Sitzungscookie akzeptiert wird. Fehlende Pflichtangaben und abweichende Rollennamen testen. Mit kontrollierter Zeit Inaktivität, automatische Verlängerung und absolute Laufzeit prüfen. Rollenentzug für beide Rollen, Kontodeaktivierung sowie Keycloak-Ausfall vor und bei Fälligkeit simulieren. Wiederzugriff erst nach erfolgreicher Prüfung innerhalb der gültigen Sitzung testen.
 

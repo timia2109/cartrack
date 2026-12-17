@@ -120,5 +120,10 @@
 - Betriebsanforderungen und Testplan abgeglichen. `git diff --check` ohne Befund. Keine Datenbankänderungen.
 - Commit: `chore: specify a single PostgreSQL role for migrations and runtime`
 
+## 17.12.2026 — Etappe 0, parallele Starts
+- Gemeinsame Sperre für Migrationen und Importe sowie konfigurierbare Wartezeit bestätigt. Zusätzliches Compose-Beispiel für den Betrieb bleibt offen.
+- Betriebsablauf, Importregeln und Testplan abgeglichen. `git diff --check` ohne Befund. Parallelstarttests folgen bei der Implementierung.
+- Commit: `chore: specify advisory locking for startup migrations and catalog imports`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
