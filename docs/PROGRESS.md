@@ -425,5 +425,10 @@
 - Architektur und Dokumentationsdiff geprüft; Implementierungs- und Laufzeittests folgen im Frontend-Slice.
 - Commit: `chore: confirm same-origin frontend development proxy`
 
+## 17.12.2026 — Etappe 1, SPA-Routing im Host
+- Statische Dateien und UI-Fallback über ASP.NET Core eingerichtet. Unbekannte API-, Auth-, OIDC- und Health-Routen antworten mit HTTP 404. Fehlende statische Dateien werden ebenfalls mit HTTP 404 beantwortet.
+- Release-Build mit 0 Fehlern und 0 Warnungen, alle zwölf Integrationstests gegen PostgreSQL 16 bestanden. Temporäre Testdateien prüften Auslieferung von HTML und JavaScript, Fallback für verschachtelte UI-Routen und fehlende Assets. Der echte Bun-Build folgt im nächsten Slice.
+- Commit: `feat: serve SPA routes through the API host`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

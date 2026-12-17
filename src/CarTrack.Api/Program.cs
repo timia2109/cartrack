@@ -21,6 +21,7 @@ builder.Services.AddHealthChecks().AddCheck<DatabaseReadinessCheck>("database", 
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseStaticFiles();
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false,
@@ -29,6 +30,14 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = registration => registration.Tags.Contains("ready"),
 }).AllowAnonymous();
+
+app.MapFallback("/api/{**path}", () => Results.NotFound());
+app.MapFallback("/auth/{**path}", () => Results.NotFound());
+app.MapFallback("/health/{**path}", () => Results.NotFound());
+app.MapFallback("/signin-oidc", () => Results.NotFound());
+app.MapFallback("/signout-oidc", () => Results.NotFound());
+app.MapFallback("/signout-callback-oidc", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();
 

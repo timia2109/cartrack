@@ -156,6 +156,47 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live", CancellationToken)).StatusCode);
     }
 
+    [Theory]
+    [InlineData("/api")]
+    [InlineData("/api/v1/nonexistent")]
+    [InlineData("/auth/nonexistent")]
+    [InlineData("/signin-oidc")]
+    [InlineData("/health/nonexistent")]
+    public async Task UnknownBackendRouteDoesNotFallBackToSpa(string path)
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString);
+        using var client = host.CreateClient();
+        using var response = await client.GetAsync(path, CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StaticSpaUsesRootFallbackButMissingAssetsReturnNotFound()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var webRoot = Directory.CreateTempSubdirectory("cartrack-spa-");
+        const string index = "<!doctype html><title>CarTrack test fixture</title>";
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(webRoot.FullName, "index.html"), index, CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(webRoot.FullName, "app.js"), "export {};", CancellationToken);
+            await using var host = CreateHost(connectionString)
+                .WithWebHostBuilder(builder => builder.UseWebRoot(webRoot.FullName));
+            using var client = host.CreateClient();
+
+            Assert.Equal(index, await client.GetStringAsync("/", CancellationToken));
+            Assert.Equal(index, await client.GetStringAsync("/garage/history", CancellationToken));
+            Assert.Equal("export {};", await client.GetStringAsync("/app.js", CancellationToken));
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/missing.js", CancellationToken)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/v1/nonexistent", CancellationToken)).StatusCode);
+        }
+        finally
+        {
+            webRoot.Delete(recursive: true);
+        }
+    }
+
     private static WebApplicationFactory<Program> CreateHost(string connectionString, string timeout = "00:00:10") =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
