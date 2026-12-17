@@ -42,6 +42,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Alle verfügbaren Fahrzeugtypen importieren. Persönliche Filter begrenzen nur die Katalogsuche, damit Nutzer die Auswahl später ohne Neuimport erweitern können. Gewünschte Vorauswahl siehe [Fahrzeugtypen](PRODUCT.md#fahrzeugtypen).
 - 17.12.2026 – Die [Standardauswahl](PRODUCT.md#fahrzeugtypen) umfasst Pkw, MPV, Truck und Motorcycle. So bleiben Motorräder sowie als Truck geführte Pick-ups und Transporter auffindbar. Die Suche kann dadurch auch größere Lkw enthalten.
 - 17.12.2026 – Weltweiter Katalog ohne Länderfilter bei Import und Suche. Fahrzeuge aus beliebigen Märkten und ohne bekannte Marktzuordnung sollen gleichermaßen erfassbar sein.
+- 17.12.2026 – Verfügbare Hersteller- und Modellaliase aus MeterApp in einer eigenen Tabelle speichern. Die Suche findet alternative Namen ohne eigene Alias-Pflege und zeigt jedes Modell einmal unter dem offiziellen Katalognamen.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
@@ -51,7 +52,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend).
 - Zusätzliches Compose-Beispiel für den Produktivbetrieb?
 ### Vor Katalogimplementierung
-- Welche Alias-/Identity-/Generationsdaten übernehmen, Umgang mit Modelljahr vs Baujahr.
+- Welche Identity-/Generationsdaten übernehmen, Umgang mit Modelljahr vs Baujahr.
 - Importintervall und Schutzschwelle bei unerwarteten Entfällen, Retry/Timeouts; Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
 - Kennzeichen initial Deutschland oder international? Genauigkeit historischer Daten (Tag vs Monat/Jahr), inklusives Enddatum und gleichentags Wechsel; Umgang mit beobachteten, nicht bestätigten Zeiträumen. Gleichzeitig mehrere Kennzeichen pro Auto?

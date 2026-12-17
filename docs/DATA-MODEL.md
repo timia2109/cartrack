@@ -52,6 +52,8 @@ Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindest
 ## Katalog- und Sync-Entitäten (Vorschlag)
 Manufacturer, Model (inkl. VehicleType), ModelYear, optionale Generation/Identity, Alias, Source/Provenance, ExternalReference mit Provider/EntityType/CanonicalExternalKey, Lifecycle/Active-Status, optional CanonicalHash. ProviderState (letzte erfolgreiche Version/Hashes), SyncRun (Start/End/Status/Counts/Fehler ohne private Inhalte). Upstream-Schlüssel sind keine internen Primärschlüssel. Entfallene Katalogdatensätze bleiben referenzierbar; persönliche Snapshots/Referenzen niemals durch Import überschreiben. Reaktivierung/Umbenennung bewahren interne Identität, wenn externe Zuordnung belastbar ist.
 
+Die eigene Alias-Tabelle speichert alternative Bezeichnungen mit ihrer Quelle und dem belegten Bezug zum Hersteller oder Modell. Aliase dienen der Suche und ersetzen keine Identitätsschlüssel.
+
 ## Technische Daten
 Die Tabelle `UserSessions` im bestehenden `CarTrackDbContext` enthält pro Sitzung einen Datensatz. `Id` identifiziert die Sitzung, `UserId` verweist auf den Benutzer. `EncryptedRefreshToken` enthält das mit ASP.NET Core Data Protection verschlüsselte Refresh-Token. `CreatedAt`, `LastActivityAt`, `LastValidatedAt` und `ExpiresAt` erfassen Beginn, letzte Aktivität, letzte erfolgreiche Berechtigungsprüfung und Ablaufzeitpunkt.
 
