@@ -539,5 +539,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 121 Tests bestanden. Fünf neue fiktive Ende-zu-Ende-Fälle prüfen Download, Release-Tag, Hashfehler, Archiv- und Extraktionsgrenze sowie Bereinigung. Der dauerhafte Katalogmerge und die Scheduler-Persistenz warten auf die bestätigten offenen Fachentscheidungen.
 - Commit: `feat: prepare verified MeterApp snapshots`
 
+## 17.12.2026 — Etappe 2/3, aktuelles Single-Image geprüft
+- Lokaler Docker-Build des Stands `87d1dac` mit den bereits bestätigten Basis-Images erfolgreich: Bun-Typecheck und alle sieben Frontend-Tests, SPA-Produktionsbuild, Locked Restore und .NET-Publish. Die Bildprüfung lief auf Linux ARM64.
+- Kurzlebiger, separater PostgreSQL-16-Testcontainer mit der eingeschränkten Anwendungsrolle aus dem Initialisierungsskript und ein Container des aktuellen CarTrack-Images mit fiktiver Auth-Konfiguration erfolgreich gestartet. Alle drei bestehenden Migrationen angewandt, `/health/live`, `/health/ready`, `/` und `/garage` HTTP 200; anonyme Zugriffe auf `/api/v1/me` und `/auth/csrf` HTTP 401. Integrierte .NET-Healthprobe erfolgreich. Laufzeit ASP.NET Core/.NET 10.0.16, Runtime-UID 1654, kein Bun oder Node im Runtime-Container. Isolierte Testcontainer/-netzwerk nach der Prüfung entfernt. Die laufende, ältere lokale Vorschau bleibt weiterhin bis zur Bestätigung des externen Keycloak und der öffentlichen Origin bereit.
+- Commit: `chore: verify current single-image package`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
