@@ -35,5 +35,10 @@
 - CI-Entwurf und Architektur abgeglichen, `git diff --check` ohne Befund. Keine Build-Dateien angelegt.
 - Commit: `chore: specify central NuGet management and build conventions`
 
+## 17.12.2026 — Etappe 0, Frontend-Tests
+- Unit-, Komponenten- und Browsertests festgelegt. UI-Sprache und Internationalisierung bleiben offen.
+- Projektstruktur und Abnahmekriterien abgeglichen, `git diff --check` ohne Befund. Nur Spezifikation, keine Tests implementiert.
+- Commit: `chore: specify frontend tests and Chromium coverage`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

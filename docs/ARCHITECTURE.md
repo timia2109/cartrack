@@ -38,6 +38,7 @@ tests/
   CarTrack.UnitTests/
   CarTrack.IntegrationTests/
   CarTrack.Api.Tests/
+  CarTrack.E2E.Tests/
  deploy/                           # Compose, ggf. spätere Kubernetes-Beispiele
  docs/
 ```
@@ -52,7 +53,7 @@ Verbindliche Basis ist .NET 10 LTS mit ASP.NET Core 10 und kompatiblen Versionen
 - Die NuGet-Lockfiles (`packages.lock.json`) werden pro Projekt eingecheckt und bei Änderungen der Abhängigkeiten mit aktualisiert.
 
 ## Backend-Tests
-Alle drei Testprojekte verwenden xUnit mit den integrierten Assertions (`Xunit.Assert`). Für Testdoubles externer Abhängigkeiten dient NSubstitute.
+Die drei Backend-Testprojekte verwenden xUnit mit den integrierten Assertions (`Xunit.Assert`). Für Testdoubles externer Abhängigkeiten dient NSubstitute.
 
 - `CarTrack.UnitTests` prüft Geschäftsregeln wie die zeitliche Zuordnung von Kennzeichen und Besitzzeiträumen.
 - `CarTrack.IntegrationTests` prüft Migrationen, Constraints, Sperren und Katalogimporte gegen echtes PostgreSQL.
@@ -62,6 +63,11 @@ Automatisierte Tests mit Datenbankzugriff verwenden über `Testcontainers.Postgr
 
 ## Frontend
 React SPA + TypeScript, Bun als Paketmanager/Bundler/Devserver, Tailwind CSS + daisyUI. `bun install --frozen-lockfile`; Build-Skript via `Bun.build` mit Tailwind-Plugin (nicht blind CLI-Plugin-Flags verwenden). Entwicklungsserver separat, API-Zugriff über begrenzten Dev-Proxy oder explizit konfigurierte Dev-Origin; keine permissive Produktions-CORS. SPA-Routing fallback nur für UI-Routen, API-404 bleibt API-404. Bun ist nicht im Produktionslaufzeitimage erforderlich. React Router/TanStack Query sind Vorschläge; bestätigen.
+
+## Frontend-Tests
+- `bun test` prüft TypeScript-Logik wie Datumsformatierung, Eingabevalidierung und die Umrechnung von kW in PS.
+- React Testing Library und `happy-dom` prüfen mit `bun test` Formulare, Suche, Filter, Ladezustände, Fehlermeldungen und die Darstellung der Historie.
+- `CarTrack.E2E.Tests` verwendet Playwright für .NET mit xUnit. Die Tests prüfen in Chromium das Anlegen und erneute Fahren eines Fahrzeugs, Kauf und Verkauf, Kennzeichenwechsel und Benutzerisolation. Sie decken Desktop- und Smartphone-Ansichten ab. Firefox und WebKit können später bei Bedarf hinzukommen.
 
 ## API-Struktur
 CarTrack.Api verwendet ASP.NET Core Minimal APIs. Pro Fachbereich registriert eine eigene Datei unter `Endpoints/` die Routen als Route Group mit gemeinsamen Zugriffsregeln. `Program.cs` bindet die Gruppen ein. Die Endpunkte verarbeiten HTTP-Anfragen, rufen Anwendungsfälle auf und liefern HTTP-Antworten. Die Geschäftslogik liegt in Application und Domain. Fehlerantworten verwenden einheitlich `ProblemDetails`.

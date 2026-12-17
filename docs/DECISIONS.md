@@ -18,13 +18,14 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – ASP.NET Core Minimal APIs mit fachlich gruppierten Endpunkten. Eigene Dateien je Fachbereich halten `Program.cs` übersichtlich und erlauben gemeinsame Zugriffsregeln pro Gruppe. Die konkreten Routen bleiben offen.
 - 17.12.2026 – [Backend-Tests](ARCHITECTURE.md#backend-tests) mit xUnit und integrierten Assertions, NSubstitute, Microsoft.AspNetCore.Mvc.Testing und Testcontainers.PostgreSql. Eigene kurzlebige Container ermöglichen realistische Datenbanktests unabhängig von der lokalen Vorschau.
 - 17.12.2026 – [NuGet und Build-Konventionen](ARCHITECTURE.md#nuget-und-build-konventionen) bestätigt. Zentrale Paketversionen und Compilerregeln halten die Projekte konsistent. Eingecheckte Lockfiles machen die Auflösung der Abhängigkeiten reproduzierbar.
+- 17.12.2026 – [Frontend-Tests](ARCHITECTURE.md#frontend-tests) mit `bun test`, React Testing Library und `happy-dom`. Playwright für .NET mit xUnit nutzt das bestehende Testkonzept für Browserabläufe, zunächst in Chromium.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 Separate logische Schemas, PostgreSQL pg_trgm/btree_gist, GUIDs, Advisory Lock, 24h Sync, GitHub Actions GHCR Multi-Arch, Compose-Beispiel für den Produktivbetrieb, React Router/TanStack Query, strukturierte Logs/Health, optional OpenTelemetry/Aspire, keine zusätzlichen Pflichtdienste. Diese sind kein Auftrag, zusätzliche Abhängigkeiten einzubauen. Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
-- Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend). Testbibliotheken für das Frontend. Deutsch/Englisch für UI/Docs, ggf. i18n.
+- Branch/Arbeitsweise, Owner/Name, OSS-Lizenz (erst vor Veröffentlichung zwingend). Deutsch/Englisch für UI/Docs, ggf. i18n.
 - Keycloak: BFF/Cookie (Empfehlung) oder SPA PKCE/JWT? Realm/Issuer/Client-Konfiguration, lokales JIT-Provisioning, wer darf sich anmelden, Admin-Rolle? Keine Geheimnisse im Chat/Repo voraussetzen.
 - PostgreSQL-Zielversion, Rechte für Migrationen und Extensions sowie Absicherung paralleler Starts. Für den Produktivbetrieb vorhandene Instanz oder Compose-Beispiel (beides unterstützbar).
 ### Vor Katalogimplementierung
