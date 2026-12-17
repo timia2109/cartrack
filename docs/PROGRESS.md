@@ -20,5 +20,10 @@
 - Dokumentenverweise und `git diff --check` geprüft. Keine Projekte angelegt.
 - Commit: `chore: confirm CarTrack project structure`
 
+## 17.12.2026 — Etappe 0, API-Struktur
+- Minimal APIs und fachliche Route Groups bestätigt. Routen bleiben Entwurf. Nächste Frage zum .NET-Testframework.
+- Spezifikation auf widersprüchliche API-Vorgaben geprüft, `git diff --check` ohne Befund.
+- Commit: `chore: specify minimal APIs with feature-based route groups`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

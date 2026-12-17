@@ -45,8 +45,11 @@ Verbindliche Basis ist .NET 10 LTS mit ASP.NET Core 10 und kompatiblen Versionen
 ## Frontend
 React SPA + TypeScript, Bun als Paketmanager/Bundler/Devserver, Tailwind CSS + daisyUI. `bun install --frozen-lockfile`; Build-Skript via `Bun.build` mit Tailwind-Plugin (nicht blind CLI-Plugin-Flags verwenden). Entwicklungsserver separat, API-Zugriff über begrenzten Dev-Proxy oder explizit konfigurierte Dev-Origin; keine permissive Produktions-CORS. SPA-Routing fallback nur für UI-Routen, API-404 bleibt API-404. Bun ist nicht im Produktionslaufzeitimage erforderlich. React Router/TanStack Query sind Vorschläge; bestätigen.
 
-## API-Entwurf (Routen/REST-Stil Vorschlag, vor Festschreibung bestätigen)
-Basis `/api/v1`; DTOs statt EF-Entitäten. RFC-ProblemDetails, konsistente Validierungsfehler, paginierte Listen, Cancellation. Keine UserId aus Request als Autorität.
+## API-Struktur
+CarTrack.Api verwendet ASP.NET Core Minimal APIs. Pro Fachbereich registriert eine eigene Datei unter `Endpoints/` die Routen als Route Group mit gemeinsamen Zugriffsregeln. `Program.cs` bindet die Gruppen ein. Die Endpunkte verarbeiten HTTP-Anfragen, rufen Anwendungsfälle auf und liefern HTTP-Antworten. Die Geschäftslogik liegt in Application und Domain. Fehlerantworten verwenden einheitlich `ProblemDetails`.
+
+### Routenentwurf (vor Festschreibung bestätigen)
+Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, paginierte Listen, Cancellation. Keine UserId aus Request als Autorität.
 
 | Methode | Route | Zweck |
 |---|---|---|
