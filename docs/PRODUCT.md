@@ -19,6 +19,9 @@ Die Fahrzeugdetailansicht enthält eine Galerie für mehrere Bilder. Eigene Foto
 
 Die Bildersuche über Wikidata und Wikimedia Commons schlägt Bilder anhand öffentlicher Katalogdaten zu Modell, Generation und gegebenenfalls Facelift vor. Erst nach manueller Auswahl wird ein Bild zugeordnet. Die Ansicht zeigt Quelle, Urheber und Lizenz des externen Bildes. Die Suche übermittelt weder FIN noch Kennzeichen, eigene Fotos oder andere private Daten. Bei fehlendem oder nicht verfügbarem Bild erscheint ein Platzhalter.
 
+### Ausgewählte Wikimedia-Bilder
+Suchergebnisse erscheinen als Vorschau. Erst nach manueller Auswahl speichert CarTrack das Bild dauerhaft in PostgreSQL. Die Galerie zeigt es einschließlich Originalquelle, Urheber, Lizenz und Lizenzlink auch ohne Verbindung zu Wikimedia an. Soweit die Lizenz es zulässt, gelten dieselben Optimierungen wie für eigene Fotos.
+
 ### Eigene Fotos
 CarTrack nimmt JPEG, PNG, WebP und HEIC an. Standardmäßig sind bis zu 20 MB je Upload und 20 Bilder je Fahrzeug erlaubt. Vor dem Speichern korrigiert CarTrack die Ausrichtung, entfernt EXIF-Daten einschließlich GPS- und Kamerainformationen und erzeugt WebP-Bilder mit Qualitätseinstellung 85. Das Seitenverhältnis bleibt erhalten. Kleinere Bilder werden nicht vergrößert.
 
@@ -142,6 +145,8 @@ Nur der jeweilige Benutzer darf seinen Papierkorb einsehen, Einträge wiederhers
 Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne Konflikte lässt sich ein Eintrag direkt wiederherstellen. Andernfalls zeigt der Dialog die doppelte FIN oder die betroffenen Kennzeichen- und Besitzzeiträume. Nutzer können die wiederherzustellenden Angaben dort korrigieren. CarTrack überschreibt keine bestehenden Daten und führt keine Fahrzeuge automatisch zusammen.
 
 ## MVP-Abnahme
+- Nach Auswahl und erfolgreicher Speicherung eines Wikimedia-Bildes die Galerie bei unerreichbarem Bilddienst neu laden. Bild und Quellenangaben bleiben sichtbar. Nicht ausgewählte Vorschläge sind nicht dauerhaft gespeichert.
+- Wählen zwei Benutzer dasselbe öffentliche Bild, bleiben ihre Zuordnungen privat. Das Entfernen einer Zuordnung lässt die andere intakt.
 - Alle vier Uploadformate mit Hoch- und Querformat testen. Ein per EXIF gedrehtes Bild erscheint in Galerie und Vorschau korrekt ausgerichtet. Beide Varianten sind frei von EXIF-Daten. Ein Bild mit 320 × 240 Pixeln behält in beiden Varianten seine Größe.
 - Bei Standardgrenzen sind 20 MB und das 20. Bild zulässig. Größere Dateien und ein 21. Bild werden abgewiesen. Geänderte Limits ebenfalls prüfen.
 - Mehrere eigene Fotos hochladen, in der Galerie anzeigen und das Hauptbild wechseln. Auch mit direkter Bild-URL haben andere Konten einschließlich Administratoren keinen Zugriff auf private Fotos.

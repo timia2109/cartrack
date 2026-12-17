@@ -315,5 +315,10 @@
 - Produktregeln, Konfiguration, Speicher und Abnahmekriterien abgeglichen. `git diff --check` ohne Befund. Keine Bildverarbeitung in der Spezifikationsphase.
 - Commit: `chore: specify image upload limits and WebP processing`
 
+## 17.12.2026 — Etappe 0, lokale Wikimedia-Bilder
+- Dauerhafte Speicherung ausgewählter Bilder bestätigt. Konkrete Lizenzregeln bleiben offen.
+- Speicherung, Kontentrennung und Ausfalltests abgeglichen. `git diff --check` ohne Befund. Keine Laufzeittests in der Spezifikationsphase.
+- Commit: `chore: specify persistent storage for selected Wikimedia images`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
