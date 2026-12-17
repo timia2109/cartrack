@@ -15,5 +15,10 @@
 - Spezifikation auf widersprüchliche Versionsangaben geprüft. `git diff --check` ohne Befund.
 - Commit: `chore: confirm .NET 10 LTS for the backend`
 
+## 17.12.2026 — Etappe 0, Projektstruktur
+- Projektaufteilung in CarTrack.slnx bestätigt. API-Stil und Zuordnung der Schnittstelle für die Katalogpersistenz bleiben offen.
+- Dokumentenverweise und `git diff --check` geprüft. Keine Projekte angelegt.
+- Commit: `chore: confirm CarTrack project structure`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

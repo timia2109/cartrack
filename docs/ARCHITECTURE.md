@@ -22,7 +22,7 @@ flowchart LR
     I --> M[Wikidata / Wikimedia Commons]
 ```
 
-## Vorgeschlagene Projektstruktur (bestätigen, bevor Scaffold festgelegt wird)
+## Verbindliche Projektstruktur
 ```
 CarTrack.slnx
 src/
@@ -32,7 +32,7 @@ src/
   CarTrack.Infrastructure/         # DbContext, Konfigurationen, Migrationen, Repositories nach Bedarf
   CarTrack.VehicleCatalog/          # Importorchestrierung, Kataloglogik und Provider-Vertrag
   CarTrack.VehicleCatalog.Providers.MeterApp/ # HTTP/CSV/Manifest-Adapter, kein produktiver DB-Zugriff
-  CarTrack.VehicleImages/           # optionaler Bildprovider/Implementierung
+  CarTrack.VehicleImages/           # erst bei Umsetzung des Bildfeatures anlegen
   CarTrack.Web/                    # React, TypeScript, bun.lock, build.ts
  tests/                            # Unit-, PostgreSQL-Integrationstests, Webtests
  deploy/                           # Compose, ggf. spätere Kubernetes-Beispiele
