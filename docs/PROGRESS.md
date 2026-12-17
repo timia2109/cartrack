@@ -549,5 +549,11 @@
 - Das spezifizierte eigene xUnit-v3-Projekt `CarTrack.UnitTests` mit zentraler Paketversion und Lockfile eingerichtet. Historische Datumsregeln und bestehende reine Entfallregel dort getestet. `dotnet restore --locked-mode`, Release-Build (0 Warnungen, 0 Fehler) und beide xUnit-Projekte erfolgreich: insgesamt 134 Tests, davon 20 Unit-Tests (13 neue Datums-/Intervallfälle) und 114 Integrationstests. Schaltjahre, Kalenderfehler, inklusive Grenzen, ungenaue Daten, nur zulässige Präzisierungen sowie offene bestätigte Intervalle geprüft.
 - Commit: `feat: model historical date precision and interval overlap`
 
+## 17.12.2026 — Etappe 4, FIN und metrische Einheiten
+- Bestätigte FIN-Normalisierung im Domain-Projekt: Leerzeichen und sonstiger Whitespace entfernt, kulturunabhängig in Großbuchstaben umgewandelt; fehlender Wert bleibt unbekannt. Das moderne 17-stellige Format prüft exakt die erlaubten ASCII-Zeichen. Abweichende historische Werte bleiben für die spätere Warnung erhalten. Eindeutigkeit je Benutzer und historischer Bestätigungsdialog folgen bei der Fahrzeugpersistenz.
+- Metrische Umrechnung für PS/kW und Liter/cm³ als exakte Dezimalarithmetik mit den bestätigten Faktoren umgesetzt. Rundung gehört zur späteren Anzeige.
+- Release-Build (0 Warnungen, 0 Fehler), beide xUnit-Projekte erfolgreich, insgesamt 148 Tests (34 Unit- und 114 Integrationstests), davon 14 neue Unit-Tests mit fiktiven FINs und Messwerten.
+- Commit: `feat: normalize vehicle identifiers and metric units`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
