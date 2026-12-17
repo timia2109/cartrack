@@ -156,6 +156,19 @@ export function App() {
         </section>
         {session.status === "authenticated" && session.user.isAdmin && <AdminStatusPanel key={session.user.id} />}
       </main>
+      <footer className="mx-auto max-w-3xl px-4 pb-8 text-sm text-base-content/75 sm:px-8">
+        <p>
+          {t("catalogAttribution.source")} {" "}
+          <a className="link" href="https://github.com/MeterApp/vehicle-db" rel="noreferrer">{t("catalogAttribution.author")}</a>
+          {" · "}
+          <a className="link" href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>
+          {" · "}
+          <a className="link" href="https://github.com/MeterApp/vehicle-db/blob/v2.155.0/DATA-LICENSE.md" rel="noreferrer">
+            {t("catalogAttribution.originalSources", { version: "2.155.0" })}
+          </a>
+        </p>
+        <p className="mt-1">{t("catalogAttribution.localProcessing")}</p>
+      </footer>
     </div>
   );
 }

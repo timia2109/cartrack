@@ -12,6 +12,12 @@
   "sessionUnavailable": "Your sign-in cannot be checked right now.",
   "logoutUnavailable": "Signing out is currently unavailable.",
   "retry": "Try again",
+  "catalogAttribution": {
+    "source": "Vehicle catalog by",
+    "author": "MeterApp and contributors",
+    "originalSources": "Original sources and licenses (reference release {{version}})",
+    "localProcessing": "CarTrack validates, imports and normalizes data locally. Original records remain subject to their respective source terms."
+  },
   "adminStatus": {
     "title": "System status",
     "loading": "Loading system status …",

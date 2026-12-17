@@ -642,5 +642,10 @@
 - Bei der Vorbereitung der relationalen Staging-Prüfung zeigen beide Referenzstände jeweils 27 Evidenzdatensätze mit einer in `sources` fehlenden externen `source_id`. Die Original-URL und der Belegtext sind vorhanden. Behandlung fehlender Quellmetadaten zur Bestätigung vorgelegt; keine erfundene Zuordnung. Die übrigen geprüften Graph-FKs einschließlich Evidenz-IDs, Modelljahren und Identity-Parent-Referenzen sind in beiden Ständen belegbar.
 - Commit: `feat: map complete MeterApp identity graph`
 
+## 17.12.2026 — Etappe 5, sichtbare Katalogattribution
+- Die zweisprachige App zeigt die bestätigte Attribution für MeterApp und Mitwirkende sowie CC BY 4.0 mit Links zur Kompilation und zu den ursprünglichen Quellenbedingungen des verifizierten Referenzstands v2.155.0. Lokale Verarbeitung und ursprüngliche Quellenbedingungen werden genannt. Die Anzeige des tatsächlich angewandten Release- und Quellenstands folgt mit der persistenten Importhistorie.
+- Bun-Typecheck, alle 14 Frontend-Tests (ein neuer Test für deutsche und englische Attribution und Links) sowie Produktionsbuild erfolgreich. Die README enthält die bestätigte Attribution bereits.
+- Commit: `feat: display localized catalog attribution`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

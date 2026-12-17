@@ -45,6 +45,21 @@ describe("Language selection", () => {
   });
 });
 
+describe("Catalog attribution", () => {
+  test("displays the compilation license and links to the verified original source terms in both languages", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+    await renderApp();
+    expect(screen.getByRole("link", { name: "MeterApp und Mitwirkenden" }).getAttribute("href")).toBe("https://github.com/MeterApp/vehicle-db");
+    expect(screen.getByRole("link", { name: "CC BY 4.0" }).getAttribute("href")).toBe("https://creativecommons.org/licenses/by/4.0/");
+    expect(screen.getByRole("link", { name: "Originalquellen und Lizenzen (Referenzstand 2.155.0)" }).getAttribute("href"))
+      .toBe("https://github.com/MeterApp/vehicle-db/blob/v2.155.0/DATA-LICENSE.md");
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Sprache" }), { target: { value: "en" } });
+    expect(await screen.findByRole("link", { name: "MeterApp and contributors" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Original sources and licenses (reference release 2.155.0)" })).toBeDefined();
+  });
+});
+
 describe("Session UI", () => {
   test("offers browser navigation to Keycloak when signed out", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));

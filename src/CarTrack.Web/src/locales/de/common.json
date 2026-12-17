@@ -12,6 +12,12 @@
   "sessionUnavailable": "Die Anmeldung kann momentan nicht geprüft werden.",
   "logoutUnavailable": "Die Abmeldung ist momentan nicht verfügbar.",
   "retry": "Erneut versuchen",
+  "catalogAttribution": {
+    "source": "Fahrzeugkatalog von",
+    "author": "MeterApp und Mitwirkenden",
+    "originalSources": "Originalquellen und Lizenzen (Referenzstand {{version}})",
+    "localProcessing": "CarTrack prüft, importiert und normalisiert die Daten lokal. Für die Originaldaten gelten die jeweiligen Quellenbedingungen."
+  },
   "adminStatus": {
     "title": "Systemstatus",
     "loading": "Systemstatus wird geladen …",
