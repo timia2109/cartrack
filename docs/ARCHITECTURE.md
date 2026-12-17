@@ -1,7 +1,7 @@
 # Softwarearchitektur
 
 ## Verbindlicher Rahmen
-Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL 16 ohne Extensions, ein EF Core DbContext-Typ, gemeinsame Migrationen. Der Host wendet ausstehende EF-Core-Migrationen beim Start selbst an. Erst nach erfolgreicher Schemaprüfung bzw. Migration wird die Anwendung bereit und darf der Katalogimport starten. Der Importer ist ein registrierter Hosted Service (`BackgroundService`), kein separater Prozess. Die SPA wird in Produktion von demselben Host unter derselben Origin ausgeliefert. Keycloak ist extern. Keine Pflicht zu Redis, Broker, S3 oder Aspire.
+Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL 16 ohne Extensions, ein EF Core DbContext-Typ, gemeinsame Migrationen. Der Host wendet ausstehende EF-Core-Migrationen beim Start selbst an. Erst nach erfolgreicher Schemaprüfung bzw. Migration wird die Anwendung bereit und darf der Katalogimport starten. Der Importer ist ein registrierter Hosted Service (`BackgroundService`), kein separater Prozess. Die SPA wird in Produktion von demselben Host unter derselben Origin ausgeliefert. Keycloak ist extern. Keine Pflicht zu Redis, Broker oder S3. Das MVP verwendet weder in der Entwicklung noch im Betrieb .NET Aspire.
 
 ```mermaid
 flowchart LR
@@ -39,8 +39,13 @@ tests/
   CarTrack.IntegrationTests/
   CarTrack.Api.Tests/
   CarTrack.E2E.Tests/
- deploy/                           # Compose, ggf. spätere Kubernetes-Beispiele
- docs/
+deploy/                           # ergänzende Deployment-Dateien bei Bedarf
+docs/
+compose.yaml
+compose.test.yaml
+compose.standalone.yaml
+.env.example
+.env.test.example
 ```
 Abhängigkeitsrichtung: Domain ohne Infrastruktur; Application hängt von Domain ab; Infrastructure implementiert Application-Ports; Catalog verwendet Domain/Application-Ports und kennt keinen API-Host; MeterApp implementiert den Provider-Vertrag des Catalog-Moduls; der Host ist Composition Root und registriert BackgroundService/Implementierungen. Persistence implementiert bei Bedarf einen Catalog-Port, ohne einen zyklischen Projektverweis zu erzeugen. Keine zweite EF-Persistence-Schicht. Ob Catalog-Persistenz-Port in Application oder Catalog liegt, bei Scaffold bestätigen. Keine generischen Repository-Abstraktionen ohne konkreten Nutzen.
 

@@ -1,5 +1,8 @@
 # Build, Deployment und Betrieb
 
+## Umfang im MVP
+CarTrack wird als Multi-Arch-Image für Docker mit drei Compose-Varianten ausgeliefert. Das Image soll auch in anderen Containerumgebungen einsetzbar bleiben. Kubernetes-Manifeste, Helm-Charts und .NET Aspire gehören nicht zum MVP. Die Betriebsanleitung dokumentiert Umgebungsvariablen, Installation, Updates, Sicherung und Wiederherstellung.
+
 ## Ein Image
 Ein Multi-Stage-Dockerfile: Bun installiert mit Lockfile und baut die SPA; .NET SDK baut/testet/publisht ASP.NET Core; finales ASP.NET Runtime Image enthält Backend + `wwwroot` und keinen Bun-/SDK-Prozess. Ein HTTP-Port, Non-Root User, statische Assets und SPA-Fallback, API separat geroutet. Ziel linux/amd64 und linux/arm64. Keine Worker-/Frontend-Images. Versionierte kompatible Base Images; genaue Versionen nach Freigabe. Keine Secrets/DB-Dumps im Image.
 

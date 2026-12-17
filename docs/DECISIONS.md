@@ -87,9 +87,10 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Semantic Versioning und Freigabe](DELIVERY.md#versionierung-und-freigabe) ab `0.1.0`, erstes abgenommenes MVP als `1.0.0`. Manuelle Git-Tags steuern den Veröffentlichungszeitpunkt. Nach erfolgreicher CI folgen Image und GitHub-Release mit automatischen Release Notes. Version und Commit machen den Build für Administratoren nachvollziehbar.
 - 17.12.2026 – Öffentliches Repository und öffentliche Container-Images unter dem persönlichen GitHub-Account des Projektinhabers vorsehen, damit andere die Anwendung selbst betreiben können. Noch keine Einrichtung oder Veröffentlichung freigegeben.
 - 17.12.2026 – MIT für den eigenen CarTrack-Quellcode gewählt, um Weiterverwendung und Weiterentwicklung unkompliziert zu ermöglichen. Drittinhalte behalten ihre jeweiligen Lizenzen.
+- 17.12.2026 – [Deployment im MVP](DELIVERY.md#umfang-im-mvp) auf Docker und die drei Compose-Varianten konzentrieren. Ein portables Image hält andere Containerumgebungen offen. Keine Kubernetes-Manifeste, Helm-Charts oder Aspire-Umgebung im MVP.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
-Aspire bleibt ein optionaler Vorschlag. Konkrete Endpunkte sind Vorschläge.
+Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
 ### Vor Scaffold / Auth
@@ -98,6 +99,7 @@ Aspire bleibt ein optionaler Vorschlag. Konkrete Endpunkte sind Vorschläge.
 - Welche Identity-Daten übernehmen?
 - Größenlimits und Upstream-Lizenz-/Attributionsanforderungen anhand konkreten Releases prüfen.
 ### Vor fachlichem Datenmodell/UX
+- Überschneidungen von Besitzzeiträumen desselben Fahrzeugs klären.
 - Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 ### Vor Release
-- Kubernetes-Beispiele zusätzlich zu Compose? MIT-Lizenztext mit Copyright-Vermerk ergänzen und Drittanbieter-Attribution prüfen. Ausdrückliche Freigabe für Einrichtung und Veröffentlichung.
+- MIT-Lizenztext mit Copyright-Vermerk ergänzen und Drittanbieter-Attribution prüfen. Ausdrückliche Freigabe für Einrichtung und Veröffentlichung.

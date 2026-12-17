@@ -375,5 +375,10 @@
 - Entscheidung und Veröffentlichungsvorgaben abgeglichen. `git diff --check` ohne Befund. Keine Veröffentlichung.
 - Commit: `chore: specify MIT licensing for CarTrack source code`
 
+## 17.12.2026 — Etappe 0, Deployment-Umfang
+- Docker und Compose für das MVP bestätigt. Verzeichnisübersicht mit den vereinbarten Compose-Pfaden abgeglichen. Die Regel für überlappende Besitzzeiträume desselben Fahrzeugs ist noch offen.
+- Dokumentation und Abnahmeplan geprüft. `git diff --check` ohne Befund. Keine Installation oder Veröffentlichung.
+- Commit: `chore: define Docker and Compose deployment scope for the MVP`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
