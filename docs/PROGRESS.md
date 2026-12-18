@@ -672,5 +672,11 @@
 - Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Single-Image gebaut. Alle 215 .NET-Tests inklusive echtem MeterApp-Referenzarchiv und Containerwechsel bestanden. Acht neue PostgreSQL-Tests prüfen lesbare stillgelegte Hierarchien, UUIDv7, doppelte Schlüssel, fehlende Parent-Auflösung und abweichende Referenzen.
 - Commit: `feat: persist catalog identity graph`
 
+## 18.12.2026 — Etappe 3, Evidenz und vollständiges Staging
+- Nutzerfreigabe zur Quelllücke umgesetzt und dokumentiert: Belege behalten Original-Quell-ID, URL und Text, aufgelöste Referenz nullable, fehlende Metadaten explizit erkennbar. Migration `AddCatalogEvidence` ergänzt die sechzehnte dauerhafte Tabelle mit UUIDv7, Provider-Schlüssel und optionaler zusammengesetzter Quellen-FK. Spätere Auflösung ohne Austausch der Evidenz-UUID geprüft.
+- Vollständiger Staging-Einstieg verarbeitet alle 16 Ressourcen in derselben gesperrten Transaktion. Evidenz-IDs aus Identitäten, Links, beiden Aliasarten und Kompatibilitätsregeln werden gegen die Evidenztabelle geprüft; echte Quelllücken werden erhalten und gezählt. Doppelte Evidenz und nicht auflösbare Evidenzreferenzen führen zum Rollback.
+- Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Single-Image gebaut. Alle 224 .NET-Tests inklusive neun neuer Fälle bestanden. Gegen das echte v2.155.0-Referenzarchiv wurden alle 16 Staging-Tabellen mit zusammen 564.354 Zeilen geprüft, einschließlich Erhalt der 27 Evidenz-Quelllücken. Der Referenztest dauerte 5,7 Sekunden. Dauerhafter Merge und Anzeige der tatsächlich fehlenden Metadaten folgen.
+- Commit: `feat: preserve complete catalog evidence`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

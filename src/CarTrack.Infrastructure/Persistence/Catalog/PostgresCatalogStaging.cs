@@ -8,6 +8,14 @@ namespace CarTrack.Infrastructure.Persistence.Catalog;
 
 public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLease lease) : ICatalogStaging
 {
+    public async Task<CatalogStagingResult> StageAsync(CatalogGraphSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        await StageCoreAsync(snapshot.Core, cancellationToken);
+        await StageMarketsAsync(snapshot, cancellationToken);
+        await StageIdentitiesAsync(snapshot, cancellationToken);
+        return new CatalogStagingResult(await StageEvidenceAsync(snapshot, cancellationToken));
+    }
+
     public async Task StageCoreAsync(CatalogCoreSnapshot snapshot, CancellationToken cancellationToken)
     {
         lease.EnsureDatabasePhase();
@@ -291,6 +299,60 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             throw new InvalidDataException("MeterApp identity graph contains a cyclic parent relationship.");
     }
 
+    public async Task<long> StageEvidenceAsync(CatalogGraphSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        lease.EnsureDatabasePhase();
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Catalog staging requires an active import transaction.");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TEMP TABLE cartrack_stage_evidence (
+                evidence_id text PRIMARY KEY,
+                source_id text NOT NULL,
+                resolved_source_id text REFERENCES pg_temp.cartrack_stage_sources (source_id),
+                url text NOT NULL,
+                retrieved_at text NOT NULL,
+                note text NOT NULL,
+                CHECK (resolved_source_id IS NULL OR resolved_source_id = source_id)
+            ) ON COMMIT DROP;
+            """, cancellationToken);
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_evidence (evidence_id, source_id, url, retrieved_at, note) FROM STDIN (FORMAT BINARY)
+            """, snapshot.Evidence, WriteEvidenceAsync, cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync("""
+            UPDATE pg_temp.cartrack_stage_evidence AS evidence
+            SET resolved_source_id = source.source_id
+            FROM pg_temp.cartrack_stage_sources AS source
+            WHERE source.source_id = evidence.source_id;
+            """, cancellationToken);
+
+        lease.EnsureDatabasePhase();
+        var connection = (NpgsqlConnection)db.Database.GetDbConnection();
+        var transaction = (NpgsqlTransaction)db.Database.CurrentTransaction.GetDbTransaction();
+        await using var missingEvidence = new NpgsqlCommand("""
+            WITH evidence_references AS (
+                SELECT evidence_ids FROM pg_temp.cartrack_stage_identities
+                UNION ALL SELECT evidence_ids FROM pg_temp.cartrack_stage_identity_links
+                UNION ALL SELECT evidence_ids FROM pg_temp.cartrack_stage_identity_aliases
+                UNION ALL SELECT evidence_ids FROM pg_temp.cartrack_stage_make_aliases
+                UNION ALL SELECT evidence_ids FROM pg_temp.cartrack_stage_visual_compatibility
+            )
+            SELECT EXISTS (
+                SELECT 1 FROM evidence_references AS refs
+                CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(NULLIF(refs.evidence_ids, ''), '[]')::jsonb) AS required(evidence_id)
+                LEFT JOIN pg_temp.cartrack_stage_evidence AS evidence ON evidence.evidence_id = required.evidence_id
+                WHERE evidence.evidence_id IS NULL)
+            """, connection, transaction);
+        if (await missingEvidence.ExecuteScalarAsync(cancellationToken) is true)
+            throw new InvalidDataException("MeterApp identity graph references missing evidence.");
+
+        await using var missingSources = new NpgsqlCommand("""
+            SELECT count(*) FROM pg_temp.cartrack_stage_evidence WHERE resolved_source_id IS NULL
+            """, connection, transaction);
+        return (long)(await missingSources.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     private async Task CopyAsync<T>(string command, IEnumerable<T> rows,
         Func<NpgsqlBinaryImporter, T, CancellationToken, Task> write, CancellationToken cancellationToken)
     {
@@ -460,6 +522,15 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
         await WriteOptionalTextAsync(importer, conditions.YearBasis, cancellationToken);
         await WriteOptionalTextAsync(importer, conditions.MarketBasis, cancellationToken);
         await WriteOptionalTextAsync(importer, conditions.EvidenceIds, cancellationToken);
+    }
+
+    private static async Task WriteEvidenceAsync(NpgsqlBinaryImporter importer, CatalogEvidenceRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.EvidenceId, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.SourceId, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.Url, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.RetrievedAt, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.Note, NpgsqlDbType.Text, cancellationToken);
     }
 
     private static Task WriteOptionalTextAsync(NpgsqlBinaryImporter importer, string? value, CancellationToken cancellationToken) =>

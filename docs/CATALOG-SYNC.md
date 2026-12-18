@@ -44,6 +44,8 @@ Die sieben Fahrzeugtypen sind Motorcycle, Passenger Car, Truck, Bus, Multipurpos
 
 Die [Datenlizenz des Referenzstands](https://github.com/MeterApp/vehicle-db/blob/v2.155.0/DATA-LICENSE.md) unterscheidet die CC-BY-4.0-Kompilation von den jeweiligen Upstream-Bedingungen. Quellen umfassen Behörden-, offene Lizenz-, Public-Domain- und faktische Herstellerkatalogdaten. Für Weitergabe sind die ursprünglichen Quellenbedingungen, Attribution und Kennzeichnung eigener Änderungen zu berücksichtigen. Die bestätigte Attribution erfolgt in App und README unter Verweis auf die Quellenbedingungen des angewandten Releases. Belege und Attribution bleiben bei Stilllegung erhalten. Die Original-Archive wurden nur temporär als externe Prüfgrundlage heruntergeladen; keine produktiven Katalogdaten wurden eingecheckt.
 
+In beiden Referenzständen verweisen 27 Evidenzdatensätze auf nicht in `sources` enthaltene Quell-IDs (`trade-press-reviewed`, `porsche-catalog`, `toyota-catalog`). Nach bestätigter Entscheidung bleiben diese Belege mit externer Quell-ID und Original-URL erhalten; die aufgelöste Quellenreferenz bleibt leer. Die fehlenden Originalquellen-/Lizenzmetadaten werden in der Anzeige gekennzeichnet und bei einem späteren belegten Quellenimport auflösbar. Die innerhalb des Identity-Graphen verwendeten `evidence_ids` müssen dagegen auf einen vorhandenen Evidenzdatensatz im Snapshot verweisen.
+
 ## Zeitplan
 Die automatische Prüfung ist standardmäßig aktiv. Beim ersten Start prüft der Host nach der Migration sofort im Hintergrund auf einen Katalog. Bei Neustarts prüft er, ob der nächste Lauf fällig ist. Das reguläre Intervall beträgt 24 Stunden. Auch ein nachweislich unveränderter Stand zählt als erfolgreiche Prüfung und erfordert keinen erneuten Archivdownload.
 

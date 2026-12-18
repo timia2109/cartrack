@@ -114,16 +114,13 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Review-Punkt 10](REVIEW.md#10-katalogidentität-und-fehlerbehandlung) vollständig bestätigt. Getrennte zuletzt gesehene und angewandte Releases, sichere Wiederholung nach unveränderten Metadaten und kurze Sperr-Retries ohne Fehlerzählung schützen den letzten erfolgreichen Katalogstand.
 - 17.12.2026 – Betreiber hat den vertraulichen Client für die lokale Vorschau in seinem vorhandenen Keycloak eingerichtet und die tatsächliche Anmeldung nach Konfiguration des expliziten Audience-Mappers bestätigt. Issuer und Secret bleiben in lokaler Konfiguration.
 - 18.12.2026 – Typisierte Provider- und externe Schlüsselspalten in jeder dauerhaften Katalogtabelle bestätigt. Eindeutige Indizes auf Provider und belegtem Schlüssel ermöglichen direkte Fremdschlüssel und einfache lokale Delta-Abgleiche. Jede fachliche Entität behält eine separate interne UUIDv7.
+- 18.12.2026 – Evidenzbelege mit in `sources` fehlender externer Quell-ID importieren. Original-Quell-ID, URL und Beleg bleiben erhalten; die aufgelöste Referenz ist nullable. Fehlende Quellen-/Lizenzmetadaten werden sichtbar gekennzeichnet, ohne eine Lizenz oder Quelle zu ergänzen. Unauflösbare Evidenz-IDs in anderen Graphressourcen sind weiterhin ein Importfehler.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 
 Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
-
-### Vor vollständiger Katalogübernahme
-
-- Je 27 Evidenzdatensätze in v2.154.0 und v2.155.0 verweisen auf externe Quell-IDs, die in `sources` fehlen (`trade-press-reviewed`, `porsche-catalog`, `toyota-catalog`). Empfehlung: Original-Quell-ID und Beleg-URL erhalten, aufgelöste Quellenreferenz nullable und fehlende Lizenzmetadaten sichtbar kennzeichnen. Alternativen sind Importabbruch oder Ausschluss der Belege. Entscheidung ausstehend.
 
 ### Vor fachlichem Datenmodell/UX
 

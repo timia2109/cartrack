@@ -18,7 +18,7 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
 
     [Fact(Skip = "Set CARTRACK_TEST_METERAPP_SNAPSHOT to a directory with a verified MeterApp manifest and CSV archive.",
         SkipUnless = nameof(HasReferenceSnapshot))]
-    public async Task VerifiedReferenceReleaseStagesEveryCoreMarketAndIdentityResource()
+    public async Task VerifiedReferenceReleaseStagesEveryResource()
     {
         var directory = Environment.GetEnvironmentVariable("CARTRACK_TEST_METERAPP_SNAPSHOT")!;
         await using var manifestFile = File.OpenRead(Path.Combine(directory, "datapackage.json"));
@@ -38,13 +38,12 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
         Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
         await using var transaction = await db.Database.BeginTransactionAsync(CancellationToken);
 
-        await staging.StageCoreAsync(snapshot.Core, CancellationToken);
-        await staging.StageMarketsAsync(snapshot, CancellationToken);
-        await staging.StageIdentitiesAsync(snapshot, CancellationToken);
+        var result = await staging.StageAsync(snapshot, CancellationToken);
+        var sourceIds = snapshot.Core.Sources.Select(row => row.SourceId).ToHashSet(StringComparer.Ordinal);
+        Assert.Equal(snapshot.Evidence.LongCount(row => !sourceIds.Contains(row.SourceId)), result.MissingEvidenceSources);
 
-        var resources = manifest.Resources.Values.Where(resource => resource.Name != "evidence");
         // The manifest reader admits only the fixed, verified resource names. No untrusted identifiers are interpolated.
-        foreach (var resource in resources)
+        foreach (var resource in manifest.Resources.Values)
             Assert.Equal(resource.RowCount, await ScalarAsync(db, $"SELECT count(*) FROM pg_temp.cartrack_stage_{resource.Name}"));
 
         await transaction.CommitAsync(CancellationToken);
@@ -282,6 +281,94 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
         await retry.CommitAsync(CancellationToken);
     }
 
+    [Fact]
+    public async Task FullStagingPreservesEvidenceWithMissingSourceMetadataAndResolvesKnownSources()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        await using var transaction = await db.Database.BeginTransactionAsync(CancellationToken);
+
+        var result = await staging.StageAsync(CreateEvidenceSnapshot(), CancellationToken);
+        Assert.Equal(1L, result.MissingEvidenceSources);
+        Assert.Equal(2L, await ScalarAsync(db, "SELECT count(*) FROM pg_temp.cartrack_stage_evidence"));
+        Assert.Equal("fictional-source", await ScalarAsync(db, "SELECT resolved_source_id FROM pg_temp.cartrack_stage_evidence WHERE evidence_id = 'evidence-a'"));
+        Assert.Equal(true, await ScalarAsync(db, "SELECT source_id = 'missing-source' AND resolved_source_id IS NULL FROM pg_temp.cartrack_stage_evidence WHERE evidence_id = 'evidence-b'"));
+        Assert.Equal("https://example.invalid/evidence-b", await ScalarAsync(db, "SELECT url FROM pg_temp.cartrack_stage_evidence WHERE evidence_id = 'evidence-b'"));
+        Assert.Equal(1L, await ScalarAsync(db, "SELECT count(*) FROM pg_temp.cartrack_stage_sources"));
+
+        await transaction.CommitAsync(CancellationToken);
+        Assert.Equal(true, await ScalarAsync(db, "SELECT to_regclass('pg_temp.cartrack_stage_evidence') IS NULL"));
+    }
+
+    [Theory]
+    [InlineData("identity")]
+    [InlineData("identity_link")]
+    [InlineData("identity_alias")]
+    [InlineData("make_alias")]
+    [InlineData("visual_compatibility")]
+    public async Task MissingEvidenceReferencesRejectTheEntireGraph(string resource)
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        var valid = CreateEvidenceSnapshot();
+        const string missing = "[\"unknown-evidence\"]";
+        var invalid = resource switch
+        {
+            "identity" => valid with { Identities = valid.Identities.Select(row => row with { Conditions = row.Conditions with { EvidenceIds = missing } }) },
+            "identity_link" => valid with { IdentityLinks = valid.IdentityLinks.Select(row => row with { EvidenceIds = missing }) },
+            "identity_alias" => valid with { IdentityAliases = valid.IdentityAliases.Select(row => row with { Conditions = row.Conditions with { EvidenceIds = missing } }) },
+            "make_alias" => valid with { MakeAliases = valid.MakeAliases.Select(row => row with { Conditions = row.Conditions with { EvidenceIds = missing } }) },
+            "visual_compatibility" => valid with { VisualCompatibility = valid.VisualCompatibility.Select(row => row with { Conditions = row.Conditions with { EvidenceIds = missing } }) },
+            _ => throw new ArgumentOutOfRangeException(nameof(resource)),
+        };
+
+        await using (var transaction = await db.Database.BeginTransactionAsync(CancellationToken))
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() => staging.StageAsync(invalid, CancellationToken));
+            await transaction.RollbackAsync(CancellationToken);
+        }
+        Assert.Equal(true, await ScalarAsync(db, "SELECT to_regclass('pg_temp.cartrack_stage_evidence') IS NULL"));
+        Assert.Equal(true, await ScalarAsync(db, "SELECT to_regclass('pg_temp.cartrack_stage_models') IS NULL"));
+
+        await using var retry = await db.Database.BeginTransactionAsync(CancellationToken);
+        Assert.Equal(1L, (await staging.StageAsync(valid, CancellationToken)).MissingEvidenceSources);
+        await retry.CommitAsync(CancellationToken);
+    }
+
+    [Fact]
+    public async Task DuplicateEvidenceIdIsRejected()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        var snapshot = CreateEvidenceSnapshot();
+        await using var transaction = await db.Database.BeginTransactionAsync(CancellationToken);
+        var duplicate = snapshot with { Evidence = [.. snapshot.Evidence, snapshot.Evidence.First()] };
+        var failure = await Assert.ThrowsAsync<PostgresException>(() => staging.StageAsync(duplicate, CancellationToken));
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, failure.SqlState);
+        await transaction.RollbackAsync(CancellationToken);
+    }
+
     [Theory]
     [InlineData("duplicate_model", PostgresErrorCodes.UniqueViolation)]
     [InlineData("missing_make", PostgresErrorCodes.ForeignKeyViolation)]
@@ -411,6 +498,20 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
             MakeAliases = [new CatalogMakeAliasRow(2, "Fiktiver Herstelleralias", MakeId, conditions)],
             VisualCompatibility = [new CatalogVisualCompatibilityRow("rule-a", "visual-a", "visual-b", "allow", "Fiktiver Beleg", "fixture-reviewer",
                 "2026-12-17", "fixture-1", conditions)],
+        };
+    }
+
+    private static CatalogGraphSnapshot CreateEvidenceSnapshot()
+    {
+        var graph = CreateIdentitySnapshot();
+        return graph with
+        {
+            Evidence =
+            [
+                new CatalogEvidenceRow("evidence-a", "fictional-source", "https://example.invalid/evidence-a", "2026-12-17", "Fiktiver Beleg A"),
+                new CatalogEvidenceRow("evidence-b", "missing-source", "https://example.invalid/evidence-b", "2026-12-17", "Fiktiver Beleg B"),
+            ],
+            IdentityLinks = graph.IdentityLinks.Select(row => row with { EvidenceIds = "[\"evidence-a\",\"evidence-b\"]" }),
         };
     }
 

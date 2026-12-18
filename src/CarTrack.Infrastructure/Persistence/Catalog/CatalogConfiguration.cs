@@ -166,6 +166,15 @@ internal static class CatalogConfiguration
             .HasForeignKey(row => new { row.AssetIdentityId, row.Provider, row.ExternalAssetIdentityId })
             .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalIdentityId })
             .OnDelete(DeleteBehavior.Restrict);
+
+        var evidence = modelBuilder.Entity<CatalogEvidence>();
+        ConfigureRow(evidence, "CatalogEvidence");
+        evidence.HasIndex(row => new { row.Provider, row.ExternalEvidenceId }).IsUnique();
+        evidence.Ignore(row => row.HasSourceMetadata);
+        evidence.HasOne<CatalogSource>().WithMany()
+            .HasForeignKey(row => new { row.SourceId, row.Provider, row.ExternalSourceId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalId })
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureRow<TEntity>(EntityTypeBuilder<TEntity> builder, string tableName) where TEntity : class

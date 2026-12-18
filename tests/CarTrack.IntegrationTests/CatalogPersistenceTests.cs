@@ -272,6 +272,73 @@ public sealed class CatalogPersistenceTests(PostgresFixture postgres) : IClassFi
         Assert.Equal(sqlState, Assert.IsType<PostgresException>(failure.InnerException).SqlState);
     }
 
+    [Fact]
+    public async Task UnresolvedEvidenceKeepsItsOriginalSourceIdAndCanBeResolvedLaterWithoutChangingIdentity()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        var catalog = AddCatalog(db, "fictional-provider");
+        var known = new CatalogEvidence
+        {
+            Provider = catalog.Source.Provider, ExternalEvidenceId = "evidence-a", ExternalSourceId = catalog.Source.ExternalId,
+            SourceId = catalog.Source.Id, Url = "https://example.invalid/evidence-a", RetrievedAt = "2026-12-17", Note = "Fiktiver Beleg A", ContentHash = Hash,
+        };
+        var unresolved = new CatalogEvidence
+        {
+            Provider = catalog.Source.Provider, ExternalEvidenceId = "evidence-b", ExternalSourceId = "missing-source",
+            Url = "https://example.invalid/evidence-b", RetrievedAt = "2026-12-17", Note = "Fiktiver Beleg B", ContentHash = Hash,
+        };
+        db.AddRange(known, unresolved);
+        await db.SaveChangesAsync(CancellationToken);
+        db.ChangeTracker.Clear();
+
+        var persisted = await db.CatalogEvidence.SingleAsync(row => row.Id == unresolved.Id, CancellationToken);
+        Assert.Equal(7, persisted.Id.Version);
+        Assert.False(persisted.HasSourceMetadata);
+        Assert.Equal("missing-source", persisted.ExternalSourceId);
+        Assert.Equal("https://example.invalid/evidence-b", persisted.Url);
+        Assert.Equal(1, await db.CatalogSources.CountAsync(CancellationToken));
+        Assert.True((await db.CatalogEvidence.SingleAsync(row => row.Id == known.Id, CancellationToken)).HasSourceMetadata);
+
+        var laterSource = new CatalogSource
+        {
+            Provider = persisted.Provider, ExternalId = persisted.ExternalSourceId, Name = "Später belegte Testquelle",
+            Url = "https://example.invalid/later-source", License = "Fixture license", Region = "World", Description = "Fiktive Quelle",
+            RetrievedAt = "2026-12-18", YearFrom = 2020, YearTo = 2021, ContentHash = Hash,
+        };
+        db.Add(laterSource);
+        persisted.SourceId = laterSource.Id;
+        await db.SaveChangesAsync(CancellationToken);
+        db.ChangeTracker.Clear();
+        var resolved = await db.CatalogEvidence.SingleAsync(row => row.Id == unresolved.Id, CancellationToken);
+        Assert.Equal(unresolved.Id, resolved.Id);
+        Assert.Equal(laterSource.Id, resolved.SourceId);
+        Assert.True(resolved.HasSourceMetadata);
+    }
+
+    [Fact]
+    public async Task EvidenceCannotBeResolvedToAnUnrelatedSource()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        var catalog = AddCatalog(db, "fictional-provider");
+        await db.SaveChangesAsync(CancellationToken);
+        db.ChangeTracker.Clear();
+        db.Add(new CatalogEvidence
+        {
+            Provider = catalog.Source.Provider, ExternalEvidenceId = "evidence-a", ExternalSourceId = "different-source",
+            SourceId = catalog.Source.Id, Url = "https://example.invalid/evidence-a", RetrievedAt = "2026-12-17", Note = "Fiktiver Beleg", ContentHash = Hash,
+        });
+        var failure = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(CancellationToken));
+        Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, Assert.IsType<PostgresException>(failure.InnerException).SqlState);
+    }
+
     private static (CatalogSource Source, CatalogManufacturer Make, CatalogVehicleType Type, CatalogModel Model,
         CatalogModelYear Year, CatalogModelYearSource Link) AddCatalog(CarTrackDbContext db, string provider)
     {

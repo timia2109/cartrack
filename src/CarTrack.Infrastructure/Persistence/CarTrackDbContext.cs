@@ -28,6 +28,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     public DbSet<CatalogIdentityAlias> CatalogIdentityAliases => Set<CatalogIdentityAlias>();
     public DbSet<CatalogMakeAlias> CatalogMakeAliases => Set<CatalogMakeAlias>();
     public DbSet<CatalogVisualCompatibility> CatalogVisualCompatibility => Set<CatalogVisualCompatibility>();
+    public DbSet<CatalogEvidence> CatalogEvidence => Set<CatalogEvidence>();
     internal DbSet<UserSession> UserSessions => Set<UserSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

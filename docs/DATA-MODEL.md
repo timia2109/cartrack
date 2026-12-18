@@ -91,6 +91,8 @@ Manufacturer, Model (inkl. VehicleType), ModelYear, vollständiger belegter Iden
 
 Generationen und Facelift-Stände können Baureihencodes und belegte Produktionszeiträume tragen. Katalogreferenzen eines Fahrzeugs müssen zum selben Modell und zur selben Generation passen. Manuelle Angaben zu Generation, Facelift und Baureihencode gehören zum privaten Fahrzeug und erfordern keine Katalogreferenz.
 
+Evidenz speichert die externe Beleg-ID, externe Quellen-ID, Original-URL, Abrufdatum und Belegtext. Die interne Quellen-FK darf fehlen, wenn der Upstream keine Quellenmetadaten liefert. Fehlende Metadaten sind anhand der nullable FK erkennbar, eine später belegte Quelle kann ohne Änderung der Evidenz-UUID aufgelöst werden. Ein aufgelöster Quellenbezug muss zur Original-ID und zum selben Provider passen.
+
 Die eigene Alias-Tabelle speichert alternative Bezeichnungen mit ihrer Quelle und dem belegten Bezug zum Hersteller oder Modell. Aliase dienen der Suche und ersetzen keine Identitätsschlüssel.
 
 ## Bildspeicher

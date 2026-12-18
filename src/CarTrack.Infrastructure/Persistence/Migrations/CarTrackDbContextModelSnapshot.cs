@@ -23,6 +23,61 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogEvidence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ExternalEvidenceId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExternalSourceId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RetrievedAt")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "ExternalEvidenceId")
+                        .IsUnique();
+
+                    b.HasIndex("SourceId", "Provider", "ExternalSourceId");
+
+                    b.ToTable("CatalogEvidence", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogEvidence_ContentHash", "\"ContentHash\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("CK_CatalogEvidence_Provider", "length(\"Provider\") > 0");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogIdentity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1022,6 +1077,15 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("DataProtectionKeys", "public");
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogEvidence", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogSource", null)
+                        .WithMany()
+                        .HasForeignKey("SourceId", "Provider", "ExternalSourceId")
+                        .HasPrincipalKey("Id", "Provider", "ExternalId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogIdentity", b =>

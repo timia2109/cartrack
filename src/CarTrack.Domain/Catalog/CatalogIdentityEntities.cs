@@ -102,3 +102,19 @@ public sealed class CatalogVisualCompatibility
     public required string ContentHash { get; set; }
     public bool IsActive { get; set; } = true;
 }
+
+public sealed class CatalogEvidence
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+    public required string Provider { get; init; }
+    public required string ExternalEvidenceId { get; init; }
+    public required string ExternalSourceId { get; set; }
+    public Guid? SourceId { get; set; }
+    public required string Url { get; set; }
+    public required string RetrievedAt { get; set; }
+    public required string Note { get; set; }
+    public required string ContentHash { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    public bool HasSourceMetadata => SourceId.HasValue;
+}
