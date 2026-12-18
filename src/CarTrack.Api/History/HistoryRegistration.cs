@@ -1,4 +1,5 @@
 using CarTrack.Application.History;
+using CarTrack.Application.Vehicles;
 using Microsoft.Extensions.Options;
 
 namespace CarTrack.Api.History;
@@ -19,6 +20,7 @@ internal static class HistoryRegistration
             .ValidateOnStart();
         services.AddSingleton(provider => new HistoryCalendar(provider.GetRequiredService<TimeProvider>(),
             TimeZoneInfo.FindSystemTimeZoneById(provider.GetRequiredService<IOptions<HistoryOptions>>().Value.TimeZone)));
+        services.AddScoped<VehicleService>();
         return services;
     }
 }

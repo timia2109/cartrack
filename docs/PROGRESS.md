@@ -807,5 +807,10 @@
 - Betreiber hat die verbleibenden Umsetzungsentscheidungen delegiert und eine zusammengefasste Dokumentation zur späteren Abnahme angefordert. `IMPLEMENTATION-DECISIONS.md` sammelt ab jetzt die Entscheidungen, Begründungen und Prüfnachweise; DECISIONS und REVIEW führen die Delegation und daraus abgeleiteten Empfehlungen als Umsetzungsentscheidungen. Die bereits bestätigte Architektur und Freigaben gelten weiter.
 - Commit: `chore: document delegated implementation decisions`
 
+## 18.12.2026 — Etappe 4, private Fahrzeug-API
+- Authentifizierte Nutzer können manuelle oder katalogbezogene Fahrzeuge erstellen, paginiert lesen und vollständig bearbeiten. Alle Abfragen sind auf die lokale Benutzer-ID beschränkt, auch bei Admin-Rolle. Geprüfte Katalogoptionen, unveränderte historische Snapshots, fachliche Zukunftsvalidierung, Warnung bei Erstzulassung vor Baujahr, bestätigungspflichtige historische VIN und stabile Fehlercodes. ETag/If-Match verwendet die UUIDv7-Version; PostgreSQL erkennt parallele Änderungen und doppelte aktive VINs. Ein Duplikat verweist nur auf das vorhandene Fahrzeug im eigenen Konto.
+- Release-Build (0 Warnungen, 0 Fehler), alle 270 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Reale Keycloak-API-Prüfungen testen anonyme und fremde Zugriffe (auch Admin), CSRF, VIN-Normalisierung/Bestätigung, Duplikatverweis, gleiche VIN beim zweiten Benutzer, Zukunftsvalidierung, partielle Registration, ETag-Konflikt. Bestehender Import-API-Test erweitert um katalogbezogenes privates Fahrzeug sowie unveränderten Snapshot nach erfolgreichem Modell-Delta. Delegierte API- und Snapshot-Entscheidungen in IMPLEMENTATION-DECISIONS aktualisiert.
+- Commit: `feat: add private vehicle profile endpoints`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

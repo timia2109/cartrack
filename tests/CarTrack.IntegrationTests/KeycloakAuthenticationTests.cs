@@ -313,6 +313,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal("https://github.com/MeterApp/vehicle-db/blob/v1.0.0/DATA-LICENSE.md", applied.GetProperty("licenseUrl").GetString());
         Assert.Equal(1, applied.GetProperty("missingEvidenceSources").GetInt64());
         Assert.False(applied.TryGetProperty("failureCategory", out _));
+        Guid privateVehicleId;
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
@@ -325,6 +326,17 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
             Assert.False(evidence.GetProperty("hasSourceMetadata").GetBoolean());
             Assert.Equal("missing-source", evidence.GetProperty("externalSourceId").GetString());
             Assert.Equal(JsonValueKind.Null, evidence.GetProperty("source").ValueKind);
+            var modelYearId = model.GetProperty("modelYears")[0].GetProperty("id").GetGuid();
+            using var createdVehicle = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles", new
+            {
+                manufacturerName = "Fiktive Auswahl", modelName = "Fiktive Auswahl", catalogModelId = modelId,
+                catalogModelYearId = modelYearId,
+            }, userCsrf);
+            Assert.Equal(HttpStatusCode.Created, createdVehicle.StatusCode);
+            var privateVehicle = await createdVehicle.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            privateVehicleId = privateVehicle.GetProperty("id").GetGuid();
+            Assert.Equal("Fiktiv A", privateVehicle.GetProperty("modelName").GetString());
+            Assert.Equal(2020, privateVehicle.GetProperty("modelYear").GetInt32());
         }
 
         // The next upstream release fails. The previous applied version remains the one presented to users.
@@ -342,6 +354,16 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal("Applied", page.GetProperty("runs")[0].GetProperty("status").GetString());
         using var invalidPage = await admin.GetAsync("/api/v1/admin/catalog/runs?page=0", CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, invalidPage.StatusCode);
+
+        // Applying the replacement changes the shared catalog, but never rewrites the private snapshot.
+        using (var retried = await StartCatalogSyncAsync(admin, adminCsrf))
+            Assert.Equal(HttpStatusCode.Accepted, retried.StatusCode);
+        await WaitForCatalogRunAsync(admin, "Applied");
+        var privateSnapshot = await user.GetFromJsonAsync<JsonElement>($"/api/v1/vehicles/{privateVehicleId}", CancellationToken);
+        Assert.Equal("Fiktiv A", privateSnapshot.GetProperty("modelName").GetString());
+        var catalogModelId = privateSnapshot.GetProperty("catalogModelId").GetGuid();
+        var current = await user.GetFromJsonAsync<JsonElement>($"/api/v1/catalog/models/{catalogModelId}", CancellationToken);
+        Assert.Equal("Fiktiv B", current.GetProperty("model").GetProperty("name").GetString());
     }
 
     private static async Task<HttpResponseMessage> StartCatalogSyncAsync(HttpClient client, string csrf)
@@ -440,6 +462,95 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         };
         if (csrf is not null)
             request.Headers.Add("X-CSRF-TOKEN", csrf);
+        return await client.SendAsync(request, CancellationToken);
+    }
+
+    [Fact]
+    public async Task VehicleApiProtectsPrivateProfilesAndRejectsDuplicateVinAndStaleUpdates()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        var profile = new { manufacturerName = "Fiktiver Hersteller", modelName = "Fiktives Modell" };
+        using (var anonymous = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles", profile, null))
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        using var userLogin = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, userLogin.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, adminLogin.Callback.StatusCode);
+        var userCsrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        using (var missing = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles", profile, null))
+            Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        using (var future = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles",
+            new { profile.manufacturerName, profile.modelName, buildYear = 9999 }, userCsrf))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, future.StatusCode);
+            Assert.Equal("future_vehicle_date", (await future.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("code").GetString());
+        }
+        using (var unconfirmed = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles",
+            new { profile.manufacturerName, profile.modelName, vin = "fiktiv 42" }, userCsrf))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, unconfirmed.StatusCode);
+            Assert.Equal("historical_vin_confirmation_required", (await unconfirmed.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("code").GetString());
+        }
+        var confirmed = new { profile.manufacturerName, profile.modelName, vin = "fiktiv 42", confirmHistoricalVin = true,
+            buildYear = 2021, firstRegistration = new { year = 2020, month = 6 } };
+        using var created = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles", confirmed, userCsrf);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var detail = await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var id = detail.GetProperty("id").GetGuid();
+        var version = created.Headers.ETag!.Tag;
+        var route = $"/api/v1/vehicles/{id}";
+        Assert.Equal(7, id.Version);
+        Assert.Equal($"\"{detail.GetProperty("version").GetGuid():D}\"", version);
+        Assert.Equal("FIKTIV42", detail.GetProperty("vin").GetString());
+        Assert.Equal(6, detail.GetProperty("firstRegistration").GetProperty("month").GetInt32());
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("firstRegistration").GetProperty("day").ValueKind);
+        Assert.Equal("registration_before_build_year", detail.GetProperty("warnings")[0].GetString());
+        using (var duplicate = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles", confirmed, userCsrf))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+            var conflict = await duplicate.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal("duplicate_vin", conflict.GetProperty("code").GetString());
+            Assert.Equal(id, conflict.GetProperty("existingVehicleId").GetGuid());
+        }
+        using (var sameVinOtherOwner = await WriteVehicleAsync(admin, HttpMethod.Post, "/api/v1/vehicles", confirmed, adminCsrf))
+            Assert.Equal(HttpStatusCode.Created, sameVinOtherOwner.StatusCode);
+        using (var forbidden = await admin.GetAsync(route, CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, forbidden.StatusCode);
+        using (var forbiddenWrite = await WriteVehicleAsync(admin, HttpMethod.Put, route, confirmed, adminCsrf, version))
+            Assert.Equal(HttpStatusCode.NotFound, forbiddenWrite.StatusCode);
+        var list = await user.GetFromJsonAsync<JsonElement>("/api/v1/vehicles", CancellationToken);
+        Assert.Equal(1, list.GetProperty("total").GetInt64());
+        Assert.Equal(id, list.GetProperty("vehicles")[0].GetProperty("id").GetGuid());
+        Assert.False(list.GetProperty("vehicles")[0].TryGetProperty("vin", out _));
+        using (var missingVersion = await WriteVehicleAsync(user, HttpMethod.Put, route, confirmed, userCsrf))
+            Assert.Equal(HttpStatusCode.PreconditionRequired, missingVersion.StatusCode);
+        var change = new { profile.manufacturerName, profile.modelName, vin = "FIKTIV42", color = "Blau",
+            buildYear = 2021, firstRegistration = new { year = 2020, month = 6 } };
+        using var updated = await WriteVehicleAsync(user, HttpMethod.Put, route, change, userCsrf, version);
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        Assert.NotEqual(version, updated.Headers.ETag!.Tag);
+        using (var stale = await WriteVehicleAsync(user, HttpMethod.Put, route, confirmed, userCsrf, version))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+            Assert.Equal("vehicle_version_conflict", (await stale.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("code").GetString());
+        }
+        var retained = await user.GetFromJsonAsync<JsonElement>(route, CancellationToken);
+        Assert.Equal("Blau", retained.GetProperty("color").GetString());
+        Assert.Equal("FIKTIV42", retained.GetProperty("vin").GetString());
+    }
+
+    private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,
+        string? csrf, string? version = null)
+    {
+        using var request = new HttpRequestMessage(method, route) { Content = JsonContent.Create(profile) };
+        if (csrf is not null)
+            request.Headers.Add("X-CSRF-TOKEN", csrf);
+        if (version is not null)
+            request.Headers.Add("If-Match", version);
         return await client.SendAsync(request, CancellationToken);
     }
 

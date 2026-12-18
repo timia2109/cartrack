@@ -1,7 +1,9 @@
 using CarTrack.Application.Catalog;
 using CarTrack.Application.Users;
+using CarTrack.Application.Vehicles;
 using CarTrack.Infrastructure.Persistence.Catalog;
 using CarTrack.Infrastructure.Persistence.Users;
+using CarTrack.Infrastructure.Persistence.Vehicles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +30,7 @@ public static class DatabaseConfiguration
         services.AddScoped<IUserProvisioner, PostgresUserProvisioner>();
         services.AddScoped<IUserPreferences, PostgresUserPreferences>();
         services.AddScoped<IUserCatalogTypePreferences, PostgresUserCatalogTypePreferences>();
+        services.AddScoped<IVehicleStore, PostgresVehicleStore>();
         return services;
     }
 

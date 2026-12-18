@@ -90,7 +90,7 @@ CarTrack.Api verwendet ASP.NET Core Minimal APIs. Pro Fachbereich registriert ei
 Die API durchsucht über EF Core ausschließlich den lokalen PostgreSQL-Katalog ohne Extensions. Die Suche bietet keinen Länderfilter und berücksichtigt Modelle unabhängig von ihrer Marktzuordnung. Jeder Suchbegriff muss im Hersteller- oder Modellnamen oder in einem zugeordneten Alias vorkommen. Die API zeigt den offiziellen Katalognamen und fasst mehrere Treffer für dieselbe Modell-ID vor der Seiteneinteilung zusammen. Groß- und Kleinschreibung spielen keine Rolle. Die persönliche Fahrzeugtypauswahl sowie Filter für Hersteller, Modell und Modelljahr schränken die Treffer zusätzlich ein. Exakte Treffer stehen vor Teiltreffern. Die API sortiert vor der Seiteneinteilung und verwendet bei Gleichstand eine stabile Reihenfolge. Die SPA startet die Live-Suche 300 ms nach der letzten Eingabe. Automatische Tippfehlerkorrektur gehört nicht zum MVP.
 
 ### Routenentwurf (vor Festschreibung bestätigen)
-Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, paginierte Listen, Cancellation. Keine UserId aus Request als Autorität.
+Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, paginierte Listen, Cancellation. Keine UserId aus Request als Autorität. Private Fahrzeugprofile werden vollständig über PUT mit der vom Detail gelieferten Versionskennung im `If-Match`-Header aktualisiert. Fehlende, ungültige oder veraltete Kennungen werden mit stabilen Fehlercodes abgelehnt.
 
 | Methode | Route | Zweck |
 |---|---|---|
@@ -101,7 +101,7 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | PUT | /me/preferences/vehicle-types/{id} | einzelne Typpräferenz aktualisieren (CSRF) |
 | GET | /vehicles | private Fahrzeuge/Filter |
 | POST | /vehicles | konkretes Fahrzeug |
-| GET/PATCH/DELETE | /vehicles/{id} | Detail/Ändern/In den persönlichen Papierkorb verschieben |
+| GET/PUT/DELETE | /vehicles/{id} | Detail/Profil vollständig aktualisieren/In den persönlichen Papierkorb verschieben |
 | POST | /vehicles/lookup | Suche nach FIN/Kennzeichen + Datum |
 | POST/PATCH/DELETE | /vehicles/{id}/driving-events[/{eventId}] | Ereignis verwalten |
 | POST/PATCH/DELETE | /vehicles/{id}/ownership-periods[/{periodId}] | Besitz verwalten |
