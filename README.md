@@ -1,6 +1,6 @@
 # CarTrack
 
-Stand: 17.12.2026 · Entwicklungsstand 0.1.0 · Anwendungsbasis, Authentifizierung, Admin-Systemstatus und Katalog-Importgrundlagen implementiert; lokale Vorschau mit vorhandenem Keycloak bestätigt, dauerhafter Katalogimport offen.
+Stand: 18.12.2026 · Entwicklungsstand 0.1.0 · Anwendungsbasis, Authentifizierung, vollständiger transaktionaler Katalogimport mit BackgroundService, Katalogstatus und Importadministration implementiert. Lokale Vorschau mit vorhandenem Keycloak und realem Erstimport bestätigt. Katalogsuche und private Fahrzeughistorie folgen.
 
 CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughistorie: gefahrene Fahrzeuge, eigene Fahrzeuge mit Besitzzeiträumen und wiederverwendbare Kennzeichen mit zeitlicher Zuordnung. Der Fahrzeugkatalog wird lokal in PostgreSQL gehalten.
 
@@ -78,7 +78,7 @@ Die Entwicklung erfolgt mit kleinen lokalen Commits auf `main`. Die Arbeitsregel
 
 ## Fahrzeugdaten und Attribution
 
-CarTrack verwendet den Fahrzeugkatalog von [MeterApp und dessen Mitwirkenden](https://github.com/MeterApp/vehicle-db). Die von MeterApp erstellte Datenkompilation steht unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die enthaltenen Originaldaten unterliegen den in [DATA-LICENSE.md](https://github.com/MeterApp/vehicle-db/blob/v2.155.0/DATA-LICENSE.md) aufgeführten jeweiligen Quellenbedingungen und Attributionen. CarTrack prüft, importiert und normalisiert die Daten lokal und verwaltet deren Historie über einen eigenen Delta-Abgleich. Hersteller- und Modellnamen bezeichnen die jeweiligen Fahrzeuge; ihre Verwendung bedeutet keine Billigung durch die Markeninhaber. Der verifizierte Referenzstand ist in [CATALOG-SYNC.md](docs/CATALOG-SYNC.md#verifizierter-referenzstand-17122026) dokumentiert.
+CarTrack verwendet den Fahrzeugkatalog von [MeterApp und dessen Mitwirkenden](https://github.com/MeterApp/vehicle-db). Die von MeterApp erstellte Datenkompilation steht unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die enthaltenen Originaldaten unterliegen den in [DATA-LICENSE.md](https://github.com/MeterApp/vehicle-db/blob/v2.155.0/DATA-LICENSE.md) aufgeführten jeweiligen Quellenbedingungen und Attributionen. CarTrack prüft, importiert und normalisiert die Daten lokal und verwaltet deren Historie über einen eigenen Delta-Abgleich. Hersteller- und Modellnamen bezeichnen die jeweiligen Fahrzeuge; ihre Verwendung bedeutet keine Billigung durch die Markeninhaber. Der verifizierte Referenzstand ist in [CATALOG-SYNC.md](docs/CATALOG-SYNC.md#verifizierter-referenzstand-17122026) dokumentiert. Im angemeldeten Bereich verlinkt die Kataloganzeige zusätzlich die Quellenbedingungen des aktuell angewandten Releases.
 
 ## Dokumente
 - `AGENTS.md`: verbindliche Arbeitsregeln (Rückfragen, Git, Qualität).
