@@ -4,6 +4,7 @@
     <ProjectReference Include="../CarTrack.Infrastructure/CarTrack.Infrastructure.csproj" />
     <ProjectReference Include="../CarTrack.VehicleCatalog/CarTrack.VehicleCatalog.csproj" />
     <ProjectReference Include="../CarTrack.VehicleCatalog.Providers.MeterApp/CarTrack.VehicleCatalog.Providers.MeterApp.csproj" />
+    <ProjectReference Include="../CarTrack.VehicleImages/CarTrack.VehicleImages.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />

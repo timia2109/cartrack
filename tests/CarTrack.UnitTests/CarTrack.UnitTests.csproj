@@ -10,5 +10,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/CarTrack.Domain/CarTrack.Domain.csproj" />
     <ProjectReference Include="../../src/CarTrack.Application/CarTrack.Application.csproj" />
+    <ProjectReference Include="../../src/CarTrack.VehicleImages/CarTrack.VehicleImages.csproj" />
   </ItemGroup>
 </Project>

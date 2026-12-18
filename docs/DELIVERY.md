@@ -126,10 +126,13 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 | `CatalogSync__MaxArchiveBytes` | Komprimiertes Archiv | 500 MB (500 000 000 Bytes) |
 | `CatalogSync__MaxExtractedBytes` | Alle entpackten Dateien zusammen | 2 GB (2 000 000 000 Bytes) |
 
-- `VehicleImages__Enabled`
+- `VehicleImages__Enabled` (Standard `true`, deaktiviert neue Uploads und Modellbildsuche; gespeicherte Bilder bleiben abrufbar)
 - `VehicleImages__MaxUploadBytes` (20 MB pro Datei, 20 000 000 Bytes)
 - `VehicleImages__MaxImagesPerVehicle` (20 Bilder)
 - `VehicleImages__MaxEdgePixels` (2 560 Pixel), `VehicleImages__ThumbnailMaxEdgePixels` (400 Pixel)
+- `VehicleImages__MaxInputPixels` (64 000 000 Pixel), `VehicleImages__MaxConcurrentProcessing` (2)
+- `VehicleImages__ProcessingTimeout` (15 Sekunden), `VehicleImages__UploadTimeout` (2 Minuten)
+- `VehicleImages__WikimediaContact` (öffentliche Betreiber-Kontaktadresse oder Website für den [Wikimedia-User-Agent](https://foundation.wikimedia.org/wiki/Policy:User-Agent_policy), erforderlich für die optionale Modellbildsuche; lokale Uploads funktionieren auch ohne diese Einstellung).
 - `Logging__LogLevel__Default` (Standard `Information`), optionaler OTLP-Endpunkt
 
 Validiere erforderliche Konfiguration, dokumentiere Defaults und Secret-Handling. Keine realen personenbezogenen Beispieldaten. Production-Frontend nutzt relative API-Routen. Für Dev dokumentierte Origins/Redirect URIs.

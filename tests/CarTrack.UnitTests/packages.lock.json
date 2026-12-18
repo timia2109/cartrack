@@ -129,6 +129,12 @@
       },
       "cartrack.domain": {
         "type": "Project"
+      },
+      "cartrack.vehicleimages": {
+        "type": "Project",
+        "dependencies": {
+          "CarTrack.Application": "[0.1.0, )"
+        }
       }
     }
   }

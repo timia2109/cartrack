@@ -282,6 +282,12 @@
           "CarTrack.VehicleCatalog": "[0.1.0, )"
         }
       },
+      "cartrack.vehicleimages": {
+        "type": "Project",
+        "dependencies": {
+          "CarTrack.Application": "[0.1.0, )"
+        }
+      },
       "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": {
         "type": "CentralTransitive",
         "requested": "[10.0.16, )",

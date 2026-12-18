@@ -5,6 +5,7 @@
     <Project Path="src/CarTrack.Domain/CarTrack.Domain.csproj" />
     <Project Path="src/CarTrack.Infrastructure/CarTrack.Infrastructure.csproj" />
     <Project Path="src/CarTrack.VehicleCatalog/CarTrack.VehicleCatalog.csproj" />
+    <Project Path="src/CarTrack.VehicleImages/CarTrack.VehicleImages.csproj" />
     <Project Path="src/CarTrack.VehicleCatalog.Providers.MeterApp/CarTrack.VehicleCatalog.Providers.MeterApp.csproj" />
   </Folder>
   <Folder Name="/tests/">

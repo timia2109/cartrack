@@ -658,6 +658,7 @@
           "CarTrack.Infrastructure": "[0.1.0, )",
           "CarTrack.VehicleCatalog": "[0.1.0, )",
           "CarTrack.VehicleCatalog.Providers.MeterApp": "[0.1.0, )",
+          "CarTrack.VehicleImages": "[0.1.0, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.16, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )"
         }
@@ -692,6 +693,12 @@
         "type": "Project",
         "dependencies": {
           "CarTrack.VehicleCatalog": "[0.1.0, )"
+        }
+      },
+      "cartrack.vehicleimages": {
+        "type": "Project",
+        "dependencies": {
+          "CarTrack.Application": "[0.1.0, )"
         }
       },
       "Microsoft.AspNetCore.Authentication.OpenIdConnect": {

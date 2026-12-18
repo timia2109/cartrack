@@ -82,11 +82,11 @@ internal static class VehicleImageEndpoints
 
     internal static IResult ImageProblem(VehicleImageException exception) => Problem(exception.Code switch
     {
-        "images_disabled" or "image_processing_unavailable" => 503,
+        "images_disabled" or "image_processing_unavailable" or "wikimedia_unavailable" or "wikimedia_contact_required" => 503,
         "image_size_limit" or "image_pixel_limit" => 413,
         "image_unsupported_format" => 415,
         "image_processing_busy" => 429,
-        "image_count_limit" or "image_version_conflict" => 409,
+        "image_count_limit" or "image_version_conflict" or "wikimedia_selection_changed" => 409,
         "image_upload_timeout" => 408,
         "image_processing_timeout" or "image_processing_failed" => 422,
         _ => 400,

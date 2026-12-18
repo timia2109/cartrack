@@ -94,6 +94,7 @@ app.MapAdminEndpoints();
 app.MapCatalogEndpoints();
 app.MapVehicleEndpoints();
 app.MapVehicleImageEndpoints();
+app.MapWikimediaImageEndpoints();
 app.MapVehicleTechnicalDetailsEndpoints();
 app.MapVehicleLookupEndpoints();
 app.MapVehicleCaptureEndpoints();

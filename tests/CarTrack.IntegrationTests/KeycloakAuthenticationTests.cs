@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CarTrack.Domain.Catalog;
+using CarTrack.Application.Images;
+using CarTrack.VehicleImages;
 using CarTrack.Infrastructure.Persistence;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -213,6 +215,114 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         gallery = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
         Assert.Equal(images[0].Id, gallery.GetProperty("mainImageId").GetGuid());
         Assert.Equal(4, gallery.GetProperty("images").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task WikimediaSelectionUsesOnlyPublicCatalogDataAndPersistsLicensedContentAfterExplicitSelection()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "VehicleImages", "fixture.webp"), CancellationToken);
+        var upstream = new WikimediaFixtureHandler(bytes);
+        await using var host = CreateHost(connectionString, new TestClock()).WithWebHostBuilder(builder => builder
+            .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["VehicleImages:WikimediaContact"] = "tests@example.invalid",
+            }))
+            .ConfigureServices(services =>
+            {
+                services.AddHttpClient<WikimediaImageProvider>().ConfigurePrimaryHttpMessageHandler(() => upstream);
+                services.AddSingleton<IVehicleImageProcessor, FixtureImageProcessor>();
+            }));
+        using var owner = CreateBrowserClient(host);
+        using var other = CreateBrowserClient(host);
+        using var ownerLogin = await LoginAsync(owner, "basic");
+        using var otherLogin = await LoginAsync(other, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, ownerLogin.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, otherLogin.Callback.StatusCode);
+        var csrf = (await owner.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var otherCsrf = (await other.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var hash = new string('0', 64);
+        const string catalogProvider = "meterapp/vehicle-db";
+        var make = new CatalogManufacturer { Provider = catalogProvider, ExternalId = 1, Name = "Public Make", ContentHash = hash };
+        var type = new CatalogVehicleType { Provider = catalogProvider, ExternalId = 2, Name = "Public Type", ContentHash = hash };
+        var model = new CatalogModel { Provider = catalogProvider, ExternalModelId = 3, ExternalVehicleTypeId = 2, ExternalMakeId = 1,
+            ManufacturerId = make.Id, VehicleTypeId = type.Id, Name = "Public Model", MakeName = make.Name, FirstYear = 2020, LastYear = 2020, YearCount = 1, ContentHash = hash };
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            db.AddRange(make, type, model);
+            await db.SaveChangesAsync(CancellationToken);
+        }
+        async Task<string> VehicleAsync(HttpClient client, string? token, Guid? modelId)
+        {
+            using var response = await WriteVehicleAsync(client, HttpMethod.Post, "/api/v1/vehicles", new
+            {
+                manufacturerName = "Private Make", modelName = "Private Model", catalogModelId = modelId,
+                vin = "FIKTIV 123", confirmHistoricalVin = true, nickname = "Private nickname", notes = "Private notes",
+            }, token);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("id").GetGuid().ToString();
+        }
+        var route = $"/api/v1/vehicles/{await VehicleAsync(owner, csrf, model.Id)}/images";
+        var otherRoute = $"/api/v1/vehicles/{await VehicleAsync(other, otherCsrf, model.Id)}/images";
+        // An unauthenticated/foreign vehicle route is rejected before any external request.
+        using (var foreign = await WriteVehicleAsync(other, HttpMethod.Post, route + "/wikimedia/search", null, otherCsrf))
+            Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.Empty(upstream.Requests);
+        async Task<string> SearchAsync(HttpClient client, string? token, string target)
+        {
+            using var response = await WriteVehicleAsync(client, HttpMethod.Post, target + "/wikimedia/search", null, token);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var results = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            var candidate = Assert.Single(results.EnumerateArray());
+            Assert.Equal("CC BY-SA 4.0", candidate.GetProperty("attribution").GetProperty("licenseName").GetString());
+            Assert.Equal("Fictional artist", candidate.GetProperty("attribution").GetProperty("author").GetString());
+            Assert.StartsWith("data:image/webp;base64,", candidate.GetProperty("previewDataUrl").GetString());
+            return candidate.GetProperty("token").GetString()!;
+        }
+        var selection = await SearchAsync(owner, csrf, route);
+        Assert.Contains(upstream.Requests, uri => Uri.UnescapeDataString(uri.Query).Contains("Public Make Public Model"));
+        Assert.DoesNotContain(upstream.Requests, uri => Uri.UnescapeDataString(uri.AbsoluteUri).Contains("Private", StringComparison.OrdinalIgnoreCase) || uri.AbsoluteUri.Contains("FIKTIV"));
+        Assert.DoesNotContain(upstream.Requests, uri => uri.Host == "example.invalid");
+        var before = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
+        Assert.Equal(0, before.GetProperty("images").GetArrayLength());
+        var requestsBefore = upstream.Requests.Count;
+        using (var stolen = await WriteVehicleAsync(other, HttpMethod.Post, otherRoute + "/wikimedia/import", new { token = selection }, otherCsrf))
+            Assert.Equal(HttpStatusCode.Conflict, stolen.StatusCode);
+        Assert.Equal(requestsBefore, upstream.Requests.Count);
+        upstream.ChangeLicense = true;
+        using (var changed = await WriteVehicleAsync(owner, HttpMethod.Post, route + "/wikimedia/import", new { token = selection }, csrf))
+            Assert.Equal(HttpStatusCode.Conflict, changed.StatusCode);
+        upstream.ChangeLicense = false;
+        upstream.ChangeBytes = true;
+        using (var changedBytes = await WriteVehicleAsync(owner, HttpMethod.Post, route + "/wikimedia/import", new { token = selection }, csrf))
+            Assert.Equal(HttpStatusCode.Conflict, changedBytes.StatusCode);
+        upstream.ChangeBytes = false;
+        using var imported = await WriteVehicleAsync(owner, HttpMethod.Post, route + "/wikimedia/import", new { token = selection }, csrf);
+        Assert.Equal(HttpStatusCode.Created, imported.StatusCode);
+        var info = await imported.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var imageId = info.GetProperty("id").GetGuid();
+        Assert.Equal("Wikimedia", info.GetProperty("source").GetString());
+        var otherSelection = await SearchAsync(other, otherCsrf, otherRoute);
+        using (var otherImported = await WriteVehicleAsync(other, HttpMethod.Post, otherRoute + "/wikimedia/import", new { token = otherSelection }, otherCsrf))
+            Assert.Equal(HttpStatusCode.Created, otherImported.StatusCode);
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            Assert.Equal(2, await db.VehicleImages.CountAsync(CancellationToken));
+            Assert.Equal(1, await db.PublicVehicleImageContents.CountAsync(CancellationToken));
+        }
+        upstream.Unavailable = true;
+        using (var unavailable = await WriteVehicleAsync(owner, HttpMethod.Post, route + "/wikimedia/search", null, csrf))
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, unavailable.StatusCode);
+        var offline = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
+        Assert.Equal(imageId, offline.GetProperty("mainImageId").GetGuid());
+        Assert.Equal("CC BY-SA 4.0", offline.GetProperty("images")[0].GetProperty("licenseName").GetString());
+        using var content = await owner.GetAsync($"{route}/{imageId}/content", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, content.StatusCode);
+        Assert.Equal(bytes, await content.Content.ReadAsByteArrayAsync(CancellationToken));
+        using var denied = await other.GetAsync($"{route}/{imageId}/content", CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
     }
 
     private static async Task AssertContainerBuildStatusAsync(HttpClient client)

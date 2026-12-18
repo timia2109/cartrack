@@ -1,12 +1,16 @@
 using System.Data;
 using CarTrack.Application.Images;
 using CarTrack.Domain.Images;
+using CarTrack.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarTrack.Infrastructure.Persistence.Images;
 
 internal sealed class PostgresVehicleImageStore(CarTrackDbContext db) : IVehicleImageStore
 {
+    public Task<Vehicle?> FindActiveVehicleAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken) =>
+        db.Vehicles.AsNoTracking().SingleOrDefaultAsync(vehicle => vehicle.UserId == userId && vehicle.Id == vehicleId && vehicle.DeletedAt == null, cancellationToken);
+
     public async Task<IReadOnlyList<VehicleImageInfo>?> ReadAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);

@@ -1,10 +1,10 @@
 using CarTrack.Application.History;
-using CarTrack.Application.Vehicles;
+using CarTrack.Domain.Vehicles;
 using CarTrack.Domain.Images;
 
 namespace CarTrack.Application.Images;
 
-public sealed class VehicleImageService(IVehicleImageStore store, IVehicleStore vehicles, IVehicleHistoryLock historyLock,
+public sealed class VehicleImageService(IVehicleImageStore store, IVehicleHistoryLock historyLock,
     IVehicleImageProcessor processor, VehicleImageAdmission admission, VehicleImageOptions options, TimeProvider timeProvider)
 {
     public async Task<VehicleImageGallery?> ReadAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken)
@@ -20,7 +20,7 @@ public sealed class VehicleImageService(IVehicleImageStore store, IVehicleStore 
 
     public async Task<VehicleImageInfo?> UploadAsync(Guid userId, Guid vehicleId, Stream input, long? contentLength, CancellationToken cancellationToken)
     {
-        if (!await CanAddAsync(userId, vehicleId, cancellationToken)) return null;
+        if (await FindAddableVehicleAsync(userId, vehicleId, cancellationToken) is null) return null;
         using var lease = await admission.AcquireAsync(cancellationToken);
         byte[] data;
         using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
@@ -43,21 +43,23 @@ public sealed class VehicleImageService(IVehicleImageStore store, IVehicleStore 
         return Info(image);
     }
 
-    public async Task<bool> CanAddAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken)
+    public async Task<Vehicle?> FindAddableVehicleAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken)
     {
         if (!options.Enabled) throw new VehicleImageException("images_disabled");
-        if (await vehicles.FindActiveAsync(userId, vehicleId, cancellationToken) is null) return false;
+        var vehicle = await store.FindActiveVehicleAsync(userId, vehicleId, cancellationToken);
+        if (vehicle is null) return null;
         await CheckCapacityAsync(userId, vehicleId, cancellationToken);
-        return true;
+        return vehicle;
     }
 
     public async Task<VehicleImageInfo?> AddWikimediaAsync(Guid userId, Guid vehicleId, ProcessedVehicleImage processed, WikimediaAttribution attribution,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Guid expectedVehicleVersion)
     {
         if (!options.Enabled) throw new VehicleImageException("images_disabled");
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null) return null;
         await CheckCapacityAsync(userId, vehicleId, cancellationToken);
+        if (transaction.Vehicle.Version != expectedVehicleVersion) throw new VehicleImageException("wikimedia_selection_changed");
         var content = await store.ResolvePublicAsync(PublicVehicleImageContent.Create(processed.Webp, processed.ThumbnailWebp, processed.Width, processed.Height), cancellationToken);
         var image = VehicleImage.CreateWikimedia(userId, vehicleId, content, attribution, timeProvider.GetUtcNow());
         store.Add(image);

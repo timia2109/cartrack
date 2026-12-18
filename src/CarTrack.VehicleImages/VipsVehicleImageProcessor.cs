@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Text;
 using CarTrack.Application.Images;
 
-namespace CarTrack.Infrastructure.Images;
+namespace CarTrack.VehicleImages;
 
 // The native tools run as short-lived child processes of the application, under the same non-root identity.
 public sealed class VipsVehicleImageProcessor(VehicleImageOptions options) : IVehicleImageProcessor, IDisposable

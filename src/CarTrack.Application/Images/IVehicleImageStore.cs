@@ -1,4 +1,5 @@
 using CarTrack.Domain.Images;
+using CarTrack.Domain.Vehicles;
 
 namespace CarTrack.Application.Images;
 
@@ -8,6 +9,7 @@ public sealed record VehicleImageGallery(bool Enabled, int MaxUploadBytes, int M
 
 public interface IVehicleImageStore
 {
+    Task<Vehicle?> FindActiveVehicleAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken);
     Task<IReadOnlyList<VehicleImageInfo>?> ReadAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken);
     Task<byte[]?> ReadContentAsync(Guid userId, Guid vehicleId, Guid imageId, bool thumbnail, CancellationToken cancellationToken);
     Task<int> CountAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken);
