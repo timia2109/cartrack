@@ -832,5 +832,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 284 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Drei neue Regeltests und reale Keycloak-API-Prüfung für bestätigten Typwechsel, zweiten aktuellen Besitz, Laufleistung 47.500 km, doppelten Mess-Endpunkt und fremden Admin-Zugriff. Delegierte Detailentscheidungen dokumentiert.
 - Commit: `feat: add private ownership history endpoints`
 
+## 18.12.2026 — Etappe 4, internationale Kennzeichenbasis
+- Fixierte ISO-Ländercodes aus gemeinfreier IANA-tzdb-Liste; Kennzeichennormalisierung trennt Originalschreibweise, Suchwert und nur bei belegter Gliederung eindeutige Identität. Gewöhnliche deutsche Kennzeichen werden mit erhaltener Bezirksgrenze kanonisiert. Mehrdeutige, historische und andere internationale Formate bleiben suchbar und werden nicht automatisch zusammengeführt. Quellen und Entscheidung in IMPLEMENTATION-DECISIONS dokumentiert.
+- Release-Build (0 Warnungen, 0 Fehler), alle 67 Unit-Tests einschließlich sieben neuer Fälle bestanden. Persistenz von Kennzeichen, bestätigten Zuordnungen und Beobachtungen folgt.
+- Commit: `feat: normalize private license plate candidates`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

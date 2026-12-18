@@ -34,8 +34,9 @@ erDiagram
 | DrivingEvent | Id, VehicleId, Date?, EndDate?, StartOdometerKm?, EndOdometerKm?, ManualDistanceKm?, UsageType?, OtherUsageDescription? (nur bei Sonstige), Notes?; Datum ist fachlich, kein GPS/Tracking |
 | OwnershipPeriod | Id, VehicleId, From?, Until?, Status, OwnershipType?, OtherOwnershipDescription? (nur bei Sonstige), Notes? |
 | OdometerReading | Id, OwnershipPeriodId, Kilometerstand in km, Ablesedatum soweit bekannt, Zuordnung zur Übernahme, Zwischenablesung oder Abgabe |
-| LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue; unique UserId+CountryCode+NormalizedValue |
-| PlateAssignment | Id, LicensePlateId, VehicleId, ValidFrom?, ValidUntil?, Status (Confirmed oder Observed), IsPrimary. Einzelne Beobachtungen bleiben über die zugehörigen Fahrereignisse nachvollziehbar. |
+| LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue (Suchwert), CanonicalValue? (eindeutig belegte Identität); partielle Eindeutigkeit von UserId+CountryCode+CanonicalValue |
+| PlateAssignment | Id, UserId, LicensePlateId, VehicleId, ValidFrom, ValidUntil?, IsPrimary, bestätigter Übergang ggf. mit Vorgänger-ID und Tag; ausschließlich bestätigte Zuordnung. |
+| PlateObservation | Id, UserId, LicensePlateId, DrivingEventId; Datum und Fahrzeug stammen aus dem Fahrereignis, keine erfundene Gültigkeitsperiode. |
 | TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, PowertrainType?, EnergySources?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, GearCount?, BatteryCapacityKWh?, ElectricRangeKm?, ChargingPowerKw?, TopSpeedKmh?, Acceleration0To100KmhSeconds?, LengthMm?, WidthMm?, HeightMm?, WheelbaseMm?, CurbWeightKg?, GrossVehicleWeightRatingKg?, BodyStyle?, DoorCount?, SeatCount? |
 | VehicleImage | Id, VehicleId, SourceType (Upload oder Modellbild), IsPrimary, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, CreatedAt. Höchstens ein Hauptbild pro Fahrzeug. Herkunft und Lizenz für externe Bilder erhalten. |
 
