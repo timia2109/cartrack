@@ -1,7 +1,10 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.Catalog;
+using CarTrack.Application.Authentication;
 using CarTrack.Application.Catalog;
+using CarTrack.Application.Users;
 using CarTrack.VehicleCatalog;
 
 namespace CarTrack.Api.Endpoints;
@@ -15,6 +18,12 @@ internal static class CatalogEndpoints
 
         endpoints.MapGet("/api/v1/catalog/models/{id:guid}", GetModelAsync)
             .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+        endpoints.MapGet("/api/v1/catalog/search", SearchAsync)
+            .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+        var preferences = endpoints.MapGroup("/api/v1/me/preferences/vehicle-types")
+            .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+        preferences.MapGet("", GetVehicleTypesAsync);
+        preferences.MapPut("/{id:guid}", SetVehicleTypeAsync);
 
         var admin = endpoints.MapGroup("/api/v1/admin/catalog")
             .RequireAuthorization(CarTrackAuthenticationNames.AdminPolicy);
@@ -28,6 +37,46 @@ internal static class CatalogEndpoints
         var model = await reader.ReadAsync(id, cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
         return model is null ? Results.NotFound() : Results.Ok(model);
+    }
+
+    private static async Task<IResult> SearchAsync(HttpContext context, ICatalogSearch search, IUserCatalogTypePreferences preferences,
+        CatalogSyncOptions options, string? q, Guid? make, Guid? model, int? year, int? page, int? limit,
+        CancellationToken cancellationToken)
+    {
+        if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
+            return Results.Unauthorized();
+        var pageNumber = page ?? 1;
+        var pageSize = limit ?? 25;
+        if (!IsValidPagination(pageNumber, pageSize))
+            return Problem(400, "invalid_pagination");
+        if (q is { Length: > 240 } || q?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length > 12 || year is < 1 or > 9999)
+            return Problem(400, "invalid_catalog_search");
+
+        var types = await preferences.ReadAsync(user.Id, options.ProviderKey, cancellationToken);
+        var result = await search.SearchAsync(options.ProviderKey, types.Where(type => type.Enabled).Select(type => type.Id).ToArray(),
+            new CatalogSearchQuery(q, make, model, year, pageNumber, pageSize), cancellationToken);
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new { Page = pageNumber, Limit = pageSize, result.Total, result.Models });
+    }
+
+    private static async Task<IResult> GetVehicleTypesAsync(HttpContext context, IUserCatalogTypePreferences preferences,
+        CatalogSyncOptions options, CancellationToken cancellationToken)
+    {
+        if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
+            return Results.Unauthorized();
+        var types = await preferences.ReadAsync(user.Id, options.ProviderKey, cancellationToken);
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(types);
+    }
+
+    private static async Task<IResult> SetVehicleTypeAsync(Guid id, ChangeVehicleTypePreference request, HttpContext context,
+        IUserCatalogTypePreferences preferences, CatalogSyncOptions options, CancellationToken cancellationToken)
+    {
+        if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
+            return Results.Unauthorized();
+        context.Response.Headers.CacheControl = "no-store";
+        return await preferences.SetAsync(user.Id, options.ProviderKey, id, request.Enabled, cancellationToken)
+            ? Results.NoContent() : Results.NotFound();
     }
 
     private static async Task<IResult> GetStatusAsync(HttpContext context, ICatalogSyncStateStore store,
@@ -70,7 +119,7 @@ internal static class CatalogEndpoints
     {
         var pageNumber = page ?? 1;
         var pageSize = limit ?? 25;
-        if (pageNumber < 1 || pageSize is < 1 or > 100 || (long)(pageNumber - 1) * pageSize > int.MaxValue)
+        if (!IsValidPagination(pageNumber, pageSize))
             return Problem(400, "invalid_pagination");
 
         var history = await store.GetRunsAsync(options.ProviderKey, (pageNumber - 1) * pageSize, pageSize, cancellationToken);
@@ -98,6 +147,15 @@ internal static class CatalogEndpoints
                 FailureDetails = run.FailureDetails is null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(run.FailureDetails),
             }),
         });
+    }
+
+    private static bool IsValidPagination(int page, int limit) => page >= 1 && limit is >= 1 and <= 100 &&
+        (long)(page - 1) * limit <= int.MaxValue;
+
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    private sealed record ChangeVehicleTypePreference
+    {
+        public required bool Enabled { get; init; }
     }
 
     private static IResult Problem(int status, string code) => Results.Problem(statusCode: status,

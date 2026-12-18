@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using CarTrack.Domain.Catalog;
 using CarTrack.Infrastructure.Persistence;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -232,6 +233,10 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
             adminStatus.StatusCode);
         using var modelDetails = await client.GetAsync($"/api/v1/catalog/models/{Guid.CreateVersion7()}", CancellationToken);
         Assert.Equal(allowed ? HttpStatusCode.NotFound : HttpStatusCode.Unauthorized, modelDetails.StatusCode);
+        using var search = await client.GetAsync("/api/v1/catalog/search?q=fixture", CancellationToken);
+        Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, search.StatusCode);
+        using var types = await client.GetAsync("/api/v1/me/preferences/vehicle-types", CancellationToken);
+        Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, types.StatusCode);
         using var catalogStatus = await client.GetAsync("/api/v1/catalog/status", CancellationToken);
         Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, catalogStatus.StatusCode);
         using var catalogRuns = await client.GetAsync("/api/v1/admin/catalog/runs", CancellationToken);
@@ -358,6 +363,84 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
                 return run;
             await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
         }
+    }
+
+    [Fact]
+    public async Task CatalogSearchAppliesPersonalTypePreferencesIncludingAnExplicitlyEmptySelection()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var userLogin = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, userLogin.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, adminLogin.Callback.StatusCode);
+        var csrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var provider = "meterapp/vehicle-db";
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            var hash = new string('0', 64);
+            var make = new CatalogManufacturer { Provider = provider, ExternalId = 1, Name = "Fiktiver Hersteller", ContentHash = hash };
+            db.Add(make);
+            foreach (var id in new long[] { 1, 2, 3, 5, 7, 10001, 10002 })
+            {
+                var type = new CatalogVehicleType { Provider = provider, ExternalId = id, Name = $"Fiktiver Typ {id}", ContentHash = hash };
+                db.Add(type);
+                db.Add(new CatalogModel
+                {
+                    Provider = provider, ExternalModelId = 2, ExternalVehicleTypeId = id, ExternalMakeId = make.ExternalId,
+                    ManufacturerId = make.Id, VehicleTypeId = type.Id, Name = "Fiktives Modell", MakeName = make.Name,
+                    FirstYear = 2020, LastYear = 2020, YearCount = 1, ContentHash = hash,
+                });
+            }
+            await db.SaveChangesAsync(CancellationToken);
+        }
+        var preferences = await user.GetFromJsonAsync<JsonElement>("/api/v1/me/preferences/vehicle-types", CancellationToken);
+        Assert.Equal(7, preferences.GetArrayLength());
+        Assert.Equal(4, preferences.EnumerateArray().Count(type => type.GetProperty("enabled").GetBoolean()));
+        var motorcycle = preferences.EnumerateArray().Single(type => type.GetProperty("externalId").GetInt64() == 1).GetProperty("id").GetGuid();
+        var bus = preferences.EnumerateArray().Single(type => type.GetProperty("externalId").GetInt64() == 5).GetProperty("id").GetGuid();
+        var initial = await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/search?q=fiktiv%20modell", CancellationToken);
+        Assert.Equal(4, initial.GetProperty("total").GetInt64());
+        using (var missing = await SetCatalogTypeAsync(user, motorcycle, false, null))
+            Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        using (var toggled = await SetCatalogTypeAsync(user, motorcycle, false, csrf))
+            Assert.Equal(HttpStatusCode.NoContent, toggled.StatusCode);
+        using (var enabled = await SetCatalogTypeAsync(user, bus, true, csrf))
+            Assert.Equal(HttpStatusCode.NoContent, enabled.StatusCode);
+        using (var unknown = await SetCatalogTypeAsync(user, Guid.CreateVersion7(), true, csrf))
+            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        var filtered = await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/search?q=modell", CancellationToken);
+        var filteredTypes = filtered.GetProperty("models").EnumerateArray().Select(model => model.GetProperty("vehicleTypeId").GetGuid()).ToArray();
+        Assert.Contains(bus, filteredTypes);
+        Assert.DoesNotContain(motorcycle, filteredTypes);
+        var unaffected = await admin.GetFromJsonAsync<JsonElement>("/api/v1/catalog/search?q=modell", CancellationToken);
+        var adminTypes = unaffected.GetProperty("models").EnumerateArray().Select(model => model.GetProperty("vehicleTypeId").GetGuid()).ToArray();
+        Assert.Contains(motorcycle, adminTypes);
+        Assert.DoesNotContain(bus, adminTypes);
+        foreach (var type in preferences.EnumerateArray())
+        {
+            using var disabled = await SetCatalogTypeAsync(user, type.GetProperty("id").GetGuid(), false, csrf);
+            Assert.Equal(HttpStatusCode.NoContent, disabled.StatusCode);
+        }
+        var empty = await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/search?q=modell", CancellationToken);
+        Assert.Equal(0, empty.GetProperty("total").GetInt64());
+        Assert.Equal(4, (await admin.GetFromJsonAsync<JsonElement>("/api/v1/catalog/search?q=modell", CancellationToken)).GetProperty("total").GetInt64());
+        using var invalidPage = await user.GetAsync("/api/v1/catalog/search?page=0", CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidPage.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> SetCatalogTypeAsync(HttpClient client, Guid id, bool enabled, string? csrf)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/me/preferences/vehicle-types/{id}")
+        {
+            Content = JsonContent.Create(new { enabled }),
+        };
+        if (csrf is not null)
+            request.Headers.Add("X-CSRF-TOKEN", csrf);
+        return await client.SendAsync(request, CancellationToken);
     }
 
     [Fact]

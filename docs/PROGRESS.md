@@ -772,5 +772,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Alle 258 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Zwei neue PostgreSQL-Tests prüfen die vollständige Standardauswahl, unbekannte Typen, explizit leere Auswahl, Providergrenzen, Kontentrennung, Retirement/Reaktivierung und konkurrierende Upserts. Die geschützte Such- und Einstellungs-API folgt.
 - Commit: `feat: persist personal catalog type selections`
 
+## 18.12.2026 — Etappe 3, geschützte Suche und persönliche Typ-Einstellungen
+- `GET /api/v1/catalog/search` verbindet den lokalen Suchdienst mit der persönlichen Fahrzeugtyp-Auswahl; Filter für Hersteller-, Modell-ID und Modelljahr, stabile Pagination, begrenzte Eingabegröße und bereinigte Fehlercodes. `GET /api/v1/me/preferences/vehicle-types` liefert aktive Typen und die wirksame persönliche Einstellung. CSRF-geschützter `PUT /api/v1/me/preferences/vehicle-types/{id}` aktualisiert genau die Einstellung des angemeldeten Kontos; inaktive/unbekannte Typen werden abgelehnt. Leere Auswahl bleibt bewusst leer.
+- Release-Build (0 Warnungen, 0 Fehler), alle 259 .NET-Tests inklusive echter Referenzen, realer Suche und Containerwechsel bestanden. Reale Keycloak-API-Prüfung mit sieben fiktiven Typen, Standardauswahl vier, individueller De-/Aktivierung, unveränderter Auswahl eines zweiten Kontos mit Adminrolle, explizit leeren Ergebnissen, CSRF, fehlenden Typen und ungültiger Pagination. Zugriffsprüfungen in der bestehenden Rollentheorie ergänzt.
+- Commit: `feat: expose personalized catalog search`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
