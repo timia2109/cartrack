@@ -254,7 +254,8 @@
     "odometerReadings": "Odometer readings",
     "plateAssignments": "Plate assignments",
     "plateObservations": "Plate observations",
-    "technicalProfiles": "Technical profiles"
+    "technicalProfiles": "Technical profiles",
+    "images": "Images"
   },
   "errors": {
     "csrf_unavailable": "The session is still being checked.",

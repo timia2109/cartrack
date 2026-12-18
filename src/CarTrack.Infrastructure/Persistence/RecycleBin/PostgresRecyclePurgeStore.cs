@@ -1,4 +1,5 @@
 using CarTrack.Application.RecycleBin;
+using CarTrack.Infrastructure.Persistence.Images;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarTrack.Infrastructure.Persistence.RecycleBin;
@@ -38,6 +39,9 @@ internal sealed class PostgresRecyclePurgeStore(CarTrackDbContext db, IRecycleBi
     {
         if (root.Entry.UserId != userId || nodes.Any(node => node.Entry.UserId != userId))
             throw new InvalidOperationException("Recycle bin ownership mismatch.");
+        Guid[] publicContentIds = root.Kind == RecycleKind.Vehicle ? await db.VehicleImages.Where(image => image.UserId == userId && image.VehicleId == root.Entry.Id && image.PublicContentId.HasValue)
+            .Select(image => image.PublicContentId!.Value).Distinct().ToArrayAsync(cancellationToken) : [];
+        await PublicImageContentLocks.LockAsync(db, publicContentIds, cancellationToken);
         var periodIds = nodes.Where(node => node.Kind == RecycleKind.OwnershipPeriod).Select(node => node.Entry.Id).ToArray();
         var assignmentIds = nodes.Where(node => node.Kind == RecycleKind.PlateAssignment).Select(node => node.Entry.Id).ToArray();
         var ownershipSuccessors = await db.OwnershipPeriods.Where(row => row.UserId == userId && row.TransitionFromPeriodId.HasValue &&
@@ -51,6 +55,8 @@ internal sealed class PostgresRecyclePurgeStore(CarTrackDbContext db, IRecycleBi
         await store.SaveAsync(cancellationToken);
         db.Remove((object)root.Entry);
         await store.SaveAsync(cancellationToken);
+        if (publicContentIds.Length > 0)
+            await PublicImageContentLocks.RemoveOrphansAsync(db, publicContentIds, cancellationToken);
         var plateIds = nodes.Where(node => node.PlateId.HasValue).Select(node => node.PlateId!.Value).Distinct().ToArray();
         await db.LicensePlates.Where(plate => plate.UserId == userId && plateIds.Contains(plate.Id) &&
             !db.PlateAssignments.Any(row => row.LicensePlateId == plate.Id) && !db.PlateObservations.Any(row => row.LicensePlateId == plate.Id))

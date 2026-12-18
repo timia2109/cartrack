@@ -12,4 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/CarTrack.Api/CarTrack.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="Fixtures/VehicleImages/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

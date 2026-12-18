@@ -1342,6 +1342,122 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Images.PublicVehicleImageContent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("ThumbnailWebp")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<byte[]>("Webp")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentHash")
+                        .IsUnique();
+
+                    b.ToTable("PublicVehicleImageContents", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_PublicVehicleImageContents_Bytes", "octet_length(\"Webp\") > 0 AND octet_length(\"ThumbnailWebp\") > 0 AND \"Width\" > 0 AND \"Height\" > 0");
+
+                            t.HasCheckConstraint("CK_PublicVehicleImageContents_Hash", "\"ContentHash\" ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Images.VehicleImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Author")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Changes")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Credit")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LicenseName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LicenseUrl")
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("PrivateThumbnailWebp")
+                        .HasColumnType("bytea");
+
+                    b.Property<byte[]>("PrivateWebp")
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid?>("PublicContentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceTitle")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceUrl")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicContentId");
+
+                    b.HasIndex("VehicleId")
+                        .IsUnique()
+                        .HasFilter("\"IsPrimary\"");
+
+                    b.HasIndex("VehicleId", "UserId");
+
+                    b.ToTable("VehicleImages", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_VehicleImages_Dimensions", "\"Width\" > 0 AND \"Height\" > 0");
+
+                            t.HasCheckConstraint("CK_VehicleImages_Source", "(\"Source\" = 'Upload' AND \"PublicContentId\" IS NULL AND \"PrivateWebp\" IS NOT NULL AND \"PrivateThumbnailWebp\" IS NOT NULL\n AND octet_length(\"PrivateWebp\") > 0 AND octet_length(\"PrivateThumbnailWebp\") > 0\n AND \"SourceTitle\" IS NULL AND \"SourceUrl\" IS NULL AND \"Author\" IS NULL AND \"LicenseName\" IS NULL AND \"LicenseUrl\" IS NULL AND \"Credit\" IS NULL AND \"Changes\" IS NULL)\nOR (\"Source\" = 'Wikimedia' AND \"PublicContentId\" IS NOT NULL AND \"PrivateWebp\" IS NULL AND \"PrivateThumbnailWebp\" IS NULL\n AND \"SourceTitle\" IS NOT NULL AND length(btrim(\"SourceTitle\")) > 0 AND \"SourceUrl\" IS NOT NULL AND length(btrim(\"SourceUrl\")) > 0\n AND \"Author\" IS NOT NULL AND length(btrim(\"Author\")) > 0 AND \"LicenseName\" IS NOT NULL AND length(btrim(\"LicenseName\")) > 0\n AND \"LicenseUrl\" IS NOT NULL AND length(btrim(\"LicenseUrl\")) > 0 AND \"Changes\" IS NOT NULL AND length(btrim(\"Changes\")) > 0)");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Plates.LicensePlate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2200,6 +2316,21 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TransitionFromPeriodId", "UserId", "VehicleId")
                         .HasPrincipalKey("Id", "UserId", "VehicleId")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Images.VehicleImage", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Images.PublicVehicleImageContent", null)
+                        .WithMany()
+                        .HasForeignKey("PublicContentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CarTrack.Domain.Vehicles.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CarTrack.Domain.Plates.LicensePlate", b =>

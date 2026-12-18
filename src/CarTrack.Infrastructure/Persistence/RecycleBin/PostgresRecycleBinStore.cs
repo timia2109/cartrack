@@ -45,6 +45,8 @@ internal sealed class PostgresRecycleBinStore(CarTrackDbContext db) : IRecycleBi
         if (vehicleIds.Length == 0)
             return [];
         var vehicles = await Track(db.Vehicles.Where(row => row.UserId == userId && vehicleIds.Contains(row.Id)), tracked).ToArrayAsync(cancellationToken);
+        var images = await db.VehicleImages.AsNoTracking().Where(row => row.UserId == userId && vehicleIds.Contains(row.VehicleId))
+            .Select(row => new { row.VehicleId, row.Id, row.Version }).ToArrayAsync(cancellationToken);
         var details = await Track(db.VehicleTechnicalDetails.Where(row => row.UserId == userId && vehicleIds.Contains(row.VehicleId)), tracked).ToArrayAsync(cancellationToken);
         var entries = await Track(db.DrivingEvents.Where(row => row.UserId == userId && vehicleIds.Contains(row.VehicleId)), tracked).ToArrayAsync(cancellationToken);
         var periods = await Track(db.OwnershipPeriods.Where(row => row.UserId == userId && vehicleIds.Contains(row.VehicleId)), tracked).ToArrayAsync(cancellationToken);
@@ -61,7 +63,8 @@ internal sealed class PostgresRecycleBinStore(CarTrackDbContext db) : IRecycleBi
             var ownPeriodIds = vehiclePeriods.Select(row => row.Id).ToHashSet();
             return new RecycleGraph(vehicle, details.SingleOrDefault(row => row.VehicleId == vehicle.Id), vehicleEvents, vehiclePeriods,
                 readings.Where(row => ownPeriodIds.Contains(row.OwnershipPeriodId)).ToArray(),
-                assignments.Where(row => row.VehicleId == vehicle.Id).ToArray(), observations.Where(row => ownEventIds.Contains(row.DrivingEventId)).ToArray());
+                assignments.Where(row => row.VehicleId == vehicle.Id).ToArray(), observations.Where(row => ownEventIds.Contains(row.DrivingEventId)).ToArray(),
+                images.Where(row => row.VehicleId == vehicle.Id).Select(row => new RecycleImageReference(row.Id, row.Version)).ToArray());
         }).ToArray();
     }
 

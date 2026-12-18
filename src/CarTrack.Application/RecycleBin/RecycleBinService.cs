@@ -5,7 +5,7 @@ using CarTrack.Domain.History;
 namespace CarTrack.Application.RecycleBin;
 
 public sealed record RecycleCounts(int Vehicles, int DrivingEvents, int OwnershipPeriods, int OdometerReadings,
-    int PlateAssignments, int PlateObservations, int TechnicalProfiles);
+    int PlateAssignments, int PlateObservations, int TechnicalProfiles, int Images);
 public sealed record DeletionPreview(Guid VehicleId, Guid Id, RecycleKind Kind, Guid Version, RecycleCounts Counts);
 public sealed record RecycleBinEntry(Guid VehicleId, Guid Id, RecycleKind Kind, Guid Version, Guid OperationId, DateTimeOffset DeletedAt,
     DateTimeOffset ExpiresAt, string ManufacturerName, string ModelName, string? Nickname, HistoricalDate? Date,
@@ -64,7 +64,7 @@ public sealed class RecycleBinService(IRecycleBinStore store, IVehicleHistoryLoc
                 return new RecycleBinEntry(graph.Vehicle.Id, node.Entry.Id, node.Kind, node.Entry.Version, node.Entry.DeletionOperationId!.Value,
                     node.Entry.DeletedAt!.Value, node.Entry.DeletedAt.Value.AddDays(policy.RetentionDays), graph.Vehicle.ManufacturerName,
                     graph.Vehicle.ModelName, graph.Vehicle.Nickname, node.Date, blocked?.Kind, blocked?.Entry.Id,
-                    RecyclePreview.Count(selected, node.Kind == RecycleKind.Vehicle && graph.TechnicalDetails is not null));
+                    RecyclePreview.Count(selected, node.Kind == RecycleKind.Vehicle && graph.TechnicalDetails is not null, node.Kind == RecycleKind.Vehicle ? graph.Images.Count : 0));
             })).OrderByDescending(entry => entry.DeletedAt).ThenByDescending(entry => entry.Id).ToArray();
         return new RecycleBinPage(entries.Skip(offset).Take(limit).ToArray(), entries.Length);
     }

@@ -254,7 +254,8 @@
     "odometerReadings": "Kilometerstände",
     "plateAssignments": "Kennzeichenzuordnungen",
     "plateObservations": "Kennzeichenbeobachtungen",
-    "technicalProfiles": "Technische Profile"
+    "technicalProfiles": "Technische Profile",
+    "images": "Bilder"
   },
   "errors": {
     "csrf_unavailable": "Die Sitzung wird noch geprüft.",

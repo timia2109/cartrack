@@ -7,9 +7,11 @@ namespace CarTrack.Application.RecycleBin;
 public enum RecycleKind { Vehicle, DrivingEvent, OwnershipPeriod, OdometerReading, PlateAssignment, PlateObservation }
 public sealed record RecycleNode(RecycleKind Kind, IRecyclableHistoryEntry Entry, Guid? ParentId, HistoricalDate? Date, Guid? PlateId = null);
 
+public sealed record RecycleImageReference(Guid Id, Guid Version);
+
 public sealed class RecycleGraph(Vehicle vehicle, VehicleTechnicalDetails? technicalDetails, IReadOnlyList<DrivingEvent> events,
     IReadOnlyList<OwnershipPeriod> periods, IReadOnlyList<OdometerReading> readings, IReadOnlyList<PlateAssignment> assignments,
-    IReadOnlyList<PlateObservation> observations)
+    IReadOnlyList<PlateObservation> observations, IReadOnlyList<RecycleImageReference> images)
 {
     public Vehicle Vehicle { get; } = vehicle;
     public VehicleTechnicalDetails? TechnicalDetails { get; } = technicalDetails;
@@ -18,6 +20,7 @@ public sealed class RecycleGraph(Vehicle vehicle, VehicleTechnicalDetails? techn
     public IReadOnlyList<OdometerReading> Readings { get; } = readings;
     public IReadOnlyList<PlateAssignment> Assignments { get; } = assignments;
     public IReadOnlyList<PlateObservation> Observations { get; } = observations;
+    public IReadOnlyList<RecycleImageReference> Images { get; } = images;
 
     public IReadOnlyList<RecycleNode> Nodes { get; } = new[] { new RecycleNode(RecycleKind.Vehicle, vehicle, null, null) }
         .Concat(events.Select(entry => new RecycleNode(RecycleKind.DrivingEvent, entry, vehicle.Id, entry.Date)))
