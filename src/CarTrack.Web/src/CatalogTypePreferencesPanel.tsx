@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 type VehicleTypePreference = { id: string; externalId: number; name: string; enabled: boolean };
 type PreferencesState = { status: "loading" | "unavailable" | "forbidden" } | { status: "ready"; types: VehicleTypePreference[] };
 
-export function CatalogTypePreferencesPanel({ csrfToken, onChanged }: { csrfToken?: string; onChanged?: () => void }) {
+export function CatalogTypePreferencesPanel({ csrfToken, refreshKey, onChanged }: { csrfToken?: string; refreshKey: number; onChanged: () => void }) {
   const { t } = useTranslation("common");
   const [state, setState] = useState<PreferencesState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -38,7 +38,7 @@ export function CatalogTypePreferencesPanel({ csrfToken, onChanged }: { csrfToke
 
     void loadTypes();
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, refreshKey]);
 
   async function changeType(id: string, enabled: boolean) {
     const signal = controllerRef.current?.signal;
@@ -57,13 +57,13 @@ export function CatalogTypePreferencesPanel({ csrfToken, onChanged }: { csrfToke
       }
       if (response.status === 404) {
         setAttempt((value) => value + 1);
-        onChanged?.();
+        onChanged();
         return;
       }
       if (!response.ok) throw new Error("Could not save vehicle type preference");
       setState((current) => current.status === "ready" ? { status: "ready", types: current.types.map((type) =>
         type.id === id ? { ...type, enabled } : type) } : current);
-      onChanged?.();
+      onChanged();
     } catch {
       if (!signal.aborted) setSaveError(true);
     } finally {

@@ -4,6 +4,7 @@ import { AdminStatusPanel } from "./AdminStatusPanel";
 import { CatalogStatusPanel } from "./CatalogStatusPanel";
 import { CatalogImportPanel } from "./CatalogImportPanel";
 import { CatalogTypePreferencesPanel } from "./CatalogTypePreferencesPanel";
+import { CatalogSearchPanel } from "./CatalogSearchPanel";
 import { resolveLanguage, type AppLanguage } from "./i18n";
 
 type UserTheme = "System" | "Light" | "Dark";
@@ -28,6 +29,8 @@ export function App() {
   const [attempt, setAttempt] = useState(0);
   const [catalogRefresh, setCatalogRefresh] = useState(0);
   const refreshCatalog = useCallback(() => setCatalogRefresh((value) => value + 1), []);
+  const [typeRefresh, setTypeRefresh] = useState(0);
+  const refreshTypes = useCallback(() => setTypeRefresh((value) => value + 1), []);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -208,7 +211,8 @@ export function App() {
         {session.status === "authenticated" && (
           <>
             <CatalogStatusPanel key={`catalog-${session.user.id}`} refreshKey={catalogRefresh} />
-            <CatalogTypePreferencesPanel key={`types-${session.user.id}`} csrfToken={csrfToken} />
+            <CatalogSearchPanel key={`search-${session.user.id}`} refreshKey={catalogRefresh + typeRefresh} />
+            <CatalogTypePreferencesPanel key={`types-${session.user.id}`} csrfToken={csrfToken} refreshKey={catalogRefresh} onChanged={refreshTypes} />
           </>
         )}
         {session.status === "authenticated" && session.user.isAdmin && (

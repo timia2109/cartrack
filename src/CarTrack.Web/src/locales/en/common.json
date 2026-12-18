@@ -128,5 +128,35 @@
       "10001": "Auto rickshaw",
       "10002": "Other vehicle"
     }
+  },
+  "catalogSearch": {
+    "title": "Catalog search",
+    "query": "Manufacturer or model",
+    "placeholder": "e.g. Audi A4",
+    "year": "Model year",
+    "manufacturerFilter": "Manufacturer: {{name}}",
+    "clear": "Remove",
+    "loading": "Searching the catalog …",
+    "unavailable": "Catalog search is currently unavailable.",
+    "invalid": "Check your search terms, model year and filters.",
+    "noResults": "No matching models found.",
+    "resultCount_one": "{{count}} model",
+    "resultCount_other": "{{count}} models",
+    "filterMake": "Filter manufacturer",
+    "pagination": "Catalog search pages",
+    "detailTitle": "Model information",
+    "close": "Close",
+    "detailLoading": "Loading model information …",
+    "detailUnavailable": "Model information is currently unavailable.",
+    "modelYears": "Documented model years",
+    "identities": "Generations and facelift revisions",
+    "unknown": "No data available",
+    "sources": "Sources and licenses",
+    "missingSourceMetadata": "Source metadata missing",
+    "yearBases": {
+      "catalog-year": "Catalog year",
+      "model-year": "Model year",
+      "production-year": "Production year"
+    }
   }
 }

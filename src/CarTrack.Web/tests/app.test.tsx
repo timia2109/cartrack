@@ -120,6 +120,50 @@ describe("Catalog vehicle type preferences", () => {
   });
 });
 
+describe("Catalog search UI", () => {
+  const model = { id: "fixture-model", manufacturerId: "fixture-make", manufacturer: "Fiktiv", vehicleTypeId: "fixture-type", vehicleType: "Passenger car", name: "Raven", isActive: true };
+  const firstSearch = "/api/v1/catalog/search?q=raven&page=1&limit=25";
+  test("debounces input for 300 ms and displays local model details with missing provenance", async () => {
+    mockSignedIn("en", false, {
+      [firstSearch]: [Response.json({ page: 1, limit: 25, total: 1, models: [model] })],
+      "/api/v1/catalog/models/fixture-model": [Response.json({ model, modelYears: [{ id: "fixture-year", year: 2020, isActive: true, sources: [] }],
+        identities: [{ id: "fixture-generation", kind: "generation", name: "Generation F1", parentId: null, isAvailableForSelection: true,
+          codes: ["F1"], years: [2020], yearBasis: "catalog-year" }],
+        evidence: [{ id: "fixture-evidence", externalSourceId: "fixture-missing", url: "https://example.invalid/evidence", hasSourceMetadata: false, source: null }],
+      })],
+    });
+    await renderApp("en");
+    const search = screen.getByRole("searchbox", { name: "Manufacturer or model" });
+    fireEvent.change(search, { target: { value: "ra" } });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+    fireEvent.change(search, { target: { value: "raven" } });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 150)); });
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/v1/catalog/search?"))).toBe(false);
+    expect(await screen.findByText("Fiktiv Raven")).toBeDefined();
+    const requests = fetchMock.mock.calls.filter(([url]) => String(url).startsWith("/api/v1/catalog/search?"));
+    expect(requests.map(([url]) => url)).toEqual([firstSearch]);
+    fireEvent.click(screen.getByRole("button", { name: /Fiktiv Raven/ }));
+    expect(await screen.findByText("Generation F1")).toBeDefined();
+    expect(screen.getByRole("link", { name: "fixture-missing" })).toBeDefined();
+    expect(screen.getByText(/Source metadata missing/)).toBeDefined();
+  });
+
+  test("refreshes the search after a type preference changes and displays the empty result", async () => {
+    const typesPath = "/api/v1/me/preferences/vehicle-types";
+    mockSignedIn("en", false, {
+      [typesPath]: [Response.json([{ id: "fixture-type", externalId: 2, name: "Passenger Car", enabled: true }])],
+      [`${typesPath}/fixture-type`]: [new Response(null, { status: 204 })],
+      [firstSearch]: [Response.json({ page: 1, limit: 25, total: 1, models: [model] }), Response.json({ page: 1, limit: 25, total: 0, models: [] })],
+    });
+    await renderApp("en");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Manufacturer or model" }), { target: { value: "raven" } });
+    expect(await screen.findByText("Fiktiv Raven")).toBeDefined();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Passenger car" }));
+    expect(await screen.findByText("No matching models found.")).toBeDefined();
+    expect(screen.queryByText("Fiktiv Raven")).toBeNull();
+  });
+});
+
 describe("Session UI", () => {
   test("offers browser navigation to Keycloak when signed out", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));

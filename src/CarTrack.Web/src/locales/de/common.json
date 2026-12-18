@@ -128,5 +128,35 @@
       "10001": "Autorikscha",
       "10002": "Sonstige Fahrzeuge"
     }
+  },
+  "catalogSearch": {
+    "title": "Katalogsuche",
+    "query": "Hersteller oder Modell",
+    "placeholder": "z. B. Audi A4",
+    "year": "Modelljahr",
+    "manufacturerFilter": "Hersteller: {{name}}",
+    "clear": "Entfernen",
+    "loading": "Katalog wird durchsucht …",
+    "unavailable": "Die Katalogsuche ist momentan nicht verfügbar.",
+    "invalid": "Bitte prüfe Suchbegriffe, Modelljahr und Filter.",
+    "noResults": "Keine passenden Modelle gefunden.",
+    "resultCount_one": "{{count}} Modell",
+    "resultCount_other": "{{count}} Modelle",
+    "filterMake": "Hersteller filtern",
+    "pagination": "Seiten der Katalogsuche",
+    "detailTitle": "Modellinformationen",
+    "close": "Schließen",
+    "detailLoading": "Modellinformationen werden geladen …",
+    "detailUnavailable": "Die Modellinformationen sind momentan nicht verfügbar.",
+    "modelYears": "Belegte Modelljahre",
+    "identities": "Generationen und Facelift-Stände",
+    "unknown": "Keine Angaben verfügbar",
+    "sources": "Quellen und Lizenzen",
+    "missingSourceMetadata": "Quellenmetadaten fehlen",
+    "yearBases": {
+      "catalog-year": "Katalogjahr",
+      "model-year": "Modelljahr",
+      "production-year": "Produktionsjahr"
+    }
   }
 }

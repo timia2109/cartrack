@@ -782,5 +782,10 @@
 - Bun TypeScript-Typecheck, alle 20 Frontend-Tests (ein neuer Komponententest zur expliziten Deaktivierung und CSRF) und Produktionsbuild bestanden. Die Katalogsuche in der SPA folgt.
 - Commit: `feat: add personal catalog type controls`
 
+## 18.12.2026 — Etappe 3/5, lokale Katalogsuche in der SPA
+- Angemeldete Nutzer können Hersteller-/Modell-Teilbegriffe und Modelljahr eingeben, den Hersteller aus einem Treffer als zusätzlichen Filter setzen und die stabile Trefferliste seitenweise anzeigen. Suchanfragen starten nach 300 ms, ausstehende Requests werden bei Änderungen und Kontowechsel abgebrochen. Persönliche Typänderungen und ein neuer beobachteter Kataloglauf aktualisieren die Suchergebnisse. Modell-Detailanzeige mit belegten Modelljahren, aktiven Generationen/Visuals, Original-Jahresbasis, Baureihencodes, Quellenlizenzen und sichtbarer Kennzeichnung fehlender Evidenz-Quellmetadaten. Keine externen Datenabfragen aus der Suche.
+- Bun TypeScript-Typecheck, alle 22 Frontend-Tests (zwei neue Fälle) und Produktionsbuild bestanden. Tests prüfen 300-ms-Verzögerung mit schnellem Folgebegriff, nur die aktuelle Anfrage, Detail-/Beleganzeige sowie Aktualisierung auf leere Trefferliste nach Typ-Abwahl. Private Fahrzeugerfassung und Integration der Suche in die Schnellaufnahme folgen.
+- Commit: `feat: add live catalog search interface`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
