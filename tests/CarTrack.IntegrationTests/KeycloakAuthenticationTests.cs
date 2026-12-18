@@ -208,6 +208,26 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(HttpStatusCode.OK, primary.StatusCode);
         gallery = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
         Assert.Equal(selected.Id, gallery.GetProperty("mainImageId").GetGuid());
+        using (var owned = await WriteVehicleAsync(owner, HttpMethod.Post, $"/api/v1/vehicles/{vehicleId}/ownership-periods",
+            new { from = new { year = 2020 }, status = "Current", type = "Ownership" }, csrf))
+            Assert.Equal(HttpStatusCode.Created, owned.StatusCode);
+        using (var driven = await WriteVehicleAsync(owner, HttpMethod.Post, $"/api/v1/vehicles/{vehicleId}/driving-events",
+            new { date = new { year = 2021 }, manualDistanceKm = 2 }, csrf))
+            Assert.Equal(HttpStatusCode.Created, driven.StatusCode);
+        foreach (var listRoute in new[] { "/api/v1/vehicles", "/api/v1/garage?current=true" })
+        {
+            var list = await owner.GetFromJsonAsync<JsonElement>(listRoute, CancellationToken);
+            Assert.Equal(selected.Id, Assert.Single(list.GetProperty("vehicles").EnumerateArray()).GetProperty("mainImageId").GetGuid());
+            Assert.Equal(0, (await other.GetFromJsonAsync<JsonElement>(listRoute, CancellationToken)).GetProperty("vehicles").GetArrayLength());
+        }
+        var timeline = await owner.GetFromJsonAsync<JsonElement>("/api/v1/history", CancellationToken);
+        Assert.All(timeline.GetProperty("entries").EnumerateArray(), entry => Assert.Equal(selected.Id, entry.GetProperty("mainImageId").GetGuid()));
+        using (var global = await WriteVehicleAsync(owner, HttpMethod.Post, "/api/v1/search", new { text = "Image fixture" }, csrf))
+        {
+            Assert.Equal(HttpStatusCode.OK, global.StatusCode);
+            var results = await global.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal(selected.Id, Assert.Single(results.GetProperty("private").GetProperty("vehicles").EnumerateArray()).GetProperty("mainImageId").GetGuid());
+        }
         using (var stale = await WriteVehicleAsync(owner, HttpMethod.Delete, $"{route}/{selected.Id}", null, csrf, selected.Version))
             Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
         using (var removed = await WriteVehicleAsync(owner, HttpMethod.Delete, $"{route}/{selected.Id}", null, csrf, primary.Headers.ETag!.Tag))

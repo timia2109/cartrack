@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.History;
 using CarTrack.Application.Vehicles;
+using CarTrack.Application.Images;
 using CarTrack.Domain.Vehicles;
 using static CarTrack.Api.Endpoints.PrivateEndpointSupport;
 
@@ -18,7 +19,7 @@ internal static class VehicleEndpoints
         vehicles.MapPut("/{id:guid}", UpdateVehicleAsync);
     }
 
-    private static async Task<IResult> GetVehiclesAsync(HttpContext context, VehicleService vehicles, int? page, int? limit,
+    private static async Task<IResult> GetVehiclesAsync(HttpContext context, VehicleService vehicles, IMainVehicleImages images, int? page, int? limit,
         CancellationToken cancellationToken)
     {
         if (GetUserId(context) is not { } userId)
@@ -28,6 +29,7 @@ internal static class VehicleEndpoints
         if (!IsValidPagination(pageNumber, pageSize))
             return Problem(400, "invalid_pagination");
         var result = await vehicles.ReadActiveAsync(userId, (pageNumber - 1) * pageSize, pageSize, cancellationToken);
+        var mainImages = await images.ReadAsync(userId, result.Vehicles.Select(vehicle => vehicle.Id).ToArray(), cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
         return Results.Ok(new
         {
@@ -37,6 +39,7 @@ internal static class VehicleEndpoints
                 vehicle.Id, vehicle.Version, vehicle.ManufacturerName, vehicle.ModelName, vehicle.VehicleType,
                 vehicle.Nickname, vehicle.ModelYear, vehicle.BuildYear, vehicle.UpdatedAt,
                 Plate = result.Plates.GetValueOrDefault(vehicle.Id),
+                MainImageId = mainImages.TryGetValue(vehicle.Id, out var imageId) ? (Guid?)imageId : null,
             }),
         });
     }

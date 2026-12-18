@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api";
 import type { ReactNode } from "react";
+import { PrivateVehicleImage } from "./PrivateVehicleImage";
 import type { Page, VehicleSummary } from "../types";
 
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
@@ -37,7 +38,7 @@ export function VehicleCard({ vehicle, children }: { vehicle: VehicleSummary; ch
   const { t } = useTranslation("app");
   return <article className="rounded-box overflow-hidden border border-base-300 bg-base-100 shadow-sm">
     <Link to={`/vehicles/${vehicle.id}`} className="flex flex-col focus-visible:outline-2 focus-visible:outline-primary">
-      <div className="aspect-[16/7] bg-base-200 flex items-center justify-center"><CarFront size={60} strokeWidth={1} className="opacity-30" aria-hidden="true" /></div>
+      <PrivateVehicleImage vehicleId={vehicle.id} imageId={vehicle.mainImageId} className="aspect-[16/7]" />
       <div className="px-4 pt-4 flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="font-semibold text-lg leading-tight">{vehicle.manufacturerName} {vehicle.modelName}</h2>
           {vehicle.nickname && <p className="text-sm text-base-content/70">{vehicle.nickname}</p>}

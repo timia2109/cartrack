@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useApi } from "../api";
 import { EmptyState, ErrorNotice, Loading, PageTitle, Pagination, VehicleCard } from "../components/Shared";
+import { PrivateVehicleImage } from "../components/PrivateVehicleImage";
 import { formatDate, formatNumber } from "../format";
 import { ownershipTypes, usageTypes, type GarageVehicle, type TimelineItem, type TimelinePage, type VehiclePage } from "../types";
 
@@ -63,8 +64,9 @@ export function Timeline({ entries }: { entries: TimelineItem[] }) {
   return <ol className="border-l-2 border-base-300 ml-3 pl-5 space-y-4">
     {entries.map(item => <li key={item.id} className="relative"><span className="absolute -left-[30px] top-5 rounded-full border-2 border-base-100 bg-primary text-primary-content w-6 h-6 flex items-center justify-center">
       {item.kind === "driving" ? <CarFront size={14} /> : <KeyRound size={14} />}</span>
-      <Link to={`/vehicles/${item.vehicleId}`} className="block rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
-        <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-base-content/75 flex items-center gap-1"><CalendarDays size={15} />
+      <Link to={`/vehicles/${item.vehicleId}`} className="flex items-start gap-3 rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
+        <PrivateVehicleImage vehicleId={item.vehicleId} imageId={item.mainImageId} className="w-16 sm:w-24 aspect-[4/3] shrink-0 rounded-lg"/>
+        <div className="min-w-0 flex-1"><div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-base-content/75 flex items-center gap-1"><CalendarDays size={15} />
           {formatDate(item.start, language, t("unknown"))}{item.end ? ` – ${formatDate(item.end, language, t("unknown"))}` : ""}</span>
           <span className="badge badge-outline">{t(item.kind === "driving" ? "driving" : "ownership")}</span></div>
         <h3 className="text-base font-semibold mt-2">{item.manufacturerName} {item.modelName}</h3>{item.nickname && <p className="text-sm opacity-75">{item.nickname}</p>}
@@ -74,7 +76,7 @@ export function Timeline({ entries }: { entries: TimelineItem[] }) {
             {item.otherDescription ? ` · ${item.otherDescription}` : ""}</span>
           {item.kind === "driving" && <strong>{item.distanceKm == null ? t("unknownDistance") : `${formatNumber(item.distanceKm, language, t("unknown"))} km`}</strong>}
           {item.transitionOn && <span className="text-primary">{t("confirmedTransition")}</span>}
-        </div>
+        </div></div>
       </Link>
     </li>)}
   </ol>;

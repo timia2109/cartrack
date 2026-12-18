@@ -2,7 +2,7 @@ export type HistoricalDate = { year: number; month?: number | null; day?: number
 export type CurrentPlate = { id: string; countryCode: string; displayValue: string; isPrimary: boolean; confirmedForToday: boolean };
 export type Plate = { id: string; countryCode: string; displayValue: string; hasCanonicalIdentity: boolean };
 export type VehicleSummary = { id: string; manufacturerName: string; modelName: string; nickname?: string | null; vehicleType?: string | null;
-  modelYear?: number | null; buildYear?: number | null; plate?: CurrentPlate | null; version?: string };
+  modelYear?: number | null; buildYear?: number | null; plate?: CurrentPlate | null; mainImageId?: string | null; version?: string };
 export type VehicleDetail = VehicleSummary & { version: string; catalogModelId: string | null; catalogGenerationId: string | null;
   catalogFaceliftId: string | null; catalogModelYearId: string | null; generationName: string | null; faceliftName: string | null;
   seriesCode: string | null; firstRegistration: HistoricalDate | null; color: string | null; trim: string | null; vin: string | null;
@@ -12,7 +12,7 @@ export type GarageVehicle = VehicleSummary & { current: boolean; periods: Garage
 export type Page = { page: number; limit: number; total: number };
 export type VehiclePage<T = VehicleSummary> = Page & { vehicles: T[] };
 export type TimelineItem = { id: string; vehicleId: string; manufacturerName: string; modelName: string; nickname: string | null;
-  kind: "driving" | "ownership"; start: HistoricalDate | null; end: HistoricalDate | null; dated: boolean; usageType: string | null;
+  mainImageId?: string | null; kind: "driving" | "ownership"; start: HistoricalDate | null; end: HistoricalDate | null; dated: boolean; usageType: string | null;
   ownershipType: string | null; ownershipStatus: "Current" | "Ended" | null; otherDescription: string | null; distanceKm: number | null;
   transitionFromPeriodId: string | null; transitionOn: string | null };
 export type TimelinePage = Page & { entries: TimelineItem[] };

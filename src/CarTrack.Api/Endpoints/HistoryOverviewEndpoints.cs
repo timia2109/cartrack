@@ -1,6 +1,7 @@
 using CarTrack.Api.Authentication;
 using CarTrack.Api.History;
 using CarTrack.Application.History;
+using CarTrack.Application.Images;
 using CarTrack.Domain.History;
 using static CarTrack.Api.Endpoints.PrivateEndpointSupport;
 
@@ -14,7 +15,7 @@ internal static class HistoryOverviewEndpoints
         endpoints.MapGet("/api/v1/history", TimelineAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
     }
 
-    private static async Task<IResult> GarageAsync(HttpContext context, IHistoryOverviewStore store, HistoryCalendar calendar,
+    private static async Task<IResult> GarageAsync(HttpContext context, IHistoryOverviewStore store, HistoryCalendar calendar, IMainVehicleImages images,
         bool? current, string? type, int? page, int? limit, CancellationToken cancellationToken)
     {
         if (GetUserId(context) is not { } userId)
@@ -27,6 +28,7 @@ internal static class HistoryOverviewEndpoints
             return Problem(400, "invalid_ownership_type");
         var today = calendar.Today;
         var result = await store.ReadGarageAsync(userId, today, current, ownershipType, (pageNumber - 1) * size, size, cancellationToken);
+        var mainImages = await images.ReadAsync(userId, result.Vehicles.Select(row => row.Vehicle.Id).ToArray(), cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
         return Results.Ok(new
         {
@@ -35,6 +37,7 @@ internal static class HistoryOverviewEndpoints
             {
                 row.Vehicle.Id, row.Vehicle.ManufacturerName, row.Vehicle.ModelName, row.Vehicle.Nickname, row.Vehicle.VehicleType,
                 row.Vehicle.BuildYear, row.Vehicle.ModelYear, row.Plate,
+                MainImageId = mainImages.TryGetValue(row.Vehicle.Id, out var imageId) ? (Guid?)imageId : null,
                 Current = row.Periods.Any(period => period.IsCurrentOn(today)),
                 Periods = row.Periods.Select(period => new
                 {
@@ -45,7 +48,7 @@ internal static class HistoryOverviewEndpoints
         });
     }
 
-    private static async Task<IResult> TimelineAsync(HttpContext context, IHistoryOverviewStore store, HistoryCalendar calendar,
+    private static async Task<IResult> TimelineAsync(HttpContext context, IHistoryOverviewStore store, HistoryCalendar calendar, IMainVehicleImages images,
         string? usageType, bool? dated, int? page, int? limit, CancellationToken cancellationToken)
     {
         if (GetUserId(context) is not { } userId)
@@ -59,10 +62,12 @@ internal static class HistoryOverviewEndpoints
         var result = await store.ReadTimelineAsync(userId, usage, dated, (pageNumber - 1) * size, size, cancellationToken);
         var today = calendar.Today;
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new { Page = pageNumber, Limit = size, result.Total, Entries = result.Entries.Select(row => TimelineEntry(row, today)) });
+        var mainImages = await images.ReadAsync(userId, result.Entries.Select(row => row.VehicleId).ToArray(), cancellationToken);
+        return Results.Ok(new { Page = pageNumber, Limit = size, result.Total, Entries = result.Entries.Select(row => TimelineEntry(row, today,
+            mainImages.TryGetValue(row.VehicleId, out var imageId) ? imageId : null)) });
     }
 
-    private static object TimelineEntry(TimelineEntry row, DateOnly today)
+    private static object TimelineEntry(TimelineEntry row, DateOnly today, Guid? mainImageId)
     {
         var start = row.StartYear is { } startYear ? new HistoricalDate(startYear, row.StartMonth, row.StartDay) : null;
         var end = row.EndYear is { } endYear ? new HistoricalDate(endYear, row.EndMonth, row.EndDay) : null;
@@ -70,7 +75,7 @@ internal static class HistoryOverviewEndpoints
             (end is null || end.Latest >= today);
         return new
         {
-            row.Id, row.VehicleId, row.ManufacturerName, row.ModelName, row.Nickname,
+            row.Id, row.VehicleId, row.ManufacturerName, row.ModelName, row.Nickname, MainImageId = mainImageId,
             Kind = row.IsDrivingEvent ? "driving" : "ownership",
             Start = HistoricalDateInput.From(start), End = HistoricalDateInput.From(end), row.OtherDescription,
             Dated = row.AnchorYear is not null, row.UsageType, row.OwnershipType,

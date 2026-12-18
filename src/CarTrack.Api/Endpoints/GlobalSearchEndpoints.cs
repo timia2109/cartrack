@@ -3,6 +3,7 @@ using CarTrack.Api.Authentication;
 using CarTrack.Api.Catalog;
 using CarTrack.Application.Catalog;
 using CarTrack.Application.History;
+using CarTrack.Application.Images;
 using CarTrack.Application.Users;
 using CarTrack.Application.Vehicles;
 using CarTrack.VehicleCatalog;
@@ -16,7 +17,7 @@ internal static class GlobalSearchEndpoints
         endpoints.MapPost("/api/v1/search", SearchAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
 
     private static async Task<IResult> SearchAsync(SearchInput input, HttpContext context, IPrivateVehicleSearch privateSearch,
-        ICatalogSearch catalog, IUserCatalogTypePreferences preferences, CatalogSyncOptions options, HistoryCalendar calendar,
+        ICatalogSearch catalog, IUserCatalogTypePreferences preferences, IMainVehicleImages images, CatalogSyncOptions options, HistoryCalendar calendar,
         CancellationToken cancellationToken)
     {
         if (GetUserId(context) is not { } userId)
@@ -34,8 +35,13 @@ internal static class GlobalSearchEndpoints
         var allowed = await preferences.ReadAsync(userId, options.ProviderKey, cancellationToken);
         var models = await catalog.SearchAsync(options.ProviderKey, allowed.Where(type => type.Enabled).Select(type => type.Id).ToArray(),
             new CatalogSearchQuery(input.Text, null, null, null, catalogPage, limit), cancellationToken);
+        var mainImages = await images.ReadAsync(userId, personal.Vehicles.Select(vehicle => vehicle.Id).ToArray(), cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new { Private = new { Page = privatePage, Limit = limit, personal.Total, personal.Vehicles },
+        return Results.Ok(new { Private = new { Page = privatePage, Limit = limit, personal.Total, Vehicles = personal.Vehicles.Select(vehicle => new
+            {
+                vehicle.Id, vehicle.ManufacturerName, vehicle.ModelName, vehicle.Nickname, vehicle.VehicleType, vehicle.BuildYear, vehicle.ModelYear, vehicle.Plate,
+                MainImageId = mainImages.TryGetValue(vehicle.Id, out var imageId) ? (Guid?)imageId : null,
+            }) },
             Catalog = new { Page = catalogPage, Limit = limit, models.Total, models.Models } });
     }
 
