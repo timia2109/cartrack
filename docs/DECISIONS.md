@@ -122,6 +122,8 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 18.12.2026 – [Review-Punkt 4](REVIEW.md#4-papierkorb-und-verschachtelte-löschvorgänge) vollständig bestätigt. Löschvorgangs-ID und Zeitpunkt erlauben die Wiederherstellung genau der gemeinsam gelöschten Kindobjekte; die vorherige Frist einzeln gelöschter Einträge bleibt erhalten.
 - 18.12.2026 – [Review-Punkt 9](REVIEW.md#9-tachokorrekturen-und-manuelle-strecken) vollständig bestätigt. Historische FIN-Formate, zeitlich überlappende Fahrten desselben Fahrzeugs und der Ersatz einer vorhandenen manuellen Strecke durch plausible Tachostände sind bewusst zu bestätigen. Rückläufige Tachostände bleiben mit Warnung speicherbar; alte manuelle Strecken werden nach einem bestätigten Ersatz nicht unbemerkt reaktiviert.
 
+- 18.12.2026 – Historische Datumsfelder mit getrennter nullable Jahr-, Monat- und Tag-Spalte in PostgreSQL speichern. Die Kombination bewahrt die vom Nutzer eingegebene Genauigkeit und erlaubt filterbare Kalendergrenzen ohne Platzhalterdaten.
+
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 
 Konkrete Endpunkte sind Vorschläge.

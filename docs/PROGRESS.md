@@ -792,5 +792,11 @@
 - Release-Build der gesamten Solution (0 Warnungen, 0 Fehler), alle 46 Unit-Tests einschließlich drei neuer Fälle bestanden. Die neue Regel ist unabhängig von Datenbank/Persistenz; die private Fahrereignis-Implementierung folgt.
 - Commit: `feat: enforce manual driving distance replacement rules`
 
+## 18.12.2026 — Etappe 3, aktualisierte Vorschau mit Suche und Typauswahl
+- Lokales Gesamtimage aus sauberem Commit-Stand der Katalogsuche mit tatsächlichen Build-Metadaten (Version 0.1.0, Git-Commit des Builds) erstellt. Vor Upgrade das bisherige Image markiert, die laufende App gestoppt, die Testdatenbank einschließlich Katalog als geschütztes Custom-Archiv außerhalb von Git gesichert, Archiv und Wiederherstellung in separater Datenbank geprüft. Acht Migrationen, angewandtes Release v2.165.0, invalidierte Restore-Sitzungen sowie Readiness des alten Images verifiziert. Nur eigens angelegte Restore-Ressourcen anschließend entfernt.
+- Neue Vorschau mit der bestehenden Testdatenbank erfolgreich gestartet. Neun Migrationen, `/health/ready` HTTP 200, anonyme Suche HTTP 401. Release v2.165.0, 27 Evidenz-Quelllücken und 51.856 aktive Modelle blieben erhalten. Der Betreiber kann die neue Suche in seiner bereits eingerichteten Keycloak-Vorschau nutzen.
+- Nutzer bestätigt getrennte nullable Jahr-, Monat- und Tag-Spalten pro historischem Datumsfeld. DECISIONS und DATA-MODEL ergänzt; private Fahrzeugpersistenz folgt.
+- Commit: `chore: record catalog search preview and date storage decision`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

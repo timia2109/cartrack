@@ -65,7 +65,7 @@ Pro Messgröße wird ein Wert gespeichert. Leistung und Ladeleistung in kW, Batt
 Bei Eingabe in metrischen PS oder Litern rechnet CarTrack in die Speichereinheit um (1 PS = 0,73549875 kW, 1 l = 1.000 cm³). Rundung für die Anzeige darf den gespeicherten Wert nicht verändern.
 
 ## Baujahr, Modelljahr und Erstzulassung
-Alle drei Angaben sind unabhängig und optional. Baujahr und Modelljahr sind Jahreszahlen. Das Modelljahr kann auch ohne Katalogreferenz erfasst werden. Die Erstzulassung behält beim Speichern, Lesen und Bearbeiten die eingegebene Genauigkeit (Jahr, Monat mit Jahr oder vollständiges Datum). Fehlende Bestandteile bleiben unbekannt. Kein Feld wird aus einem anderen abgeleitet.
+Alle drei Angaben sind unabhängig und optional. Baujahr und Modelljahr sind Jahreszahlen. Das Modelljahr kann auch ohne Katalogreferenz erfasst werden. Die Erstzulassung behält beim Speichern, Lesen und Bearbeiten die eingegebene Genauigkeit (Jahr, Monat mit Jahr oder vollständiges Datum). Fehlende Bestandteile bleiben unbekannt. Kein Feld wird aus einem anderen abgeleitet. Historische Datumsfelder erhalten jeweils getrennte nullable Jahr-, Monat- und Tag-Spalten. Datenbank-Constraints stellen gültige Komponenten und deren Hierarchie sicher; die fachliche Datumsgenauigkeit wird ohne Ersatzdatum gespeichert.
 
 ## Zeitintervalle und Identität
 - Bei Fahrereignissen, Besitz- und Kennzeichenzeiträumen sowie Erstzulassung die Genauigkeit je Datumsangabe erhalten (Jahr, Monat mit Jahr oder vollständiger Tag). Ein ungenaues Datum beschreibt einen unbekannten Tag innerhalb des angegebenen Monats oder Jahres. Es belegt keine durchgehende Gültigkeit für den gesamten Monat oder das gesamte Jahr.
