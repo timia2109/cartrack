@@ -859,3 +859,8 @@ Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsäch
 - Migration `AddVehicleTechnicalDetails` ergänzt einen optionalen, privat zugeordneten Datensatz je Fahrzeug. Nullable metrische Werte mit Dezimalpräzision, unabhängige Antriebs-/Getriebekategorien, mehrere eindeutige Energieträger als PostgreSQL-Textarray und separate Freitextfelder pro Sonstige-Kategorie. Eigentümerbezogener Composite-FK, UUIDv7-Version und Datenbank-Constraints gegen negative Messwerte oder unzulässige Kategorien. Endgültiges Löschen des Fahrzeugs entfernt das technische Profil.
 - Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Alle 302 .NET-Tests inklusive realer Referenzen und Containerwechsel bestanden. Zwei Domain-Fälle und ein realer PostgreSQL-Test für Mischantrieb, unbekannte Werte, getrennte Freitexte, Fremd-FK, negative Werte und doppelte Energiearten bestanden.
 - Commit: `feat: persist vehicle technical details`
+
+## 18.12.2026 — Etappe 4, geschützte technische Profil-API
+- Technische Details unabhängig vom privaten Fahrzeugprofil anlegen, lesen und aktualisieren. Eigene ETag-Version, CSRF, Fahrzeugzeilen-Sperre und nur eigener aktiver Fahrzeugbezug. Enum-Kategorien im JSON als benannte Werte, alle Felder und (bei mehreren Energieträgern) die Liste wieder leerbar.
+- Release-Build (0 Warnungen, 0 Fehler), alle 303 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Reale Keycloak-API-Prüfung mit Plug-in-Hybrid, zwei Energieträgern, fehlenden Kategorien, null/Dezimalwerten, Version, CSRF und fremdem Admin-Konto.
+- Commit: `feat: add private technical details endpoints`

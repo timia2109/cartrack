@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.Catalog;
 using CarTrack.Api.Endpoints;
@@ -6,6 +8,7 @@ using CarTrack.Api.Health;
 using CarTrack.Api.History;
 using CarTrack.Application.Authentication;
 using CarTrack.Infrastructure.Persistence;
+using CarTrack.Domain.Vehicles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
@@ -26,6 +29,13 @@ builder.Logging.AddFilter("Microsoft.IdentityModel", LogLevel.None);
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
 builder.Logging.AddFilter("Npgsql", LogLevel.None);
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<PowertrainType>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<EnergySource>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<TransmissionType>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<VehicleDriveType>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+});
 builder.Services.AddExceptionHandler<SanitizedExceptionHandler>();
 builder.Services.AddCarTrackPersistence();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -76,6 +86,7 @@ app.MapAuthenticationEndpoints();
 app.MapAdminEndpoints();
 app.MapCatalogEndpoints();
 app.MapVehicleEndpoints();
+app.MapVehicleTechnicalDetailsEndpoints();
 app.MapVehicleLookupEndpoints();
 app.MapCountryPreferenceEndpoints();
 app.MapDrivingEventEndpoints();

@@ -547,6 +547,59 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.NotEqual(id, (await otherVin.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("vinVehicle").GetProperty("id").GetGuid());
     }
 
+    [Fact]
+    public async Task TechnicalDetailsKeepOptionalCategoriesAndRejectForeignAndStaleWrites()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var userLogin = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        var userCsrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        using var vehicle = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles",
+            new { manufacturerName = "Example", modelName = "Fixture" }, userCsrf);
+        Assert.Equal(HttpStatusCode.Created, vehicle.StatusCode);
+        var id = (await vehicle.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("id").GetGuid();
+        var route = $"/api/v1/vehicles/{id}/technical-details";
+        using (var absent = await user.GetAsync(route, CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, absent.StatusCode);
+        var profile = new { powertrainType = "plugInHybrid", energySources = new[] { "gasoline", "electricity" }, powerKw = 120.5m };
+        using (var foreignCreate = await WriteVehicleAsync(admin, HttpMethod.Post, route, profile, adminCsrf))
+            Assert.Equal(HttpStatusCode.NotFound, foreignCreate.StatusCode);
+        using (var bad = await WriteVehicleAsync(user, HttpMethod.Post, route, new { powertrainType = 1 }, userCsrf))
+            Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        using (var noCsrf = await WriteVehicleAsync(user, HttpMethod.Post, route, profile, null))
+            Assert.Equal(HttpStatusCode.BadRequest, noCsrf.StatusCode);
+        using var created = await WriteVehicleAsync(user, HttpMethod.Post, route, profile, userCsrf);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var version = created.Headers.ETag!.Tag;
+        using (var foreign = await admin.GetAsync(route, CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        using (var duplicate = await WriteVehicleAsync(user, HttpMethod.Post, route, profile, userCsrf))
+            Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        var saved = (await user.GetFromJsonAsync<JsonElement>(route, CancellationToken)).GetProperty("profile");
+        Assert.Equal("plugInHybrid", saved.GetProperty("powertrainType").GetString());
+        Assert.Equal(120.5m, saved.GetProperty("powerKw").GetDecimal());
+        Assert.Equal(new[] { "gasoline", "electricity" }, saved.GetProperty("energySources").EnumerateArray().Select(value => value.GetString()));
+        Assert.Equal(JsonValueKind.Null, saved.GetProperty("driveType").ValueKind);
+        Assert.Equal(JsonValueKind.Null, saved.GetProperty("transmission").ValueKind);
+        using (var missingVersion = await WriteVehicleAsync(user, HttpMethod.Put, route, profile, userCsrf))
+            Assert.Equal(HttpStatusCode.PreconditionRequired, missingVersion.StatusCode);
+        using var updated = await WriteVehicleAsync(user, HttpMethod.Put, route,
+            new { transmission = "other", otherTransmissionDescription = "Experimental", profile.energySources }, userCsrf, version);
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        Assert.NotEqual(version, updated.Headers.ETag!.Tag);
+        using (var stale = await WriteVehicleAsync(user, HttpMethod.Put, route, profile, userCsrf, version))
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        using (var foreignWrite = await WriteVehicleAsync(admin, HttpMethod.Put, route, profile, adminCsrf, updated.Headers.ETag.Tag))
+            Assert.Equal(HttpStatusCode.NotFound, foreignWrite.StatusCode);
+        saved = (await user.GetFromJsonAsync<JsonElement>(route, CancellationToken)).GetProperty("profile");
+        Assert.Equal("Experimental", saved.GetProperty("otherTransmissionDescription").GetString());
+        Assert.Equal(JsonValueKind.Null, saved.GetProperty("powerKw").ValueKind);
+    }
+
     private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,
         string? csrf, string? version = null)
     {
