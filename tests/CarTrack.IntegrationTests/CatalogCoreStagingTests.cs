@@ -60,6 +60,19 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
         Assert.Equal(result.MissingEvidenceSources, await db.CatalogEvidence.LongCountAsync(row => row.SourceId == null, CancellationToken));
 
         await transaction.CommitAsync(CancellationToken);
+
+        if (manifest.Version == "2.155.0")
+        {
+            var types = await db.CatalogVehicleTypes.Where(type => type.ExternalId == 2).Select(type => type.Id).ToArrayAsync(CancellationToken);
+            var search = scope.ServiceProvider.GetRequiredService<ICatalogSearch>();
+            var first = await search.SearchAsync("reference-fixture", types,
+                new CatalogSearchQuery("audi a4", null, null, null, 1, 1), CancellationToken);
+            Assert.Equal("A4", Assert.Single(first.Models).Name);
+            var second = await search.SearchAsync("reference-fixture", types,
+                new CatalogSearchQuery("audi a4", null, null, null, 2, 1), CancellationToken);
+            Assert.Equal(first.Total, second.Total);
+            Assert.NotEqual(first.Models[0].Id, Assert.Single(second.Models).Id);
+        }
     }
 
     [Fact(Skip = "Set both CARTRACK_TEST_METERAPP_PREVIOUS_SNAPSHOT and CARTRACK_TEST_METERAPP_SNAPSHOT to verified consecutive releases.",

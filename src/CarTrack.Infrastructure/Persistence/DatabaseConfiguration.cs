@@ -24,6 +24,7 @@ public static class DatabaseConfiguration
         services.AddScoped<ICatalogDelta, PostgresCatalogDelta>();
         services.AddScoped<ICatalogSyncStateStore, PostgresCatalogSyncStateStore>();
         services.AddScoped<ICatalogModelReader, PostgresCatalogModelReader>();
+        services.AddScoped<ICatalogSearch, PostgresCatalogSearch>();
         services.AddScoped<IUserProvisioner, PostgresUserProvisioner>();
         services.AddScoped<IUserLanguagePreferences, PostgresUserLanguagePreferences>();
         return services;
