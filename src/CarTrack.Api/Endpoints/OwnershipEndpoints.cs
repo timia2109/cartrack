@@ -179,7 +179,7 @@ internal static class OwnershipEndpoints
             ? value : throw new HistoryValidationException(code);
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-    private sealed record OwnershipInput
+    internal sealed record OwnershipInput
     {
         public HistoricalDateInput? From { get; init; }
         public HistoricalDateInput? Until { get; init; }

@@ -19,6 +19,15 @@ public sealed class OwnershipService(IOwnershipStore store, IVehicleHistoryLock 
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null)
             return null;
+        var result = await WritePeriodWithinTransactionAsync(userId, vehicleId, periodId, version, profile, confirmFrom, confirmTo, cancellationToken);
+        if (result is not null)
+            await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    internal async Task<OwnershipWriteResult?> WritePeriodWithinTransactionAsync(Guid userId, Guid vehicleId, Guid? periodId,
+        Guid? version, OwnershipProfile profile, Guid? confirmFrom, Guid? confirmTo, CancellationToken cancellationToken)
+    {
         var periods = await store.LoadActiveAsync(userId, vehicleId, cancellationToken);
         var now = timeProvider.GetUtcNow();
         var period = periodId is { } id ? periods.SingleOrDefault(row => row.Id == id) : OwnershipPeriod.Create(userId, vehicleId, profile, now);
@@ -34,7 +43,6 @@ public sealed class OwnershipService(IOwnershipStore store, IVehicleHistoryLock 
             store.Add(period);
         await store.SaveAsync(cancellationToken);
         var readings = await store.LoadReadingsAsync(userId, period.Id, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return new OwnershipWriteResult(new OwnershipDetails(period, readings), plan.Warnings);
     }
 

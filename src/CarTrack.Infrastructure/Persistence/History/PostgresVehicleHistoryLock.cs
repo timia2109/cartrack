@@ -1,12 +1,29 @@
 using CarTrack.Application.History;
+using CarTrack.Application.Vehicles;
 using CarTrack.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CarTrack.Infrastructure.Persistence.History;
 
-internal sealed class PostgresVehicleHistoryLock(CarTrackDbContext db) : IVehicleHistoryLock
+internal sealed class PostgresVehicleHistoryLock(CarTrackDbContext db, IVehicleStore vehicles) : IVehicleHistoryLock
 {
+    public async Task<IVehicleHistoryTransaction> BeginNewAsync(Vehicle vehicle, CancellationToken cancellationToken)
+    {
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            vehicles.Add(vehicle);
+            await vehicles.SaveAsync(vehicle, cancellationToken);
+            return new HistoryTransaction(transaction, vehicle);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
+    }
+
     public async Task<IVehicleHistoryTransaction?> TryLockAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken,
         bool includeDeleted = false)
     {

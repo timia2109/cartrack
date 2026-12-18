@@ -18,12 +18,18 @@ public sealed class VehicleService(IVehicleStore store, ICatalogModelReader cata
     public async Task<VehicleWriteResult> CreateAsync(Guid userId, VehicleProfile profile, bool confirmHistoricalVin,
         CancellationToken cancellationToken)
     {
+        var result = await PrepareNewAsync(userId, profile, confirmHistoricalVin, cancellationToken);
+        store.Add(result.Vehicle);
+        await store.SaveAsync(result.Vehicle, cancellationToken);
+        return result;
+    }
+
+    internal async Task<VehicleWriteResult> PrepareNewAsync(Guid userId, VehicleProfile profile, bool confirmHistoricalVin,
+        CancellationToken cancellationToken)
+    {
         var prepared = await PrepareProfileAsync(profile, null, cancellationToken);
         var warnings = ValidateDates(prepared);
-        var vehicle = Vehicle.Create(userId, prepared, timeProvider.GetUtcNow(), confirmHistoricalVin);
-        store.Add(vehicle);
-        await store.SaveAsync(vehicle, cancellationToken);
-        return new VehicleWriteResult(vehicle, warnings);
+        return new VehicleWriteResult(Vehicle.Create(userId, prepared, timeProvider.GetUtcNow(), confirmHistoricalVin), warnings);
     }
 
     public async Task<VehicleWriteResult?> UpdateAsync(Guid userId, Guid vehicleId, Guid version, VehicleProfile profile,

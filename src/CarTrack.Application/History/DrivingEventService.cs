@@ -18,12 +18,19 @@ public sealed class DrivingEventService(IDrivingEventStore store, IVehicleHistor
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null)
             return null;
+        var result = await CreateWithinTransactionAsync(userId, vehicleId, profile, confirmManualReplacement, confirmOverlap, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    internal async Task<DrivingEventWriteResult> CreateWithinTransactionAsync(Guid userId, Guid vehicleId, DrivingEventProfile profile,
+        bool confirmManualReplacement, bool confirmOverlap, CancellationToken cancellationToken)
+    {
         ValidateDates(profile);
         var overlapping = await CheckOverlapAsync(userId, vehicleId, profile, null, confirmOverlap, cancellationToken);
         var entry = DrivingEvent.Create(userId, vehicleId, profile, timeProvider.GetUtcNow(), confirmManualReplacement, overlapping);
         store.Add(entry);
         await store.SaveAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return Result(entry);
     }
 

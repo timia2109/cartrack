@@ -864,3 +864,8 @@ Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsäch
 - Technische Details unabhängig vom privaten Fahrzeugprofil anlegen, lesen und aktualisieren. Eigene ETag-Version, CSRF, Fahrzeugzeilen-Sperre und nur eigener aktiver Fahrzeugbezug. Enum-Kategorien im JSON als benannte Werte, alle Felder und (bei mehreren Energieträgern) die Liste wieder leerbar.
 - Release-Build (0 Warnungen, 0 Fehler), alle 303 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Reale Keycloak-API-Prüfung mit Plug-in-Hybrid, zwei Energieträgern, fehlenden Kategorien, null/Dezimalwerten, Version, CSRF und fremdem Admin-Konto.
 - Commit: `feat: add private technical details endpoints`
+
+## 18.12.2026 — Etappe 4, atomare Schnellaufnahme
+- Eine geschützte Anfrage erfasst ein neues oder explizit ausgewähltes eigenes Fahrzeug zusammen mit einer Fahrt oder einem Besitzzeitraum. Optional eine einzelne bestätigte Kennzeichenzuordnung oder bei einer Fahrt eine Beobachtung. Die bestehende Datums-, VIN-, Besitz-, Fahrstrecken-, Überschneidungs- und Kennzeichenprüfung wird innerhalb einer gemeinsamen Transaktion angewendet. Katalogauflösung erfolgt vor dem privaten Schreibvorgang.
+- Release-Build (0 Warnungen, 0 Fehler), alle 304 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Reale PostgreSQL-/Keycloak-Prüfung bestätigt Rollback eines neuen Fahrzeugs und Kinder bei Kennzeichenkonflikt, ungültigem Zeitraum und fehlendem Kennzeichenbezug. Explizite Fahrzeugauswahl, undatierte Minimalerfassung und Verweigerung fremder Admin-Zugriffe geprüft.
+- Commit: `feat: add atomic vehicle capture`

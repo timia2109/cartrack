@@ -19,6 +19,17 @@ public sealed class PlateService(IPlateStore store, IVehicleHistoryLock historyL
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null)
             return null;
+        var result = await WriteAssignmentWithinTransactionAsync(userId, vehicleId, assignmentId, version, selection, profile,
+            confirmFrom, confirmTo, cancellationToken);
+        if (result is not null)
+            await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    internal async Task<PlateAssignmentWriteResult?> WriteAssignmentWithinTransactionAsync(Guid userId, Guid vehicleId,
+        Guid? assignmentId, Guid? version, PlateSelection selection, PlateAssignmentProfile profile, Guid? confirmFrom, Guid? confirmTo,
+        CancellationToken cancellationToken)
+    {
         var vehicleAssignments = await store.LoadVehicleAssignmentsAsync(userId, vehicleId, cancellationToken);
         if (vehicleAssignments is null)
             return null;
@@ -47,7 +58,6 @@ public sealed class PlateService(IPlateStore store, IVehicleHistoryLock historyL
         if (assignmentId is null)
             store.Add(assignment);
         await store.SaveAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return new PlateAssignmentWriteResult(new PlateAssignmentDetail(assignment, plate), plan.Warnings);
     }
 
@@ -55,7 +65,18 @@ public sealed class PlateService(IPlateStore store, IVehicleHistoryLock historyL
         PlateSelection selection, CancellationToken cancellationToken)
     {
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
-        if (transaction is null || await store.FindActiveEventAsync(userId, vehicleId, eventId, cancellationToken) is null)
+        if (transaction is null)
+            return null;
+        var result = await WriteObservationWithinTransactionAsync(userId, vehicleId, eventId, observationId, version, selection, cancellationToken);
+        if (result is not null)
+            await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    internal async Task<PlateObservationDetail?> WriteObservationWithinTransactionAsync(Guid userId, Guid vehicleId, Guid eventId,
+        Guid? observationId, Guid? version, PlateSelection selection, CancellationToken cancellationToken)
+    {
+        if (await store.FindActiveEventAsync(userId, vehicleId, eventId, cancellationToken) is null)
             return null;
         var observations = await store.LoadObservationsAsync(userId, eventId, cancellationToken);
         var observation = observationId is { } id ? observations.SingleOrDefault(row => row.Id == id) : null;
@@ -81,7 +102,6 @@ public sealed class PlateService(IPlateStore store, IVehicleHistoryLock historyL
             observation.ChangePlate(plate.Id, now);
         }
         await store.SaveAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return new PlateObservationDetail(observation, plate);
     }
 }

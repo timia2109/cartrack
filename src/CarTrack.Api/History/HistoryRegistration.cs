@@ -23,6 +23,7 @@ internal static class HistoryRegistration
             TimeZoneInfo.FindSystemTimeZoneById(provider.GetRequiredService<IOptions<HistoryOptions>>().Value.TimeZone)));
         services.AddScoped<VehicleService>();
         services.AddScoped<VehicleLookupService>();
+        services.AddScoped<VehicleCaptureService>();
         services.AddScoped<VehicleTechnicalDetailsService>();
         services.AddScoped<DrivingEventService>();
         services.AddScoped<OwnershipService>();

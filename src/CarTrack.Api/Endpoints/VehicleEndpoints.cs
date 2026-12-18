@@ -117,7 +117,7 @@ internal static class VehicleEndpoints
     };
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-    private sealed record VehicleInput
+    internal sealed record VehicleInput
     {
         public required string ManufacturerName { get; init; }
         public required string ModelName { get; init; }

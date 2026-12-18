@@ -600,6 +600,70 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(JsonValueKind.Null, saved.GetProperty("powerKw").ValueKind);
     }
 
+    [Fact]
+    public async Task CaptureRollsBackVehicleHistoryAndPlateOnConflictsAndReusesExplicitVehicle()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var userLogin = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        var csrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        const string route = "/api/v1/vehicles/capture";
+        var profile = new { manufacturerName = "Example", modelName = "Fixture" };
+        var owned = new { status = "Current", type = "Ownership", from = new { year = 2020, month = 1, day = 1 } };
+        var firstPlate = new { countryCode = "DE", displayValue = "ZZ-FX 42" };
+        var assignment = new { plate = firstPlate, validFrom = new { year = 2020, month = 1, day = 1 }, isPrimary = true };
+        using var created = await WriteVehicleAsync(user, HttpMethod.Post, route, new { newVehicle = profile, ownership = owned, assignment }, csrf);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var first = await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var firstId = first.GetProperty("vehicleId").GetGuid();
+        Assert.NotEqual(Guid.Empty, first.GetProperty("ownershipPeriodId").GetGuid());
+        Assert.NotEqual(Guid.Empty, first.GetProperty("plateAssignmentId").GetGuid());
+        using (var conflict = await WriteVehicleAsync(user, HttpMethod.Post, route, new { newVehicle = profile, ownership = owned, assignment }, csrf))
+            Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+        var invalidAssignment = new
+        {
+            plate = new { countryCode = "DE", displayValue = "ZZ-FX 43" }, validFrom = new { year = 2020, month = 2, day = 1 },
+            validUntil = new { year = 2020, month = 1, day = 1 },
+        };
+        using (var invalid = await WriteVehicleAsync(user, HttpMethod.Post, route,
+            new { newVehicle = profile, driving = new { }, assignment = invalidAssignment }, csrf))
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using (var missing = await WriteVehicleAsync(user, HttpMethod.Post, route,
+            new { newVehicle = profile, driving = new { }, observation = new { existingId = Guid.CreateVersion7() } }, csrf))
+            Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            Assert.Equal(1, await db.Vehicles.CountAsync(CancellationToken));
+            Assert.Equal(1, await db.OwnershipPeriods.CountAsync(CancellationToken));
+            Assert.Equal(1, await db.PlateAssignments.CountAsync(CancellationToken));
+            Assert.Equal(1, await db.LicensePlates.CountAsync(CancellationToken));
+            Assert.Empty(await db.DrivingEvents.ToArrayAsync(CancellationToken));
+        }
+        using (var foreign = await WriteVehicleAsync(admin, HttpMethod.Post, route,
+            new { existingVehicleId = firstId, driving = new { } }, adminCsrf))
+            Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        using var driven = await WriteVehicleAsync(user, HttpMethod.Post, route,
+            new { existingVehicleId = firstId, driving = new { date = new { year = 2021, month = 2, day = 1 } }, observation = firstPlate }, csrf);
+        Assert.Equal(HttpStatusCode.Created, driven.StatusCode);
+        var driving = await driven.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(firstId, driving.GetProperty("vehicleId").GetGuid());
+        Assert.NotEqual(Guid.Empty, driving.GetProperty("drivingEventId").GetGuid());
+        Assert.NotEqual(Guid.Empty, driving.GetProperty("plateObservationId").GetGuid());
+        using (var minimal = await WriteVehicleAsync(user, HttpMethod.Post, route, new { newVehicle = profile, driving = new { } }, csrf))
+            Assert.Equal(HttpStatusCode.Created, minimal.StatusCode);
+        await using var finalScope = host.Services.CreateAsyncScope();
+        var finalDb = finalScope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        Assert.Equal(2, await finalDb.Vehicles.CountAsync(CancellationToken));
+        Assert.Equal(2, await finalDb.DrivingEvents.CountAsync(CancellationToken));
+        Assert.Equal(1, await finalDb.PlateObservations.CountAsync(CancellationToken));
+        Assert.Equal(1, await finalDb.LicensePlates.CountAsync(CancellationToken));
+    }
+
     private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,
         string? csrf, string? version = null)
     {

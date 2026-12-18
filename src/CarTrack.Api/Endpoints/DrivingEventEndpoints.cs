@@ -116,7 +116,7 @@ internal static class DrivingEventEndpoints
     }
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-    private sealed record DrivingEventInput
+    internal sealed record DrivingEventInput
     {
         public HistoricalDateInput? Date { get; init; }
         public HistoricalDateInput? EndDate { get; init; }

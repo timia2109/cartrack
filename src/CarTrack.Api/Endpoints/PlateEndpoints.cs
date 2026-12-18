@@ -184,7 +184,7 @@ internal static class PlateEndpoints
     };
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-    private sealed record PlateInput
+    internal sealed record PlateInput
     {
         public Guid? ExistingId { get; init; }
         public string? CountryCode { get; init; }
@@ -193,7 +193,7 @@ internal static class PlateEndpoints
     }
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-    private sealed record AssignmentInput
+    internal sealed record AssignmentInput
     {
         public required PlateInput Plate { get; init; }
         public required HistoricalDateInput ValidFrom { get; init; }
