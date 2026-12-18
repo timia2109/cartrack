@@ -5,7 +5,7 @@ namespace CarTrack.Domain.Vehicles;
 public sealed class HistoricalVinConfirmationRequiredException()
     : InvalidOperationException("Saving a non-modern vehicle identification number requires confirmation.");
 
-public sealed class Vehicle
+public sealed class Vehicle : IRecyclableHistoryEntry
 {
     private Vehicle() { }
 

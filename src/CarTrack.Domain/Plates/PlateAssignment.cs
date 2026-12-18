@@ -11,7 +11,7 @@ public sealed record PlateAssignmentProfile
 
 public sealed record PlateTransition(Guid PreviousAssignmentId, DateOnly Day);
 
-public sealed class PlateAssignment
+public sealed class PlateAssignment : IRecyclableHistoryEntry
 {
     private PlateAssignment() { }
 

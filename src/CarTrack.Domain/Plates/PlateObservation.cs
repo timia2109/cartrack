@@ -1,7 +1,9 @@
+using CarTrack.Domain.History;
+
 namespace CarTrack.Domain.Plates;
 
 // The vehicle and observed date belong to the referenced driving event, not to an inferred validity interval.
-public sealed class PlateObservation
+public sealed class PlateObservation : IRecyclableHistoryEntry
 {
     private PlateObservation() { }
 

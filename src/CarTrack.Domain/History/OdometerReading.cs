@@ -4,7 +4,7 @@ public enum OdometerReadingKind { Takeover, Intermediate, Return }
 
 public sealed record OdometerReadingProfile(decimal Kilometers, OdometerReadingKind Kind, HistoricalDate? Date);
 
-public sealed class OdometerReading
+public sealed class OdometerReading : IRecyclableHistoryEntry
 {
     private OdometerReading() { }
 

@@ -770,6 +770,87 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(0, (await admin.GetFromJsonAsync<JsonElement>("/api/v1/history", CancellationToken)).GetProperty("total").GetInt64());
     }
 
+    [Fact]
+    public async Task RecycleBinGroupsOnlyActiveChildrenAndRejectsChangedPreview()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var userLogin = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        var csrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        const string capture = "/api/v1/vehicles/capture";
+        var profile = new { manufacturerName = "Example", modelName = "Fixture", vin = "FIKTIV 123", confirmHistoricalVin = true };
+        var plate = new { countryCode = "DE", displayValue = "ZZ-FX 46" };
+        var assignment = new { plate, validFrom = new { year = 2020, month = 1, day = 1 } };
+        var ownership = new { status = "Current", type = "Ownership" };
+        using var created = await WriteVehicleAsync(user, HttpMethod.Post, capture, new { newVehicle = profile, ownership, assignment }, csrf);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("vehicleId").GetGuid();
+        var route = $"/api/v1/vehicles/{id}";
+        using var firstTrip = await WriteVehicleAsync(user, HttpMethod.Post, capture, new { existingVehicleId = id, driving = new { }, observation = plate }, csrf);
+        Assert.Equal(HttpStatusCode.Created, firstTrip.StatusCode);
+        var trip = await firstTrip.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var eventId = trip.GetProperty("drivingEventId").GetGuid();
+        var observationId = trip.GetProperty("plateObservationId").GetGuid();
+        using var observedPreview = await user.GetAsync($"{route}/deletion-preview?kind=PlateObservation&id={observationId}", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, observedPreview.StatusCode);
+        using (var wrongParent = await WriteVehicleAsync(user, HttpMethod.Delete, $"{route}/driving-events/{Guid.CreateVersion7()}/plate-observations/{observationId}",
+            new { }, csrf, observedPreview.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.NotFound, wrongParent.StatusCode);
+        using var eventPreview = await user.GetAsync($"{route}/deletion-preview?kind=DrivingEvent&id={eventId}", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, eventPreview.StatusCode);
+        var eventCounts = (await eventPreview.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("counts");
+        Assert.Equal(1, eventCounts.GetProperty("drivingEvents").GetInt32());
+        Assert.Equal(1, eventCounts.GetProperty("plateObservations").GetInt32());
+        using (var delete = await WriteVehicleAsync(user, HttpMethod.Delete, $"{route}/driving-events/{eventId}", new { }, csrf, eventPreview.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        var bin = await user.GetFromJsonAsync<JsonElement>("/api/v1/recycle-bin", CancellationToken);
+        Assert.Equal(1, bin.GetProperty("total").GetInt64());
+        var independent = bin.GetProperty("entries")[0];
+        Assert.Equal(eventId, independent.GetProperty("id").GetGuid());
+        var operation = independent.GetProperty("operationId").GetGuid();
+        var deletedAt = independent.GetProperty("deletedAt").GetDateTimeOffset();
+        Assert.Equal(deletedAt.AddDays(30), independent.GetProperty("expiresAt").GetDateTimeOffset());
+        using var oldPreview = await user.GetAsync($"{route}/deletion-preview", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, oldPreview.StatusCode);
+        using var secondTrip = await WriteVehicleAsync(user, HttpMethod.Post, capture, new { existingVehicleId = id, driving = new { } }, csrf);
+        Assert.Equal(HttpStatusCode.Created, secondTrip.StatusCode);
+        using var details = await WriteVehicleAsync(user, HttpMethod.Post, $"{route}/technical-details", new { powerKw = 120 }, csrf);
+        Assert.Equal(HttpStatusCode.Created, details.StatusCode);
+        using (var stale = await WriteVehicleAsync(user, HttpMethod.Delete, route, new { }, csrf, oldPreview.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        using (var foreign = await admin.GetAsync($"{route}/deletion-preview", CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        using var preview = await user.GetAsync($"{route}/deletion-preview", CancellationToken);
+        var counts = (await preview.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("counts");
+        Assert.Equal(1, counts.GetProperty("drivingEvents").GetInt32());
+        Assert.Equal(1, counts.GetProperty("ownershipPeriods").GetInt32());
+        Assert.Equal(1, counts.GetProperty("plateAssignments").GetInt32());
+        Assert.Equal(0, counts.GetProperty("plateObservations").GetInt32());
+        Assert.Equal(1, counts.GetProperty("technicalProfiles").GetInt32());
+        using (var deleted = await WriteVehicleAsync(user, HttpMethod.Delete, route, new { }, csrf, preview.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        bin = await user.GetFromJsonAsync<JsonElement>("/api/v1/recycle-bin", CancellationToken);
+        Assert.Equal(2, bin.GetProperty("total").GetInt64());
+        independent = bin.GetProperty("entries").EnumerateArray().Single(row => row.GetProperty("id").GetGuid() == eventId);
+        Assert.Equal(operation, independent.GetProperty("operationId").GetGuid());
+        Assert.Equal(deletedAt, independent.GetProperty("deletedAt").GetDateTimeOffset());
+        Assert.Equal(id, independent.GetProperty("blockedById").GetGuid());
+        var root = bin.GetProperty("entries").EnumerateArray().Single(row => row.GetProperty("id").GetGuid() == id);
+        Assert.NotEqual(operation, root.GetProperty("operationId").GetGuid());
+        Assert.Equal(0, (await user.GetFromJsonAsync<JsonElement>("/api/v1/garage", CancellationToken)).GetProperty("total").GetInt64());
+        Assert.Equal(0, (await user.GetFromJsonAsync<JsonElement>("/api/v1/history", CancellationToken)).GetProperty("total").GetInt64());
+        Assert.Equal(0, (await admin.GetFromJsonAsync<JsonElement>("/api/v1/recycle-bin", CancellationToken)).GetProperty("total").GetInt64());
+        using (var search = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/search", new { text = "FIKTIV 123" }, csrf))
+            Assert.Equal(0, (await search.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("private").GetProperty("total").GetInt64());
+        using (var technical = await user.GetAsync($"{route}/technical-details", CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, technical.StatusCode);
+        using var reused = await WriteVehicleAsync(user, HttpMethod.Post, capture, new { newVehicle = profile, ownership, assignment }, csrf);
+        Assert.Equal(HttpStatusCode.Created, reused.StatusCode);
+    }
+
     private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,
         string? csrf, string? version = null)
     {

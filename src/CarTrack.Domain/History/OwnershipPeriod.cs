@@ -18,7 +18,7 @@ public sealed record OwnershipProfile
 
 public sealed record OwnershipTransition(Guid PreviousPeriodId, DateOnly Day);
 
-public sealed class OwnershipPeriod
+public sealed class OwnershipPeriod : IRecyclableHistoryEntry
 {
     private OwnershipPeriod() { }
 

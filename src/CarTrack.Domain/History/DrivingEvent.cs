@@ -18,7 +18,7 @@ public sealed record DrivingEventProfile
     public string? Notes { get; init; }
 }
 
-public sealed class DrivingEvent
+public sealed class DrivingEvent : IRecyclableHistoryEntry
 {
     private DrivingEvent() { }
 

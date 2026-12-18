@@ -1,11 +1,13 @@
 using CarTrack.Application.Catalog;
 using CarTrack.Application.History;
 using CarTrack.Application.Plates;
+using CarTrack.Application.RecycleBin;
 using CarTrack.Application.Users;
 using CarTrack.Application.Vehicles;
 using CarTrack.Infrastructure.Persistence.Catalog;
 using CarTrack.Infrastructure.Persistence.History;
 using CarTrack.Infrastructure.Persistence.Plates;
+using CarTrack.Infrastructure.Persistence.RecycleBin;
 using CarTrack.Infrastructure.Persistence.Users;
 using CarTrack.Infrastructure.Persistence.Vehicles;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +39,7 @@ public static class DatabaseConfiguration
         services.AddScoped<IVehicleStore, PostgresVehicleStore>();
         services.AddScoped<IVehicleLookupStore, PostgresVehicleLookupStore>();
         services.AddScoped<IPrivateVehicleSearch, PostgresPrivateVehicleSearch>();
+        services.AddScoped<IRecycleBinStore, PostgresRecycleBinStore>();
         services.AddScoped<IVehicleTechnicalDetailsStore, PostgresVehicleTechnicalDetailsStore>();
         services.AddScoped<IVehicleHistoryLock, PostgresVehicleHistoryLock>();
         services.AddScoped<IHistoryOverviewStore, PostgresHistoryOverviewStore>();
