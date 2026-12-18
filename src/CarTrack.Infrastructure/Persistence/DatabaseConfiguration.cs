@@ -38,6 +38,7 @@ public static class DatabaseConfiguration
         services.AddScoped<IVehicleLookupStore, PostgresVehicleLookupStore>();
         services.AddScoped<IVehicleTechnicalDetailsStore, PostgresVehicleTechnicalDetailsStore>();
         services.AddScoped<IVehicleHistoryLock, PostgresVehicleHistoryLock>();
+        services.AddScoped<IHistoryOverviewStore, PostgresHistoryOverviewStore>();
         services.AddScoped<IDrivingEventStore, PostgresDrivingEventStore>();
         services.AddScoped<IOwnershipStore, PostgresOwnershipStore>();
         services.AddScoped<IPlateStore, PostgresPlateStore>();

@@ -36,6 +36,7 @@ internal static class VehicleEndpoints
             {
                 vehicle.Id, vehicle.Version, vehicle.ManufacturerName, vehicle.ModelName, vehicle.VehicleType,
                 vehicle.Nickname, vehicle.ModelYear, vehicle.BuildYear, vehicle.UpdatedAt,
+                Plate = result.Plates.GetValueOrDefault(vehicle.Id),
             }),
         });
     }

@@ -10,7 +10,7 @@ public sealed record VehicleWriteResult(Vehicle Vehicle, IReadOnlyList<string> W
 public sealed class VehicleService(IVehicleStore store, ICatalogModelReader catalog, HistoryCalendar calendar, TimeProvider timeProvider)
 {
     public Task<VehiclePage> ReadActiveAsync(Guid userId, int offset, int limit, CancellationToken cancellationToken) =>
-        store.ReadActiveAsync(userId, offset, limit, cancellationToken);
+        store.ReadActiveAsync(userId, calendar.Today, offset, limit, cancellationToken);
 
     public Task<Vehicle?> FindActiveAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken) =>
         store.FindActiveAsync(userId, vehicleId, cancellationToken);

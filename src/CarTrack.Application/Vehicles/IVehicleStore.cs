@@ -1,12 +1,13 @@
 using CarTrack.Domain.Vehicles;
+using CarTrack.Application.History;
 
 namespace CarTrack.Application.Vehicles;
 
-public sealed record VehiclePage(IReadOnlyList<Vehicle> Vehicles, long Total);
+public sealed record VehiclePage(IReadOnlyList<Vehicle> Vehicles, long Total, IReadOnlyDictionary<Guid, CurrentPlateSummary> Plates);
 
 public interface IVehicleStore
 {
-    Task<VehiclePage> ReadActiveAsync(Guid userId, int offset, int limit, CancellationToken cancellationToken);
+    Task<VehiclePage> ReadActiveAsync(Guid userId, DateOnly today, int offset, int limit, CancellationToken cancellationToken);
     Task<Vehicle?> FindActiveAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken);
     void Add(Vehicle vehicle);
     Task SaveAsync(Vehicle vehicle, CancellationToken cancellationToken);

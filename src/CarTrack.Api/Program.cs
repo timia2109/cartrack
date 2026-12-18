@@ -89,6 +89,7 @@ app.MapVehicleEndpoints();
 app.MapVehicleTechnicalDetailsEndpoints();
 app.MapVehicleLookupEndpoints();
 app.MapVehicleCaptureEndpoints();
+app.MapHistoryOverviewEndpoints();
 app.MapCountryPreferenceEndpoints();
 app.MapDrivingEventEndpoints();
 app.MapOwnershipEndpoints();

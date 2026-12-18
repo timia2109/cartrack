@@ -1,6 +1,7 @@
 using System.Data;
 using CarTrack.Application.Vehicles;
 using CarTrack.Domain.Vehicles;
+using CarTrack.Infrastructure.Persistence.History;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -8,15 +9,16 @@ namespace CarTrack.Infrastructure.Persistence.Vehicles;
 
 internal sealed class PostgresVehicleStore(CarTrackDbContext db) : IVehicleStore
 {
-    public async Task<VehiclePage> ReadActiveAsync(Guid userId, int offset, int limit, CancellationToken cancellationToken)
+    public async Task<VehiclePage> ReadActiveAsync(Guid userId, DateOnly today, int offset, int limit, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var query = db.Vehicles.AsNoTracking().Where(vehicle => vehicle.UserId == userId && vehicle.DeletedAt == null);
         var total = await query.LongCountAsync(cancellationToken);
         var vehicles = await query.OrderByDescending(vehicle => vehicle.CreatedAt).ThenByDescending(vehicle => vehicle.Id)
             .Skip(offset).Take(limit).ToArrayAsync(cancellationToken);
+        var plates = await CurrentPlates.ReadAsync(db, userId, vehicles.Select(vehicle => vehicle.Id).ToArray(), today, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new VehiclePage(vehicles, total);
+        return new VehiclePage(vehicles, total, plates);
     }
 
     public Task<Vehicle?> FindActiveAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken) => db.Vehicles
