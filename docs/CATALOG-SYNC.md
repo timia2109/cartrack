@@ -75,6 +75,10 @@ Bis einschließlich 10 % Entfall je Gruppe darf der Import die fehlenden Einträ
 ## Manueller Start
 Administratoren mit beiden Client-Rollen `user` und `admin` können den Import anstoßen. Für manuelle und geplante Läufe gelten dieselben Sperren, Validierungen, Schutzschwellen und Transaktionsregeln. Der manuelle Start erlaubt keine Umgehung dieser Prüfungen.
 
+- `GET /api/v1/catalog/status`: für zugelassene Nutzer, angewandte Version, Zeitpunkte, Anzahl der Evidenz-Quelllücken und Link zu den Lizenzbedingungen des angewandten Stands. Bei fehlgeschlagenem Folgeimport bleibt der zuletzt erfolgreich angewandte Stand sichtbar.
+- `POST /api/v1/admin/catalog/sync`: geschützter manueller Start über den Worker mit CSRF-Header; HTTP 202 bei Annahme, 409 bei belegter Sperre bzw. bereits vorgemerkt oder aktivem Job, 503 bei fehlender Ausführbarkeit.
+- `GET /api/v1/admin/catalog/runs?page=1&limit=25`: absteigend sortierte Importhistorie (Zeit und UUID, maximal 100 Läufe pro Seite) mit Trigger, Status, Release, Zeitpunkten, Zählern und bereinigten Fehlerkategorien bzw. Schutzschwellendetails.
+
 ## Akzeptanztests (reales PostgreSQL)
 - Jedes Zeitlimit separat auslösen. Beide Größenlimits exakt an der Grenze und ein Byte darüber prüfen, auch bei unbekannter Downloadlänge und über mehrere entpackte Dateien hinweg. Nach Abbruch unveränderten Katalogstand, Fehleranzeige, Bereinigung und Freigabe der Sperre prüfen.
 - Mit kontrollierter Uhr Erststart, Neustart vor und nach Fälligkeit, unveränderte Releases ohne Archivdownload sowie die drei Wartezeiten und Rückkehr zum regulären Intervall prüfen. Bei fehlgeschlagenem Erstimport bleibt die manuelle Fahrzeugerfassung möglich.

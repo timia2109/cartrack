@@ -718,5 +718,10 @@
 - Im ersten vollständigen Testlauf bestand ein Neustarttest wegen unterschiedlich erzeugter TAR-Dateizeitstempel bei derselben fiktiven Release-ID nicht. Fiktive Archive erhalten jetzt feste Zeitstempel. Locked Restore, Release-Build (0 Warnungen, 0 Fehler) und vollständige Wiederholung mit allen 246 .NET-Tests inklusive echter Referenzen und Containerwechsel erfolgreich.
 - Commit: `refactor: isolate catalog import orchestration`
 
+## 18.12.2026 — Etappe 3, Katalogstatus und rollenabhängige Import-API
+- Zugelassene Nutzer sehen ausschließlich den erfolgreich angewandten Release-Stand, Zeitpunkte, Anzahl der fehlenden Evidenz-Quellmetadaten und den passenden Lizenzlink. Administratoren mit beiden Client-Rollen können den Worker per CSRF-geschütztem POST auslösen und seine paginierte, bereinigte Historie lesen. Routen in CATALOG-SYNC dokumentiert. Mehrfachanforderung wird mit HTTP 409 quittiert; HTTP 202 erst bei tatsächlicher Annahme.
+- Release-Build (0 Warnungen, 0 Fehler), alle 247 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Reale Keycloak-Rollentests erweitert; neuer End-to-End-API-Test mit fiktivem GitHub und echter PostgreSQL-Datenbank prüft Status vor Erstimport, CSRF/Rollen, manuellen Start, parallelen Konflikt, sichtbaren angewandten Release, Lizenzlink, Quelllücken, fehlerhaften Folgeimport und Pagination.
+- Commit: `feat: expose catalog status and import controls`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

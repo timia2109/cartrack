@@ -24,6 +24,7 @@ using Xunit;
 
 namespace CarTrack.IntegrationTests;
 
+[Collection("MeterApp temporary files")]
 public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, KeycloakFixture keycloak)
     : IClassFixture<PostgresFixture>, IClassFixture<KeycloakFixture>
 {
@@ -216,6 +217,10 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/status", CancellationToken)).StatusCode);
 
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/catalog/status", CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/catalog/runs", CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/v1/admin/catalog/sync", null, CancellationToken)).StatusCode);
+
         using var login = await LoginAsync(client, username);
         Assert.Equal(allowed ? HttpStatusCode.Redirect : HttpStatusCode.Forbidden, login.Callback.StatusCode);
         if (!allowed)
@@ -225,6 +230,14 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         using var adminStatus = await client.GetAsync("/api/v1/admin/status", CancellationToken);
         Assert.Equal(!allowed ? HttpStatusCode.Unauthorized : admin ? HttpStatusCode.OK : HttpStatusCode.Forbidden,
             adminStatus.StatusCode);
+        using var catalogStatus = await client.GetAsync("/api/v1/catalog/status", CancellationToken);
+        Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, catalogStatus.StatusCode);
+        using var catalogRuns = await client.GetAsync("/api/v1/admin/catalog/runs", CancellationToken);
+        Assert.Equal(!allowed ? HttpStatusCode.Unauthorized : admin ? HttpStatusCode.OK : HttpStatusCode.Forbidden,
+            catalogRuns.StatusCode);
+        using var start = await client.PostAsync("/api/v1/admin/catalog/sync", null, CancellationToken);
+        Assert.Equal(!allowed ? HttpStatusCode.Unauthorized : admin ? HttpStatusCode.BadRequest : HttpStatusCode.Forbidden,
+            start.StatusCode);
         if (allowed && admin)
         {
             var status = await adminStatus.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -243,6 +256,93 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(admin, me.GetProperty("isAdmin").GetBoolean());
         Assert.Equal(7, me.GetProperty("id").GetGuid().Version);
         AssertReferenceOnlyCookie(host.Services, login.Callback);
+    }
+
+    [Fact]
+    public async Task CatalogAdminCanStartAnImportAndUsersSeeOnlyTheAppliedRelease()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var upstream = new CatalogImportJobTests.FixtureGitHub();
+        upstream.SetRelease(1, "1.0.0", "Fiktiv A");
+        await using var host = CreateHost(connectionString, new TestClock()).WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddHttpClient("MeterAppGitHub")
+                .ConfigurePrimaryHttpMessageHandler(() => upstream)));
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var userLogin = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, userLogin.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, adminLogin.Callback.StatusCode);
+        var userCsrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString()!;
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString()!;
+        var initial = await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/status", CancellationToken);
+        Assert.False(initial.GetProperty("available").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, initial.GetProperty("licenseUrl").ValueKind);
+
+        using (var forbidden = await StartCatalogSyncAsync(user, userCsrf))
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        Assert.Equal(0, upstream.MetadataRequests);
+        var pause = upstream.PauseNextArchive();
+        try
+        {
+            using var started = await StartCatalogSyncAsync(admin, adminCsrf);
+            Assert.Equal(HttpStatusCode.Accepted, started.StatusCode);
+            await pause.Entered.Task.WaitAsync(CancellationToken);
+            using var busy = await StartCatalogSyncAsync(admin, adminCsrf);
+            Assert.Equal(HttpStatusCode.Conflict, busy.StatusCode);
+            Assert.Equal("catalog_sync_busy", (await busy.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("code").GetString());
+            var history = await admin.GetFromJsonAsync<JsonElement>("/api/v1/admin/catalog/runs", CancellationToken);
+            Assert.Equal("Running", history.GetProperty("runs")[0].GetProperty("status").GetString());
+            Assert.False((await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/status", CancellationToken)).GetProperty("available").GetBoolean());
+        }
+        finally
+        {
+            pause.Continue.TrySetResult();
+        }
+        await WaitForCatalogRunAsync(admin, "Applied");
+        var applied = await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/status", CancellationToken);
+        Assert.True(applied.GetProperty("available").GetBoolean());
+        Assert.Equal("v1.0.0", applied.GetProperty("version").GetString());
+        Assert.Equal("https://github.com/MeterApp/vehicle-db/blob/v1.0.0/DATA-LICENSE.md", applied.GetProperty("licenseUrl").GetString());
+        Assert.Equal(1, applied.GetProperty("missingEvidenceSources").GetInt64());
+        Assert.False(applied.TryGetProperty("failureCategory", out _));
+
+        // The next upstream release fails. The previous applied version remains the one presented to users.
+        upstream.SetRelease(2, "2.0.0", "Fiktiv B");
+        upstream.FailNextArchive = true;
+        using (var started = await StartCatalogSyncAsync(admin, adminCsrf))
+            Assert.Equal(HttpStatusCode.Accepted, started.StatusCode);
+        var failed = await WaitForCatalogRunAsync(admin, "Failed");
+        Assert.Equal("Network", failed.GetProperty("failureCategory").GetString());
+        Assert.Equal("v2.0.0", failed.GetProperty("releaseTag").GetString());
+        var retained = await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/status", CancellationToken);
+        Assert.Equal("v1.0.0", retained.GetProperty("version").GetString());
+        var page = await admin.GetFromJsonAsync<JsonElement>("/api/v1/admin/catalog/runs?page=2&limit=1", CancellationToken);
+        Assert.Equal(2, page.GetProperty("total").GetInt64());
+        Assert.Equal("Applied", page.GetProperty("runs")[0].GetProperty("status").GetString());
+        using var invalidPage = await admin.GetAsync("/api/v1/admin/catalog/runs?page=0", CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidPage.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> StartCatalogSyncAsync(HttpClient client, string csrf)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/catalog/sync");
+        request.Headers.Add("X-CSRF-TOKEN", csrf);
+        return await client.SendAsync(request, CancellationToken);
+    }
+
+    private static async Task<JsonElement> WaitForCatalogRunAsync(HttpClient admin, string status)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        while (true)
+        {
+            var history = await admin.GetFromJsonAsync<JsonElement>("/api/v1/admin/catalog/runs?limit=1", timeout.Token);
+            var run = history.GetProperty("runs")[0];
+            if (run.GetProperty("status").GetString() == status)
+                return run;
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+        }
     }
 
     [Fact]
