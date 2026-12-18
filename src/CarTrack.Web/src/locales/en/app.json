@@ -203,7 +203,11 @@
       "AutomatedManual": "Automated manual",
       "ContinuouslyVariable": "CVT",
       "SingleSpeed": "Single speed",
-      "Other": "Other"
+      "Other": "Other",
+      "FrontWheelDrive": "Front-wheel drive",
+      "RearWheelDrive": "Rear-wheel drive",
+      "AllWheelDrive": "All-wheel drive",
+      "PartTimeFourWheelDrive": "Part-time four-wheel drive"
     }
   },
   "ownershipTypes": {
@@ -277,7 +281,11 @@
     "primary_plate_conflict": "Another primary plate is active.",
     "duplicate_odometer_endpoint": "A corresponding odometer reading already exists.",
     "duplicate_plate_observation": "This observation already exists.",
-    "ownership_restore_requires_correction": "Correct the ownership period being restored."
+    "ownership_restore_requires_correction": "Correct the ownership period being restored.",
+    "invalid_vehicle": "Check the vehicle details.",
+    "vehicle_version_conflict": "The vehicle changed. Reload it.",
+    "technical_details_version_conflict": "The technical profile changed. Reload it.",
+    "invalid_technical_details": "Check the technical details."
   },
   "warnings": {
     "registration_before_build_year": "First registration predates the build year.",
@@ -315,5 +323,22 @@
     "bodyStyle": "Body style",
     "doorCount": "Doors",
     "seatCount": "Seats"
+  },
+  "editProfile": "Edit profile",
+  "editTechnical": "Edit technical details",
+  "unlinkCatalog": "Remove catalog reference",
+  "moveToRecycle": "Move to recycle bin",
+  "deleteDescription": "The following entries will be moved to your recycle bin:",
+  "power": "Power",
+  "displacement": "Displacement",
+  "unit": "Unit",
+  "technicalGroups": {
+    "engine": "Engine",
+    "powertrain": "Powertrain",
+    "electric": "Electromobility",
+    "performance": "Performance",
+    "dimensions": "Dimensions",
+    "weight": "Weight",
+    "body": "Body"
   }
 }

@@ -203,7 +203,11 @@
       "AutomatedManual": "Automatisiertes Schaltgetriebe",
       "ContinuouslyVariable": "Stufenlos (CVT)",
       "SingleSpeed": "Einganggetriebe",
-      "Other": "Sonstige"
+      "Other": "Sonstige",
+      "FrontWheelDrive": "Frontantrieb",
+      "RearWheelDrive": "Heckantrieb",
+      "AllWheelDrive": "Allradantrieb",
+      "PartTimeFourWheelDrive": "Zuschaltbarer Allrad"
     }
   },
   "ownershipTypes": {
@@ -277,7 +281,11 @@
     "primary_plate_conflict": "Ein anderes Hauptkennzeichen ist aktiv.",
     "duplicate_odometer_endpoint": "Ein entsprechender Kilometerstand ist bereits vorhanden.",
     "duplicate_plate_observation": "Diese Beobachtung ist bereits gespeichert.",
-    "ownership_restore_requires_correction": "Der wiederherzustellende Besitzzeitraum muss korrigiert werden."
+    "ownership_restore_requires_correction": "Der wiederherzustellende Besitzzeitraum muss korrigiert werden.",
+    "invalid_vehicle": "Bitte prüfe die Fahrzeugdaten.",
+    "vehicle_version_conflict": "Das Fahrzeug wurde zwischenzeitlich geändert. Bitte neu laden.",
+    "technical_details_version_conflict": "Das technische Profil wurde geändert. Bitte neu laden.",
+    "invalid_technical_details": "Bitte prüfe die technischen Angaben."
   },
   "warnings": {
     "registration_before_build_year": "Die Erstzulassung liegt vor dem Baujahr.",
@@ -315,5 +323,22 @@
     "bodyStyle": "Karosserieform",
     "doorCount": "Türen",
     "seatCount": "Sitzplätze"
+  },
+  "editProfile": "Profil bearbeiten",
+  "editTechnical": "Technische Daten bearbeiten",
+  "unlinkCatalog": "Katalogverknüpfung entfernen",
+  "moveToRecycle": "In Papierkorb verschieben",
+  "deleteDescription": "Folgende Einträge werden in deinen Papierkorb verschoben:",
+  "power": "Leistung",
+  "displacement": "Hubraum",
+  "unit": "Einheit",
+  "technicalGroups": {
+    "engine": "Motor",
+    "powertrain": "Antrieb",
+    "electric": "Elektromobilität",
+    "performance": "Fahrleistungen",
+    "dimensions": "Abmessungen",
+    "weight": "Gewicht",
+    "body": "Karosserie"
   }
 }

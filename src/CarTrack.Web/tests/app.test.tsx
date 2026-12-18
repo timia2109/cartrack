@@ -447,3 +447,37 @@ test("discards private cached data when the browser session changes account", as
   expect(await screen.findByRole("heading", { name: "Second Private fixture" })).toBeDefined();
   expect(screen.queryByRole("heading", { name: "First Private fixture" })).toBeNull();
 });
+
+test("edits vehicle and technical profiles independently using versioned requests and metric conversion", async () => {
+  const id = "fixture-edit-car", route = `/api/v1/vehicles/${id}`;
+  const base = { id, version: "profile-version", manufacturerName: "Example", modelName: "Raven", nickname: null, vehicleType: null, buildYear: null, modelYear: null,
+    catalogModelId: null, catalogGenerationId: null, catalogFaceliftId: null, catalogModelYearId: null, generationName: null, faceliftName: null, seriesCode: null,
+    firstRegistration: null, color: null, trim: null, vin: null, hsn: null, tsn: null, notes: null, warnings: [] };
+  const updated = { ...base, color: "Blue", version: "profile-version-2" };
+  const technical = { version: "technical-version", profile: { powerKw: 73.549875, energySources: [] } };
+  mockSignedIn("en", false, {
+    [route]: [Response.json(base), Response.json(updated), Response.json(updated), Response.json(updated)],
+    [`${route}/driving-events?limit=100`]: [Response.json({ events: [] }), Response.json({ events: [] }), Response.json({ events: [] })],
+    [`${route}/ownership-periods?limit=100`]: [Response.json({ periods: [] }), Response.json({ periods: [] }), Response.json({ periods: [] })],
+    [`${route}/plate-assignments`]: [Response.json([]), Response.json([]), Response.json([])],
+    [`${route}/technical-details`]: [new Response(null, { status: 404 }), new Response(null, { status: 404 }), Response.json(technical, { status: 201 }), Response.json(technical)],
+  });
+  await renderApp("en", `/vehicles/${id}`);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit profile" }));
+  const profileDialog = screen.getByRole("dialog", { name: "Edit profile" });
+  fireEvent.change(within(profileDialog).getByRole("textbox", { name: "Color" }), { target: { value: "Blue" } });
+  fireEvent.click(within(profileDialog).getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Blue")).toBeDefined();
+  const profile = fetchMock.mock.calls.find(([url,options]) => url === route && options?.method === "PUT");
+  expect(new Headers(profile?.[1]?.headers).get("If-Match")).toBe('"profile-version"');
+  expect(JSON.parse(profile?.[1]?.body as string)).toMatchObject({ color: "Blue", firstRegistration: null });
+  fireEvent.click(await screen.findByRole("button", { name: "Edit technical details" }));
+  const techDialog = screen.getByRole("dialog", { name: "Edit technical details" });
+  fireEvent.change(within(techDialog).getByRole("combobox", { name: "Power Unit" }), { target: { value: "alternate" } });
+  fireEvent.change(within(techDialog).getByRole("spinbutton", { name: "Power" }), { target: { value: "100" } });
+  fireEvent.click(within(techDialog).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url,options]) => url === `${route}/technical-details` && options?.method === "POST")).toBe(true));
+  const tech = fetchMock.mock.calls.find(([url,options]) => url === `${route}/technical-details` && options?.method === "POST");
+  expect(JSON.parse(tech?.[1]?.body as string).powerKw).toBeCloseTo(73.549875);
+  expect(JSON.parse(tech?.[1]?.body as string).energySources).toEqual([]);
+});

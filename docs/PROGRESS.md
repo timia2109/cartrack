@@ -916,3 +916,8 @@ Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsäch
 - SPA bindet jede API-Anfrage an die erwartete lokale Kontokennung. Backend prüft einen mitgeschickten `X-CarTrack-User`-Header gegen die aktuelle Sitzung, auch bei zwischen Tabs ausgetauschtem Sitzungscookie; bei Abweichung HTTP 401 mit stabiler Kennung. Session-Neuladen ersetzt den privaten Query-Cache, abgebrochene/verspätete Ergebnisse werden nicht dem neuen Konto angezeigt. `/api/v1/me` liefert den Stichtag der konfigurierten Anwendungszeitzone für die Datumsfelder.
 - Release-Build (0 Warnungen, 0 Fehler), alle 319 .NET-Tests inklusive echter Referenzen und Containerwechsel; neuer realer Keycloak-Kontobindungstest. Bun Typecheck, alle 26 Bun-Tests einschließlich Kontowechsel mit altem/neu geladenem Fahrzeugbestand, Produktionsbuild bestanden.
 - Commit: `fix: bind browser requests to the active account`
+
+## 18.12.2026 — Etappe 5, Fahrzeugprofil und technische Detailbearbeitung
+- Fahrzeugdetails können mit eigener Version vollständig ergänzt, bearbeitet und wieder geleert werden. Katalogbezug, Modelljahr/Generation/Facelift, manuelle Eingaben, ISO-Datumspräzision, historische FIN-Bestätigung und technische Kategorien einschließlich Mehrfachenergieträgern. Eingabe von Leistung in kW/PS und Hubraum in cm³/Liter, Anzeige in beiden Einheiten. Unabhängige technische Detailabschnitte. Fahrzeuglöschung mit aktueller Löschvorschau und bestätigtem Papierkorb-Vorgang.
+- Bun Typecheck, alle 27 Bun-Tests einschließlich neuem Profil-/Technikbearbeitungstest mit Versionsheader, unabhängigen Profilen und PS-Umrechnung, Produktionsbuild bestanden.
+- Commit: `feat: edit vehicle and technical profiles in spa`
