@@ -647,5 +647,10 @@
 - Bun-Typecheck, alle 14 Frontend-Tests (ein neuer Test für deutsche und englische Attribution und Links) sowie Produktionsbuild erfolgreich. Die README enthält die bestätigte Attribution bereits.
 - Commit: `feat: display localized catalog attribution`
 
+## 18.12.2026 — Etappe 3, Markt-Staging in PostgreSQL
+- Den Stagingvertrag in CarTrack.Application auf Kern- und Marktressourcen erweitert und den vorhandenen Persistence-Dienst entsprechend benannt. Vier weitere temporäre Tabellen für Modelljahrmärkte, überprüfte Hersteller, Marktlinien und Marktangebote. Primärschlüssel und belegte Fremdschlüssel mit 64-Bit-externen IDs werden in PostgreSQL geprüft. Strukturierte optionale Werte bleiben erhalten. Alle COPY-Operationen verwenden weiterhin dieselbe gesperrte Datenbankverbindung und Importtransaktion.
+- Release-Build (0 Warnungen, 0 Fehler), alle 182 .NET-Tests inklusive sechs neuer PostgreSQL-Fälle bestanden. Marktzuordnungen und Originalbedingungen geprüft; doppelte und nicht referenzierbare Zeilen rollen Kern- und Markt-Staging zurück, erneuter Versuch gelingt. Die Entscheidung zur Behandlung fehlender Evidenz-Quellmetadaten ist in DECISIONS.md offen dokumentiert.
+- Commit: `feat: stage MeterApp market records`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

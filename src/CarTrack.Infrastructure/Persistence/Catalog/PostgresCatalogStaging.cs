@@ -5,9 +5,9 @@ using NpgsqlTypes;
 
 namespace CarTrack.Infrastructure.Persistence.Catalog;
 
-public sealed class PostgresCatalogCoreStaging(CarTrackDbContext db, CatalogImportLease lease) : ICatalogCoreStaging
+public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLease lease) : ICatalogStaging
 {
-    public async Task StageAsync(CatalogCoreSnapshot snapshot, CancellationToken cancellationToken)
+    public async Task StageCoreAsync(CatalogCoreSnapshot snapshot, CancellationToken cancellationToken)
     {
         lease.EnsureDatabasePhase();
         if (db.Database.CurrentTransaction is null)
@@ -95,6 +95,61 @@ public sealed class PostgresCatalogCoreStaging(CarTrackDbContext db, CatalogImpo
             """, snapshot.ModelYearSources, WriteModelYearSourceAsync, cancellationToken);
     }
 
+    public async Task StageMarketsAsync(CatalogGraphSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        lease.EnsureDatabasePhase();
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Catalog staging requires an active import transaction.");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TEMP TABLE cartrack_stage_model_year_markets (
+                year bigint NOT NULL,
+                model_id bigint NOT NULL,
+                vehicle_type_id bigint NOT NULL,
+                market text NOT NULL,
+                PRIMARY KEY (year, model_id, vehicle_type_id, market),
+                FOREIGN KEY (year, model_id, vehicle_type_id)
+                    REFERENCES pg_temp.cartrack_stage_model_years (year, model_id, vehicle_type_id)
+            ) ON COMMIT DROP;
+
+            CREATE TEMP TABLE cartrack_stage_market_reviewed_makes (
+                make_id bigint PRIMARY KEY REFERENCES pg_temp.cartrack_stage_makes (make_id),
+                year_from bigint NOT NULL,
+                year_to bigint NOT NULL,
+                reviewed_at text NOT NULL
+            ) ON COMMIT DROP;
+
+            CREATE TEMP TABLE cartrack_stage_market_line_names (
+                make_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_makes (make_id),
+                line bigint NOT NULL,
+                model_name text NOT NULL,
+                PRIMARY KEY (make_id, line, model_name)
+            ) ON COMMIT DROP;
+
+            CREATE TEMP TABLE cartrack_stage_market_offers (
+                offer_id text PRIMARY KEY,
+                make_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_makes (make_id),
+                year_from bigint NOT NULL,
+                year_to bigint NOT NULL,
+                markets text,
+                model_names text
+            ) ON COMMIT DROP;
+            """, cancellationToken);
+
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_model_year_markets (year, model_id, vehicle_type_id, market) FROM STDIN (FORMAT BINARY)
+            """, snapshot.ModelYearMarkets, WriteModelYearMarketAsync, cancellationToken);
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_market_reviewed_makes (make_id, year_from, year_to, reviewed_at) FROM STDIN (FORMAT BINARY)
+            """, snapshot.ReviewedMakes, WriteReviewedMakeAsync, cancellationToken);
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_market_line_names (make_id, line, model_name) FROM STDIN (FORMAT BINARY)
+            """, snapshot.MarketLines, WriteMarketLineAsync, cancellationToken);
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_market_offers (offer_id, make_id, year_from, year_to, markets, model_names) FROM STDIN (FORMAT BINARY)
+            """, snapshot.MarketOffers, WriteMarketOfferAsync, cancellationToken);
+    }
+
     private async Task CopyAsync<T>(string command, IEnumerable<T> rows,
         Func<NpgsqlBinaryImporter, T, CancellationToken, Task> write, CancellationToken cancellationToken)
     {
@@ -164,6 +219,39 @@ public sealed class PostgresCatalogCoreStaging(CarTrackDbContext db, CatalogImpo
         await importer.WriteAsync(row.ModelId, NpgsqlDbType.Bigint, cancellationToken);
         await importer.WriteAsync(row.VehicleTypeId, NpgsqlDbType.Bigint, cancellationToken);
         await importer.WriteAsync(row.SourceId, NpgsqlDbType.Text, cancellationToken);
+    }
+
+    private static async Task WriteModelYearMarketAsync(NpgsqlBinaryImporter importer, CatalogModelYearMarketRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.Year, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.ModelId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.VehicleTypeId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.Market, NpgsqlDbType.Text, cancellationToken);
+    }
+
+    private static async Task WriteReviewedMakeAsync(NpgsqlBinaryImporter importer, CatalogReviewedMakeRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.MakeId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.YearFrom, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.YearTo, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.ReviewedAt, NpgsqlDbType.Text, cancellationToken);
+    }
+
+    private static async Task WriteMarketLineAsync(NpgsqlBinaryImporter importer, CatalogMarketLineRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.MakeId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.Line, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.ModelName, NpgsqlDbType.Text, cancellationToken);
+    }
+
+    private static async Task WriteMarketOfferAsync(NpgsqlBinaryImporter importer, CatalogMarketOfferRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.OfferId, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.MakeId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.YearFrom, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.YearTo, NpgsqlDbType.Bigint, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.Markets, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.ModelNames, cancellationToken);
     }
 
     private static Task WriteOptionalTextAsync(NpgsqlBinaryImporter importer, string? value, CancellationToken cancellationToken) =>

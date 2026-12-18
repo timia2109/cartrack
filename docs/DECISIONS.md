@@ -120,6 +120,10 @@ Konkrete Endpunkte sind Vorschläge.
 
 ## Offene Fragen, priorisiert
 
+### Vor vollständiger Katalogübernahme
+
+- Je 27 Evidenzdatensätze in v2.154.0 und v2.155.0 verweisen auf externe Quell-IDs, die in `sources` fehlen (`trade-press-reviewed`, `porsche-catalog`, `toyota-catalog`). Empfehlung: Original-Quell-ID und Beleg-URL erhalten, aufgelöste Quellenreferenz nullable und fehlende Lizenzmetadaten sichtbar kennzeichnen. Alternativen sind Importabbruch oder Ausschluss der Belege. Entscheidung ausstehend.
+
 ### Vor fachlichem Datenmodell/UX
 
 - Konkrete API-Routen und Übermittlung der bestätigten Versionskennung vor der jeweiligen Umsetzung bestätigen.

@@ -209,7 +209,7 @@ public sealed class MeterAppArchiveTests
         await using var scope = host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
         await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
-        var staging = scope.ServiceProvider.GetRequiredService<ICatalogCoreStaging>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
         Assert.True(await lease.TryAcquireAsync(CancellationToken));
 
         using var valid = await PrepareLinkedSnapshotAsync("fixture-source");
@@ -218,13 +218,13 @@ public sealed class MeterAppArchiveTests
 
         await using (var transaction = await db.Database.BeginTransactionAsync(CancellationToken))
         {
-            var failure = await Assert.ThrowsAsync<PostgresException>(() => staging.StageAsync(invalid.ReadCore(CancellationToken), CancellationToken));
+            var failure = await Assert.ThrowsAsync<PostgresException>(() => staging.StageCoreAsync(invalid.ReadCore(CancellationToken), CancellationToken));
             Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, failure.SqlState);
             await transaction.RollbackAsync(CancellationToken);
         }
 
         await using var retry = await db.Database.BeginTransactionAsync(CancellationToken);
-        await staging.StageAsync(valid.ReadCore(CancellationToken), CancellationToken);
+        await staging.StageCoreAsync(valid.ReadCore(CancellationToken), CancellationToken);
         await using var command = new NpgsqlCommand("""
             SELECT s.source_name, s.license, m.make_name, model.model_name, model.model_id, vt.vehicle_type_name, my.year
             FROM pg_temp.cartrack_stage_model_year_sources mys

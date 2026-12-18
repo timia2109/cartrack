@@ -19,7 +19,7 @@ public static class DatabaseConfiguration
 
         services.AddScoped<DatabaseMigrator>();
         services.AddScoped<CatalogImportLease>();
-        services.AddScoped<ICatalogCoreStaging, PostgresCatalogCoreStaging>();
+        services.AddScoped<ICatalogStaging, PostgresCatalogStaging>();
         services.AddScoped<IUserProvisioner, PostgresUserProvisioner>();
         services.AddScoped<IUserLanguagePreferences, PostgresUserLanguagePreferences>();
         return services;
