@@ -32,5 +32,19 @@
       "Unhealthy": "Nicht bereit"
     },
     "refresh": "Aktualisieren"
+  },
+  "catalogStatus": {
+    "title": "Fahrzeugkatalog",
+    "loading": "Katalogstand wird geladen …",
+    "unavailable": "Der Katalogstand ist momentan nicht verfügbar.",
+    "available": "Datenstand {{version}}",
+    "empty": "Noch kein Katalog importiert.",
+    "lastApplied": "Zuletzt importiert",
+    "lastSuccess": "Zuletzt erfolgreich geprüft",
+    "notYet": "Noch nie",
+    "missingEvidenceSources_one": "Bei {{count}} Beleg fehlen Quellenmetadaten.",
+    "missingEvidenceSources_other": "Bei {{count}} Belegen fehlen Quellenmetadaten.",
+    "appliedLicense": "Originalquellen und Lizenzen ({{version}})",
+    "refresh": "Katalogstand aktualisieren"
   }
 }

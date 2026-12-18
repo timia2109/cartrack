@@ -723,5 +723,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 247 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Reale Keycloak-Rollentests erweitert; neuer End-to-End-API-Test mit fiktivem GitHub und echter PostgreSQL-Datenbank prüft Status vor Erstimport, CSRF/Rollen, manuellen Start, parallelen Konflikt, sichtbaren angewandten Release, Lizenzlink, Quelllücken, fehlerhaften Folgeimport und Pagination.
 - Commit: `feat: expose catalog status and import controls`
 
+## 18.12.2026 — Etappe 3/5, lokale Katalogstatusanzeige
+- Angemeldete Nutzer sehen den aktuellen angewandten Release-Stand, Import- und letzten erfolgreichen Prüfzeitpunkt mit lokalisierten Formaten, den passenden Quellen-/Lizenzlink sowie die Anzahl der Belege mit fehlenden Quellenmetadaten. Vor Erstimport, bei Ausfall und bei entzogener Berechtigung gibt es entsprechende Anzeigezustände; manuelle Aktualisierung möglich.
+- Bun TypeScript-Typecheck, alle 15 Frontend-Tests (ein neuer Katalogstatus-Fall) und Produktionsbuild erfolgreich. Frontend-Test prüft normalen Nutzer ohne Admin-Anfragen, leeren Katalog, Aktualisierung auf ein fiktives Release und dessen korrekten Lizenzlink. Testmocks auf Routen umgestellt, um parallele authentifizierte Abfragen zuverlässig abzubilden.
+- Commit: `feat: display applied catalog status`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

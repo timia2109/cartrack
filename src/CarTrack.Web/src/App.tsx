@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AdminStatusPanel } from "./AdminStatusPanel";
+import { CatalogStatusPanel } from "./CatalogStatusPanel";
 import { resolveLanguage, type AppLanguage } from "./i18n";
 
 type CurrentUser = { id: string; displayName: string | null; language: "de" | "en" | null; isAdmin: boolean };
@@ -154,7 +155,8 @@ export function App() {
             )}
           </div>
         </section>
-        {session.status === "authenticated" && session.user.isAdmin && <AdminStatusPanel key={session.user.id} />}
+        {session.status === "authenticated" && <CatalogStatusPanel key={`catalog-${session.user.id}`} />}
+        {session.status === "authenticated" && session.user.isAdmin && <AdminStatusPanel key={`admin-${session.user.id}`} />}
       </main>
       <footer className="mx-auto max-w-3xl px-4 pb-8 text-sm text-base-content/75 sm:px-8">
         <p>

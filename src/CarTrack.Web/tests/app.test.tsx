@@ -8,6 +8,25 @@ let fetchMock: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
 beforeEach(() => { fetchMock = spyOn(globalThis, "fetch"); });
 afterEach(() => fetchMock.mockRestore());
 
+const emptyCatalog = {
+  available: false, repository: "MeterApp/vehicle-db", version: null, lastAppliedAt: null,
+  lastSuccessfulCheckAt: null, lastCheckedAt: null, missingEvidenceSources: 0, licenseUrl: null,
+};
+
+function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<string, Response[]> = {}) {
+  fetchMock.mockImplementation(Object.assign(async (input: RequestInfo | URL) => {
+    const path = String(input);
+    const queued = responses[path]?.shift();
+    if (queued) return queued;
+    switch (path) {
+      case "/api/v1/me": return Response.json({ id: "fixture", displayName: "Example", language, isAdmin });
+      case "/auth/csrf": return Response.json({ requestToken: "fictional-request-token" });
+      case "/api/v1/catalog/status": return Response.json(emptyCatalog);
+      default: throw new Error(`Unexpected request: ${path}`);
+    }
+  }, { preconnect: globalThis.fetch.preconnect }));
+}
+
 async function renderApp(language: "de" | "en" = "de") {
   const i18n = await initializeI18n(language);
   await act(async () => {
@@ -60,6 +79,23 @@ describe("Catalog attribution", () => {
   });
 });
 
+describe("Catalog status", () => {
+  test("shows the applied release and its source terms after refresh to an ordinary user", async () => {
+    const licenseUrl = "https://github.com/MeterApp/vehicle-db/blob/v2.200.0/DATA-LICENSE.md";
+    mockSignedIn("de", false, { "/api/v1/catalog/status": [Response.json(emptyCatalog), Response.json({
+      ...emptyCatalog, available: true, version: "v2.200.0", licenseUrl, missingEvidenceSources: 27,
+      lastAppliedAt: "2026-12-18T10:00:00Z", lastSuccessfulCheckAt: "2026-12-18T10:00:00Z",
+    })] });
+    await renderApp();
+    expect(await screen.findByText("Noch kein Katalog importiert.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Katalogstand aktualisieren" }));
+    expect(await screen.findByText("Datenstand v2.200.0")).toBeDefined();
+    expect(screen.getByText("Bei 27 Belegen fehlen Quellenmetadaten.")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Originalquellen und Lizenzen (v2.200.0)" }).getAttribute("href")).toBe(licenseUrl);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/v1/admin/"))).toBe(false);
+  });
+});
+
 describe("Session UI", () => {
   test("offers browser navigation to Keycloak when signed out", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
@@ -69,8 +105,7 @@ describe("Session UI", () => {
   });
 
   test("uses the personal language and submits a CSRF-protected logout form", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ id: "fixture", displayName: "Example", language: "en", isAdmin: false }));
-    fetchMock.mockResolvedValueOnce(Response.json({ requestToken: "fictional-request-token" }));
+    mockSignedIn("en");
     await renderApp();
     const logout = await screen.findByRole("button", { name: "Sign out" }) as HTMLButtonElement;
     await waitFor(() => expect(logout.disabled).toBe(false));
@@ -82,10 +117,7 @@ describe("Session UI", () => {
   });
 
   test("saves language changes for the signed-in user and supports the browser-language default", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ id: "fixture", displayName: "Example", language: "de", isAdmin: false }));
-    fetchMock.mockResolvedValueOnce(Response.json({ requestToken: "fictional-request-token" }));
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    mockSignedIn("de", false, { "/api/v1/me/preferences": [new Response(null, { status: 204 }), new Response(null, { status: 204 })] });
     await renderApp();
 
     fireEvent.change(screen.getByRole("combobox", { name: "Sprache" }), { target: { value: "en" } });
@@ -93,8 +125,9 @@ describe("Session UI", () => {
       expect(document.documentElement.lang).toBe("en");
       expect((screen.getByRole("combobox", { name: "Language" }) as HTMLSelectElement).disabled).toBe(false);
     });
-    expect(fetchMock.mock.calls).toHaveLength(3);
-    const [url, request] = fetchMock.mock.calls[2]!;
+    const preferenceRequests = () => fetchMock.mock.calls.filter(([url]) => url === "/api/v1/me/preferences");
+    expect(preferenceRequests()).toHaveLength(1);
+    const [url, request] = preferenceRequests()[0]!;
     expect(url).toBe("/api/v1/me/preferences");
     expect(request?.method).toBe("PATCH");
     expect(new Headers(request?.headers).get("X-CSRF-TOKEN")).toBe("fictional-request-token");
@@ -103,14 +136,12 @@ describe("Session UI", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "auto" } });
     await waitFor(() => expect(document.documentElement.lang).toBe(resolveLanguage(navigator.languages)));
     await waitFor(() => expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("auto"));
-    expect(fetchMock.mock.calls).toHaveLength(4);
-    expect(JSON.parse(fetchMock.mock.calls[3]![1]?.body as string)).toEqual({ language: null });
+    expect(preferenceRequests()).toHaveLength(2);
+    expect(JSON.parse(preferenceRequests()[1]![1]?.body as string)).toEqual({ language: null });
   });
 
   test("a failed preference change preserves the current language", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ id: "fixture", displayName: "Example", language: "de", isAdmin: false }));
-    fetchMock.mockResolvedValueOnce(Response.json({ requestToken: "fictional-request-token" }));
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 400 }));
+    mockSignedIn("de", false, { "/api/v1/me/preferences": [new Response(null, { status: 400 })] });
     await renderApp();
 
     fireEvent.change(screen.getByRole("combobox", { name: "Sprache" }), { target: { value: "en" } });
@@ -130,37 +161,32 @@ describe("Session UI", () => {
 });
 
 describe("Admin status", () => {
-  function mockAdminSession(language: "de" | "en" = "de", isAdmin = true) {
-    fetchMock.mockResolvedValueOnce(Response.json({ id: "fixture", displayName: "Example", language, isAdmin }));
-    fetchMock.mockResolvedValueOnce(Response.json({ requestToken: "fictional-request-token" }));
-  }
-
   test("displays localized build and database status to administrators", async () => {
-    mockAdminSession();
     const commit = "0123456789abcdef0123456789abcdef01234567";
-    fetchMock.mockResolvedValueOnce(Response.json({ version: "0.2.3", commit, databaseStatus: "Healthy" }));
+    mockSignedIn("de", true, { "/api/v1/admin/status": [Response.json({ version: "0.2.3", commit, databaseStatus: "Healthy" })] });
     await renderApp();
     expect(await screen.findByRole("heading", { name: "Systemstatus" })).toBeDefined();
     expect(await screen.findByText("0.2.3")).toBeDefined();
     expect(screen.getByText(commit)).toBeDefined();
     expect(screen.getByText("Bereit")).toBeDefined();
-    expect(fetchMock.mock.calls[2]![0]).toBe("/api/v1/admin/status");
-    expect(fetchMock.mock.calls[2]![1]?.cache).toBe("no-store");
+    const request = fetchMock.mock.calls.find(([url]) => url === "/api/v1/admin/status");
+    expect(request?.[1]?.cache).toBe("no-store");
   });
 
   test("does not request admin status for ordinary users", async () => {
-    mockAdminSession("de", false);
+    mockSignedIn("de");
     await renderApp();
     await waitFor(() => expect((screen.getByRole("button", { name: "Abmelden" }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByRole("heading", { name: "Systemstatus" })).toBeNull();
-    expect(fetchMock.mock.calls).toHaveLength(2);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/v1/admin/"))).toBe(false);
   });
 
   test("retries temporary errors and refreshes the build and readiness status", async () => {
-    mockAdminSession("en");
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
-    fetchMock.mockResolvedValueOnce(Response.json({ version: "0.1.0", commit: null, databaseStatus: "Unhealthy" }));
-    fetchMock.mockResolvedValueOnce(Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" }));
+    mockSignedIn("en", true, { "/api/v1/admin/status": [
+      new Response(null, { status: 503 }),
+      Response.json({ version: "0.1.0", commit: null, databaseStatus: "Unhealthy" }),
+      Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" }),
+    ] });
     await renderApp();
     expect(await screen.findByText("System status is currently unavailable.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -171,9 +197,9 @@ describe("Admin status", () => {
   });
 
   test("removes a previously visible status when the server withdraws admin access", async () => {
-    mockAdminSession();
-    fetchMock.mockResolvedValueOnce(Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" }));
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    mockSignedIn("de", true, { "/api/v1/admin/status": [
+      Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" }), new Response(null, { status: 403 }),
+    ] });
     await renderApp();
     expect(await screen.findByText("Bereit")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }));

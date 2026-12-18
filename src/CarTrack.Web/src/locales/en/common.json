@@ -32,5 +32,19 @@
       "Unhealthy": "Not ready"
     },
     "refresh": "Refresh"
+  },
+  "catalogStatus": {
+    "title": "Vehicle catalog",
+    "loading": "Loading catalog status …",
+    "unavailable": "Catalog status is currently unavailable.",
+    "available": "Data release {{version}}",
+    "empty": "No catalog has been imported yet.",
+    "lastApplied": "Last imported",
+    "lastSuccess": "Last successful check",
+    "notYet": "Never",
+    "missingEvidenceSources_one": "{{count}} evidence record is missing source metadata.",
+    "missingEvidenceSources_other": "{{count}} evidence records are missing source metadata.",
+    "appliedLicense": "Original sources and licenses ({{version}})",
+    "refresh": "Refresh catalog status"
   }
 }
