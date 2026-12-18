@@ -803,5 +803,9 @@
 - Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Alle 269 .NET-Tests inklusive wahrer Referenzarchive und Containerwechsel bestanden. Vier neue Domain-Fälle und drei echte PostgreSQL-Tests prüfen minimale manuelle Profile, historische VIN-Bestätigung, Löschvorgang, Datumskomponenten/Schaltjahr, getrennte VINs je Benutzer, Wiederverwendung/Restore-Konflikt, optimistische Paralleländerung und Modelljahr-FK. Private API und die Kindobjekte folgen.
 - Commit: `feat: persist private vehicle profiles`
 
+## 18.12.2026 — Etappe 4, Delegation verbleibender Entscheidungen
+- Betreiber hat die verbleibenden Umsetzungsentscheidungen delegiert und eine zusammengefasste Dokumentation zur späteren Abnahme angefordert. `IMPLEMENTATION-DECISIONS.md` sammelt ab jetzt die Entscheidungen, Begründungen und Prüfnachweise; DECISIONS und REVIEW führen die Delegation und daraus abgeleiteten Empfehlungen als Umsetzungsentscheidungen. Die bereits bestätigte Architektur und Freigaben gelten weiter.
+- Commit: `chore: document delegated implementation decisions`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

@@ -4,6 +4,8 @@ Grundlage ist der Stand `95c6be0`. Die Punkte sind Vorschläge, bis ihre Freigab
 
 ## 1. Fahrzeuglaufleistung und persönliche Fahrstrecke
 
+**Delegierte Umsetzungsentscheidung vom 18.12.2026.** Empfehlungen werden gemäß [Zusammenfassung](IMPLEMENTATION-DECISIONS.md) umgesetzt; Betreiberabnahme folgt.
+
 [Produkt](PRODUCT.md) · [Datenmodell](DATA-MODEL.md)
 
 Die Differenz zwischen Übernahme und Abgabe enthält auch Fahrten anderer Personen. Zwei getrennte Kennzahlen anzeigen. Für die Fahrzeuglaufleistung die Besitzregeln anwenden und für die persönlich dokumentierte Strecke die bekannten Distanzen eigener Fahrereignisse summieren. Beide Werte können sich überschneiden. Auf eine gemeinsame Summe verzichten, solange die Abgrenzung unsicher ist.
@@ -11,6 +13,8 @@ Die Differenz zwischen Übernahme und Abgabe enthält auch Fahrten anderer Perso
 **Prüffall.** Bei Übernahme mit 10.000 km, Abgabe mit 20.000 km und zwei eigenen Fahrten über 200 und 350 km erscheinen 10.000 km Fahrzeuglaufleistung und 550 km persönliche Strecke. Ein Nutzungsartfilter wirkt nur auf zuordenbare Fahrten.
 
 ## 2. Zeiträume und Statistiken
+
+**Delegierte Umsetzungsentscheidung vom 18.12.2026.** Empfehlungen werden gemäß [Zusammenfassung](IMPLEMENTATION-DECISIONS.md) umgesetzt; Betreiberabnahme folgt.
 
 [Produkt](PRODUCT.md) · [Datenmodell](DATA-MODEL.md)
 
@@ -23,6 +27,8 @@ Die Differenz zwischen Übernahme und Abgabe enthält auch Fahrten anderer Perso
 **Prüffall.** Eine Fahrt über Silvester bleibt ein Ereignis. Die ungerundeten Jahresanteile ergeben zusammen die erfasste Strecke. Ein zusätzliches undatiertes Ereignis verändert ausschließlich die Gesamtauswertung.
 
 ## 3. Kennzeichen und Beobachtungen
+
+**Delegierte Umsetzungsentscheidung vom 18.12.2026.** Empfehlungen werden gemäß [Zusammenfassung](IMPLEMENTATION-DECISIONS.md) umgesetzt; Betreiberabnahme folgt.
 
 [Datenmodell](DATA-MODEL.md) · [Produkt](PRODUCT.md)
 
@@ -110,6 +116,8 @@ Zuletzt gesehenes und erfolgreich angewandtes Release getrennt speichern. Eine u
 
 ## 11. Globale Suche und Antwortzeiten
 
+**Delegierte Umsetzungsentscheidung vom 18.12.2026.** Empfehlungen werden gemäß [Zusammenfassung](IMPLEMENTATION-DECISIONS.md) umgesetzt; Betreiberabnahme folgt.
+
 [Architektur](ARCHITECTURE.md) · [Produkt](PRODUCT.md)
 
 Freie globale Eingaben ausschließlich im POST-Body lokal verarbeiten. Keine Übernahme in URLs, Telemetrie oder externe Bildsuchen. Private und öffentliche Ergebnisse getrennt anzeigen. Eine bewusst leere Fahrzeugtypauswahl von fehlenden Einstellungen unterscheiden.
@@ -127,6 +135,8 @@ Als erste Messziele für das 95. Perzentil der serverseitigen Antwortzeit vorsch
 Vor verbindlicher Abnahme Hardware, Datenmenge, Parallelität und Cachezustand dokumentieren. Die 300 ms Eingabeverzögerung im Browser separat messen. Mit realistischem Katalog und PostgreSQL 16 ohne Extensions prüfen.
 
 ## 12. Fahrzeugbilder und Lizenzen
+
+**Delegierte Umsetzungsentscheidung vom 18.12.2026.** Empfehlungen werden gemäß [Zusammenfassung](IMPLEMENTATION-DECISIONS.md) umgesetzt; Betreiberabnahme folgt.
 
 [Produkt](PRODUCT.md) · [Quellen](SOURCES.md)
 
@@ -155,6 +165,8 @@ Vor Upgrades ein wiederherstellbares Backup erstellen. Bei inkompatiblem Schema 
 **Prüffall.** Vorschau parallel zu einer isolierten Produktionssimulation betreiben, Testvolume zurücksetzen und Produktionsdaten prüfen. Upgrade und Wiederherstellung mit eingeschränkter Rolle und fiktiven Daten erproben.
 
 ## 14. CI, Abnahme und Veröffentlichung
+
+**Delegierte Umsetzungsentscheidung vom 18.12.2026.** Empfehlungen werden gemäß [Zusammenfassung](IMPLEMENTATION-DECISIONS.md) umgesetzt; Betreiberabnahme folgt.
 
 [Delivery](DELIVERY.md) · [Plan](PLAN.md)
 

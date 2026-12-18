@@ -124,15 +124,17 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 
 - 18.12.2026 – Historische Datumsfelder mit getrennter nullable Jahr-, Monat- und Tag-Spalte in PostgreSQL speichern. Die Kombination bewahrt die vom Nutzer eingegebene Genauigkeit und erlaubt filterbare Kalendergrenzen ohne Platzhalterdaten.
 
-## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
+- 18.12.2026 – Betreiber delegiert die verbleibenden Umsetzungsentscheidungen an Codex und verlangt eine zusammengefasste Dokumentation zur späteren Abnahme. Entscheidungen inklusive Begründung und Prüfnachweis werden in [IMPLEMENTATION-DECISIONS.md](IMPLEMENTATION-DECISIONS.md) fortgeführt. Die vereinbarte Architektur, bestehenden Anforderungen und Freigabe für Veröffentlichung bleiben verbindlich.
 
-Konkrete Endpunkte sind Vorschläge.
+## Besprochene technische Vorschläge
+
+Noch offene Umsetzungsentscheidungen sind seit der Delegation durch den Betreiber in IMPLEMENTATION-DECISIONS zu dokumentieren.
 
 ## Offene Fragen, priorisiert
 
 ### Vor fachlichem Datenmodell/UX
 
-- Übermittlung der bestätigten Versionskennung im Rahmen der delegierten API-Gestaltung dokumentieren; weitere fachliche und sicherheitsrelevante offene Entscheidungen weiterhin bestätigen.
+- Übermittlung der bestätigten Versionskennung und weitere fachliche bzw. sicherheitsrelevante Umsetzungsentscheidungen zur Abnahme in IMPLEMENTATION-DECISIONS dokumentieren.
 - Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 
 ### Vor Release

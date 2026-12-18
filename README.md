@@ -83,6 +83,7 @@ CarTrack verwendet den Fahrzeugkatalog von [MeterApp und dessen Mitwirkenden](ht
 ## Dokumente
 - `AGENTS.md`: verbindliche Arbeitsregeln (Rückfragen, Git, Qualität).
 - `docs/PRODUCT.md`: fachliche Anforderungen und MVP-Abgrenzung.
+- `docs/IMPLEMENTATION-DECISIONS.md`: delegierte Umsetzungsentscheidungen zur späteren Abnahme.
 - `docs/ARCHITECTURE.md`: Softwarearchitektur, Projektgrenzen, API und Authentifizierung.
 - `docs/DATA-MODEL.md`: Entitäten, Beziehungen, Zeitintervalle und Regeln.
 - `docs/CATALOG-SYNC.md`: Quelle, Staging, Delta-Abgleich, Fehlerverhalten und Tests.
