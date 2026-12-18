@@ -295,7 +295,26 @@
     "invalid_driving_event": "Bitte prüfe die Fahrtdaten.",
     "invalid_ownership_period": "Bitte prüfe die Besitzdaten.",
     "invalid_odometer_reading": "Bitte prüfe den Kilometerstand.",
-    "invalid_plate_assignment": "Bitte prüfe die Kennzeichenzuordnung."
+    "invalid_plate_assignment": "Bitte prüfe die Kennzeichenzuordnung.",
+    "images_disabled": "Das Hinzufügen von Fahrzeugbildern ist deaktiviert.",
+    "image_size_limit": "Die Bilddatei ist leer oder überschreitet das Größenlimit.",
+    "image_pixel_limit": "Das Bild überschreitet die erlaubte Pixelzahl.",
+    "image_unsupported_format": "Dieses Bildformat wird nicht unterstützt.",
+    "image_invalid_format": "Die Bilddatei ist ungültig.",
+    "image_multiple_frames": "Animierte Bilder und Mehrbilddateien werden nicht unterstützt.",
+    "image_processing_busy": "Die Bildverarbeitung ist ausgelastet. Bitte versuche es erneut.",
+    "image_processing_unavailable": "Die Bildverarbeitung ist momentan nicht verfügbar.",
+    "image_processing_failed": "Das Bild konnte nicht verarbeitet werden.",
+    "image_processing_timeout": "Die Bildverarbeitung hat zu lange gedauert.",
+    "image_upload_timeout": "Der Upload hat zu lange gedauert.",
+    "image_count_limit": "Die maximale Bildanzahl für dieses Fahrzeug ist erreicht.",
+    "image_version_conflict": "Das Bild wurde zwischenzeitlich geändert. Bitte versuche es erneut.",
+    "image_version_required": "Die Bildversion fehlt.",
+    "invalid_image_version": "Die Bildversion ist ungültig.",
+    "wikimedia_catalog_required": "Für die Modellbildsuche ist ein öffentlicher Katalogbezug erforderlich.",
+    "wikimedia_contact_required": "Wikimedia-Suche benötigt einen Betreiber-Kontakt in der Serverkonfiguration.",
+    "wikimedia_unavailable": "Wikimedia ist momentan nicht verfügbar.",
+    "wikimedia_selection_changed": "Die Bildauswahl ist abgelaufen oder hat sich geändert. Suche erneut."
   },
   "warnings": {
     "registration_before_build_year": "Die Erstzulassung liegt vor dem Baujahr.",
@@ -368,5 +387,24 @@
   "confirmPreviousTransition": "Wechsel vom vorherigen Zeitraum zu diesem",
   "confirmFollowingTransition": "Wechsel von diesem zum folgenden Zeitraum",
   "suggestOwnVehicle": "Vorschlag: Eigenes Fahrzeug",
-  "vinCorrectionHint": "Du kannst die FIN ändern oder leeren."
+  "vinCorrectionHint": "Du kannst die FIN ändern oder leeren.",
+  "images": {
+    "title": "Fahrzeugbilder",
+    "source": "Originalquelle",
+    "author": "Urheber: {{author}}",
+    "changes": "Bearbeitung: {{changes}}",
+    "vehicleImage": "Fahrzeugbild",
+    "private": "Eigenes Foto",
+    "setPrimary": "Als Hauptbild festlegen",
+    "clearPrimary": "Hauptbild zurücksetzen",
+    "delete": "Bild löschen",
+    "upload": "Fotos hinzufügen",
+    "uploading": "Fotos werden verarbeitet …",
+    "search": "Modellbilder suchen",
+    "formats": "JPEG, PNG, WebP oder HEIC, bis {{size}} MB pro Datei.",
+    "confirmDelete": "Dieses Bild wird endgültig aus deiner Galerie entfernt. Möchtest du es löschen?",
+    "noPreview": "Vorschau nicht verfügbar",
+    "select": "Bild auswählen",
+    "noResults": "Keine passenden Bilder mit bestätigter Lizenz gefunden."
+  }
 }

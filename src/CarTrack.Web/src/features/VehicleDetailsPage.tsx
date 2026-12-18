@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CarFront, KeyRound, Plus, Pencil } from "lucide-react";
+import { KeyRound, Plus, Pencil } from "lucide-react";
 import { Link, useLocation, useParams, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ApiError, useApi, useSession } from "../api";
@@ -10,6 +10,7 @@ import type { HistoricalDate, VehicleDetail } from "../types";
 import { VehicleProfileEditor } from "./VehicleProfileEditor";
 import { TechnicalProfileEditor, categoryName, convertedMetric, type TechnicalDetails } from "./TechnicalProfileEditor";
 import { DeleteRecordButton } from "../components/DeleteRecordButton";
+import { VehicleImageGallery } from "./VehicleImageGallery";
 
 import { PlateHistorySection, OwnershipHistorySection, DrivingHistorySection } from "./VehicleHistorySections";
 
@@ -38,9 +39,9 @@ export function VehicleDetailsPage() {
     <div className="flex flex-wrap gap-2"><button className="btn btn-outline" type="button" disabled={!csrfToken} onClick={() => setEditProfile(true)}><Pencil size={17}/>{t("editProfile")}</button><DeleteRecordButton vehicleId={id} route={route} onDeleted={() => navigate("/vehicles")}/></div>
     {editProfile && <VehicleProfileEditor vehicle={item} onClose={() => setEditProfile(false)} onSaved={setWarnings}/>}
     {warnings.length > 0 && <div role="status" className="alert alert-warning">{warnings.map(warning => <p key={warning}>{t(`warnings.${warning}`, { defaultValue: t("savedWithWarnings") })}</p>)}</div>}
-    <section className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] overflow-hidden rounded-box border border-base-300 bg-base-100">
-      <div className="min-h-44 bg-base-200 flex items-center justify-center"><CarFront size={100} strokeWidth={1} className="opacity-30" aria-hidden="true"/></div>
-      <dl className="grid grid-cols-2 gap-3 p-5">{([['nickname',item.nickname],['vehicleType',item.vehicleType],['generation',item.generationName],['facelift',item.faceliftName],['seriesCode',item.seriesCode],['trim',item.trim],['buildYear',item.buildYear],['modelYear',item.modelYear],['firstRegistration',item.firstRegistration ? date(item.firstRegistration) : null],['color',item.color],['vin',item.vin],['hsn',item.hsn],['tsn',item.tsn]] as const).map(([field,value]) => value != null && value !== "" && <div key={field}><dt className="text-xs opacity-70">{t(field)}</dt><dd className="font-medium break-words">{value}</dd></div>)}{item.notes && <div className="col-span-2"><dt className="text-xs opacity-70">{t("notes")}</dt><dd className="whitespace-pre-wrap break-words">{item.notes}</dd></div>}</dl>
+    <section className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start">
+      <VehicleImageGallery key={id} vehicleId={id} catalogModelId={item.catalogModelId}/>
+      <dl className="grid grid-cols-2 gap-3 p-5 rounded-box border border-base-300 bg-base-100">{([['nickname',item.nickname],['vehicleType',item.vehicleType],['generation',item.generationName],['facelift',item.faceliftName],['seriesCode',item.seriesCode],['trim',item.trim],['buildYear',item.buildYear],['modelYear',item.modelYear],['firstRegistration',item.firstRegistration ? date(item.firstRegistration) : null],['color',item.color],['vin',item.vin],['hsn',item.hsn],['tsn',item.tsn]] as const).map(([field,value]) => value != null && value !== "" && <div key={field}><dt className="text-xs opacity-70">{t(field)}</dt><dd className="font-medium break-words">{value}</dd></div>)}{item.notes && <div className="col-span-2"><dt className="text-xs opacity-70">{t("notes")}</dt><dd className="whitespace-pre-wrap break-words">{item.notes}</dd></div>}</dl>
     </section>
     <section className="rounded-box border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 className="text-lg font-semibold">{t("technicalDetails")}</h2><button className="btn btn-sm btn-outline" type="button" disabled={!csrfToken || details.isPending || details.isError} onClick={() => setEditTechnical(true)}><Pencil size={16}/>{t("editTechnical")}</button></div>
       {editTechnical && <TechnicalProfileEditor vehicleId={id} details={details.data ?? null} onClose={() => setEditTechnical(false)}/>}

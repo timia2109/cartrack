@@ -39,7 +39,9 @@ function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<
       case "/api/v1/me/preferences/vehicle-types": return Response.json([]);
       case "/api/v1/admin/status": return Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" });
       case "/api/v1/admin/catalog/runs?page=1&limit=25": return Response.json({ page: 1, limit: 25, total: 0, runs: [] });
-      default: throw new Error(`Unexpected request: ${path}`);
+      default:
+        if (path.endsWith("/images")) return Response.json({ enabled: true, maxUploadBytes: 20_000_000, maxImages: 20, mainImageId: null, images: [] });
+        throw new Error(`Unexpected request: ${path}`);
     }
   }, { preconnect: globalThis.fetch.preconnect }));
 }
@@ -543,4 +545,58 @@ test("corrects two restoration conflicts together and preserves the original ope
   expect(writes).toHaveLength(2);
   expect(new Headers(writes[1]?.[1]?.headers).get("If-Match")).toBe('"fixture-version"');
   expect(JSON.parse(writes[1]?.[1]?.body as string)).toMatchObject({ vin: { vin: null }, assignments: [{ id: assignmentId, value: { plate: { countryCode: "DE", displayValue: "ZZ-FX 13" }, validFrom: { year: 2020, month: 1, day: 1 }, isPrimary: true } }] });
+});
+
+test("uploads private images as raw bytes and imports only the explicitly selected Wikimedia candidate", async () => {
+  const id = "fixture-image-car", route = `/api/v1/vehicles/${id}`, images = route + "/images";
+  const vehicle = { id, manufacturerName: "Example", modelName: "Raven", catalogModelId: "catalog-fixture", version: "fixture-version" };
+  const upload = { id: "own-image", vehicleId: id, version: "own-version", source: "Upload", isPrimary: false, width: 1200, height: 600 };
+  const attribution = { title: "File:Fixture.webp", sourceUrl: "https://commons.wikimedia.org/wiki/File:Fixture.webp", author: "Fictional artist", licenseName: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", credit: "Own work", changes: "Converted to WebP." };
+  const publicImage = { ...upload, ...attribution, sourceTitle: attribution.title, id: "public-image", source: "Wikimedia", version: "public-version" };
+  let saved: (typeof upload | typeof publicImage)[] = [];
+  let mainImageId: string | null = null;
+  fetchMock.mockImplementation(Object.assign(async (input: RequestInfo | URL, options?: RequestInit) => {
+    const path = String(input), method = options?.method ?? "GET";
+    if (path === "/api/v1/me") return Response.json({ id: "fixture", displayName: "Example", language: "en", theme: "System", isAdmin: false });
+    if (path === "/auth/csrf") return Response.json({ requestToken: "fixture-csrf" });
+    if (path === route) return Response.json(vehicle);
+    if (path === route + "/technical-details") return new Response(null, { status: 404 });
+    if (path === route + "/plate-assignments") return Response.json([]);
+    if (path.startsWith(route + "/driving-events")) return Response.json({ page: 1, limit: 25, total: 0, events: [] });
+    if (path.startsWith(route + "/ownership-periods")) return Response.json({ page: 1, limit: 25, total: 0, periods: [] });
+    if (path === images) return Response.json({ enabled: true, maxUploadBytes: 20_000_000, maxImages: 20, mainImageId, images: saved });
+    if (path === images + "/upload") { saved = [upload]; mainImageId = upload.id; return Response.json(upload, { status: 201 }); }
+    if (path === images + "/wikimedia/search") return Response.json([{ token: "candidate-fixture", attribution, previewDataUrl: null }]);
+    if (path === images + "/wikimedia/import") { saved = [upload, publicImage]; return Response.json(publicImage, { status: 201 }); }
+    if (path === images + "/public-image/primary" && method === "PUT") { mainImageId = publicImage.id; saved = [upload, { ...publicImage, isPrimary: true }]; return Response.json(saved[1]); }
+    if (path === images + "/public-image" && method === "DELETE") { mainImageId = upload.id; saved = [upload]; return new Response(null, { status: 204 }); }
+    if (path.includes("/content")) return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/webp" } });
+    throw new Error(`Unexpected request: ${path}`);
+  }, { preconnect: globalThis.fetch.preconnect }));
+  await renderApp("en", `/vehicles/${id}`);
+  const fileInput = await screen.findByLabelText("Add photos", { selector: "input" });
+  const file = new File([new Uint8Array([1, 2, 3])], "fictional.jpg", { type: "image/jpeg" });
+  fireEvent.change(fileInput, { target: { files: [file] } });
+  expect(await screen.findByText("Your photo")).toBeDefined();
+  const uploadRequest = fetchMock.mock.calls.find(([url]) => url === images + "/upload");
+  expect(uploadRequest?.[1]?.body).toBe(file);
+  expect(new Headers(uploadRequest?.[1]?.headers).get("Content-Type")).toBe("application/octet-stream");
+  expect(new Headers(uploadRequest?.[1]?.headers).get("X-CSRF-TOKEN")).toBe("fixture-csrf");
+  fireEvent.click(screen.getByRole("button", { name: "Find model images" }));
+  const dialog = await screen.findByRole("dialog", { name: "Find model images" });
+  expect(await within(dialog).findByText("Fictional artist", { exact: false })).toBeDefined();
+  expect(fetchMock.mock.calls.some(([url]) => url === images + "/wikimedia/import")).toBe(false);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Select image" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Find model images" })).toBeNull());
+  const importRequest = fetchMock.mock.calls.find(([url]) => url === images + "/wikimedia/import");
+  expect(JSON.parse(importRequest?.[1]?.body as string)).toEqual({ token: "candidate-fixture" });
+  fireEvent.click(await screen.findByRole("button", { name: "File:Fixture.webp" }));
+  expect(await screen.findByRole("link", { name: "CC BY-SA 4.0" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Set as main image" }));
+  expect(await screen.findByRole("button", { name: "Reset main image" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Delete image" }));
+  const deletion = await screen.findByRole("dialog", { name: "Delete image" });
+  fireEvent.click(within(deletion).getByRole("button", { name: "Delete image" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Delete image" })).toBeNull());
+  expect(await screen.findByText("Your photo")).toBeDefined();
 });

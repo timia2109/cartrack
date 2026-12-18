@@ -295,7 +295,26 @@
     "invalid_driving_event": "Check the drive details.",
     "invalid_ownership_period": "Check the ownership details.",
     "invalid_odometer_reading": "Check the odometer reading.",
-    "invalid_plate_assignment": "Check the plate assignment."
+    "invalid_plate_assignment": "Check the plate assignment.",
+    "images_disabled": "Adding vehicle images is disabled.",
+    "image_size_limit": "The image is empty or exceeds the file size limit.",
+    "image_pixel_limit": "The image exceeds the permitted pixel count.",
+    "image_unsupported_format": "This image format is unsupported.",
+    "image_invalid_format": "The image file is invalid.",
+    "image_multiple_frames": "Animated and multi-frame images are unsupported.",
+    "image_processing_busy": "Image processing is busy. Please try again.",
+    "image_processing_unavailable": "Image processing is temporarily unavailable.",
+    "image_processing_failed": "The image could not be processed.",
+    "image_processing_timeout": "Image processing took too long.",
+    "image_upload_timeout": "The upload took too long.",
+    "image_count_limit": "The vehicle's image limit has been reached.",
+    "image_version_conflict": "The image changed in the meantime. Please try again.",
+    "image_version_required": "The image version is missing.",
+    "invalid_image_version": "The image version is invalid.",
+    "wikimedia_catalog_required": "Model image search requires a public catalog reference.",
+    "wikimedia_contact_required": "Wikimedia search requires an operator contact in the server configuration.",
+    "wikimedia_unavailable": "Wikimedia is temporarily unavailable.",
+    "wikimedia_selection_changed": "The image selection expired or changed. Search again."
   },
   "warnings": {
     "registration_before_build_year": "First registration predates the build year.",
@@ -368,5 +387,24 @@
   "confirmPreviousTransition": "Transition from the preceding period to this one",
   "confirmFollowingTransition": "Transition from this period to the following one",
   "suggestOwnVehicle": "Suggested: Own vehicle",
-  "vinCorrectionHint": "You can correct or clear the VIN."
+  "vinCorrectionHint": "You can correct or clear the VIN.",
+  "images": {
+    "title": "Vehicle images",
+    "source": "Original source",
+    "author": "Creator: {{author}}",
+    "changes": "Changes: {{changes}}",
+    "vehicleImage": "Vehicle image",
+    "private": "Your photo",
+    "setPrimary": "Set as main image",
+    "clearPrimary": "Reset main image",
+    "delete": "Delete image",
+    "upload": "Add photos",
+    "uploading": "Processing photos …",
+    "search": "Find model images",
+    "formats": "JPEG, PNG, WebP or HEIC, up to {{size}} MB per file.",
+    "confirmDelete": "This image will be permanently removed from your gallery. Delete it?",
+    "noPreview": "Preview unavailable",
+    "select": "Select image",
+    "noResults": "No suitable images with a verified license were found."
+  }
 }
