@@ -662,5 +662,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), `dotnet ef migrations has-pending-model-changes` meldet keine offenen Modelländerungen. Aktuelles ARM64-Single-Image einschließlich 14 Frontend-Tests gebaut; alle 201 .NET-Tests mit echter PostgreSQL-Migration, Referenzarchiv und neuem Containerwechsel-Image bestanden. Sieben neue Tests prüfen UUIDv7, gleichnamige externe Schlüssel über Provider und Fahrzeugtypen, lesbare stillgelegte Referenzen und Ablehnung von falschen FKs, Duplikaten und ungültigem Hash. Dauerhafter Import und automatische Aktualisierung folgen.
 - Commit: `feat: persist core catalog identities`
 
+## 18.12.2026 — Etappe 3, permanente Marktinformationen
+- Migration `AddCatalogMarkets` ergänzt vier dauerhafte Tabellen `CatalogModelYearMarkets`, `CatalogReviewedMakes`, `CatalogMarketLines` und `CatalogMarketOffers` in `public`. Typisierte Provider- und zusammengesetzte externe Schlüssel sind eindeutig; direkte FKs sichern dieselbe Hersteller-/Modelljahridentität über interne und externe Schlüssel. Originale Marktbedingungen, Aktivstatus und ContentHash erhalten.
+- Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Single-Image gebaut. Alle 207 .NET-Tests mit aktivem Referenzarchiv- und Containerwechsel-Test bestanden. Sechs neue PostgreSQL-Fälle prüfen getrennte Provider, UUIDv7, unveränderte Marktbedingungen nach Stilllegung und Ablehnung konkurrierender Duplikate bzw. fehlerhafter Referenzen.
+- Commit: `feat: persist catalog market records`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

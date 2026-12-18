@@ -7,7 +7,7 @@ using Xunit;
 
 namespace CarTrack.IntegrationTests;
 
-public sealed class CatalogCorePersistenceTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class CatalogPersistenceTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
     private const long ExternalMakeId = 5280000000L;
@@ -102,6 +102,87 @@ public sealed class CatalogCorePersistenceTests(PostgresFixture postgres) : ICla
         Assert.Equal(sqlState, Assert.IsType<PostgresException>(failure.InnerException).SqlState);
     }
 
+    [Fact]
+    public async Task MarketRecordsRetainTheirOwnProviderKeysAndExactConditions()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        var first = AddCatalog(db, "fictional-provider-a");
+        var second = AddCatalog(db, "fictional-provider-b");
+        var firstMarkets = AddMarkets(db, first.Make, first.Year);
+        var secondMarkets = AddMarkets(db, second.Make, second.Year);
+        await db.SaveChangesAsync(CancellationToken);
+
+        Assert.All(new[] { firstMarkets.Market.Id, firstMarkets.Review.Id, firstMarkets.Line.Id, firstMarkets.Offer.Id },
+            id => Assert.Equal(7, id.Version));
+        Assert.NotEqual(firstMarkets.Offer.Id, secondMarkets.Offer.Id);
+        Assert.Equal(2, await db.CatalogModelYearMarkets.CountAsync(CancellationToken));
+        Assert.Equal(2, await db.CatalogReviewedMakes.CountAsync(CancellationToken));
+        Assert.Equal(2, await db.CatalogMarketLines.CountAsync(CancellationToken));
+        Assert.Equal(2, await db.CatalogMarketOffers.CountAsync(CancellationToken));
+
+        firstMarkets.Offer.IsActive = false;
+        await db.SaveChangesAsync(CancellationToken);
+        db.ChangeTracker.Clear();
+        var retired = await db.CatalogMarketOffers.SingleAsync(row => row.Id == firstMarkets.Offer.Id, CancellationToken);
+        Assert.Equal(first.Make.Id, retired.ManufacturerId);
+        Assert.Equal("[\"DE\",\"AT\"]", retired.Markets);
+        Assert.Equal("[\"Fiktiv ÄÖ\"]", retired.ModelNames);
+        Assert.False(retired.IsActive);
+    }
+
+    [Theory]
+    [InlineData("duplicate_market", PostgresErrorCodes.UniqueViolation)]
+    [InlineData("wrong_market_year", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("wrong_review_make", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("wrong_line_provider", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("wrong_offer_make", PostgresErrorCodes.ForeignKeyViolation)]
+    public async Task PersistentMarketConstraintsRejectMismatchedReferences(string corruption, string sqlState)
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        var catalog = AddCatalog(db, "fictional-provider");
+        AddMarkets(db, catalog.Make, catalog.Year);
+        await db.SaveChangesAsync(CancellationToken);
+        db.ChangeTracker.Clear();
+
+        var provider = catalog.Model.Provider;
+        object invalid = corruption switch
+        {
+            "duplicate_market" or "wrong_market_year" => new CatalogModelYearMarket
+            {
+                Provider = provider, Year = corruption == "duplicate_market" ? catalog.Year.Year : 1900,
+                ExternalModelId = catalog.Model.ExternalModelId, ExternalVehicleTypeId = catalog.Model.ExternalVehicleTypeId,
+                ModelYearId = catalog.Year.Id, Market = "DE", ContentHash = Hash,
+            },
+            "wrong_review_make" => new CatalogReviewedMake
+            {
+                Provider = provider, ExternalMakeId = 99, ManufacturerId = catalog.Make.Id, YearFrom = 2020, YearTo = 2021,
+                ReviewedAt = "2026-12-17", ContentHash = Hash,
+            },
+            "wrong_line_provider" => new CatalogMarketLine
+            {
+                Provider = "other-provider", ExternalMakeId = catalog.Make.ExternalId, ManufacturerId = catalog.Make.Id,
+                Line = 1, ModelName = "Fiktiv", ContentHash = Hash,
+            },
+            "wrong_offer_make" => new CatalogMarketOffer
+            {
+                Provider = provider, ExternalOfferId = "other-offer", ExternalMakeId = 99, ManufacturerId = catalog.Make.Id,
+                YearFrom = 2020, YearTo = 2021, ContentHash = Hash,
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(corruption)),
+        };
+        db.Add(invalid);
+        var failure = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(CancellationToken));
+        Assert.Equal(sqlState, Assert.IsType<PostgresException>(failure.InnerException).SqlState);
+    }
+
     private static (CatalogSource Source, CatalogManufacturer Make, CatalogVehicleType Type, CatalogModel Model,
         CatalogModelYear Year, CatalogModelYearSource Link) AddCatalog(CarTrackDbContext db, string provider)
     {
@@ -136,4 +217,30 @@ public sealed class CatalogCorePersistenceTests(PostgresFixture postgres) : ICla
         ManufacturerId = make.Id, VehicleTypeId = type.Id, MakeName = make.Name, Name = "Fiktiv ÄÖ", FirstYear = 2020,
         LastYear = 2020, YearCount = 1, ContentHash = Hash,
     };
+
+    private static (CatalogModelYearMarket Market, CatalogReviewedMake Review, CatalogMarketLine Line, CatalogMarketOffer Offer)
+        AddMarkets(CarTrackDbContext db, CatalogManufacturer make, CatalogModelYear year)
+    {
+        var market = new CatalogModelYearMarket
+        {
+            Provider = make.Provider, Year = year.Year, ExternalModelId = year.ExternalModelId, ExternalVehicleTypeId = year.ExternalVehicleTypeId,
+            ModelYearId = year.Id, Market = "DE", ContentHash = Hash,
+        };
+        var review = new CatalogReviewedMake
+        {
+            Provider = make.Provider, ExternalMakeId = make.ExternalId, ManufacturerId = make.Id, YearFrom = 2020, YearTo = 2021,
+            ReviewedAt = "2026-12-17", ContentHash = Hash,
+        };
+        var line = new CatalogMarketLine
+        {
+            Provider = make.Provider, ExternalMakeId = make.ExternalId, ManufacturerId = make.Id, Line = 1, ModelName = "Fiktiv ÄÖ", ContentHash = Hash,
+        };
+        var offer = new CatalogMarketOffer
+        {
+            Provider = make.Provider, ExternalOfferId = "fixture-offer", ExternalMakeId = make.ExternalId, ManufacturerId = make.Id,
+            YearFrom = 2020, YearTo = 2021, Markets = "[\"DE\",\"AT\"]", ModelNames = "[\"Fiktiv ÄÖ\"]", ContentHash = Hash,
+        };
+        db.AddRange(market, review, line, offer);
+        return (market, review, line, offer);
+    }
 }

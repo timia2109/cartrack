@@ -19,6 +19,10 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     public DbSet<CatalogModel> CatalogModels => Set<CatalogModel>();
     public DbSet<CatalogModelYear> CatalogModelYears => Set<CatalogModelYear>();
     public DbSet<CatalogModelYearSource> CatalogModelYearSources => Set<CatalogModelYearSource>();
+    public DbSet<CatalogModelYearMarket> CatalogModelYearMarkets => Set<CatalogModelYearMarket>();
+    public DbSet<CatalogReviewedMake> CatalogReviewedMakes => Set<CatalogReviewedMake>();
+    public DbSet<CatalogMarketLine> CatalogMarketLines => Set<CatalogMarketLine>();
+    public DbSet<CatalogMarketOffer> CatalogMarketOffers => Set<CatalogMarketOffer>();
     internal DbSet<UserSession> UserSessions => Set<UserSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -27,6 +31,6 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
         modelBuilder.Entity<DataProtectionKey>().ToTable("DataProtectionKeys");
         modelBuilder.ApplyConfiguration(new CarTrackUserConfiguration());
         modelBuilder.ApplyConfiguration(new UserSessionConfiguration());
-        CatalogCoreConfiguration.Configure(modelBuilder);
+        CatalogConfiguration.Configure(modelBuilder);
     }
 }

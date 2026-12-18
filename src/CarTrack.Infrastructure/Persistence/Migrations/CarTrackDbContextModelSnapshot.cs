@@ -60,6 +60,105 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogMarketLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("ExternalMakeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Line")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ManufacturerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ModelName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ManufacturerId", "Provider", "ExternalMakeId");
+
+                    b.HasIndex("Provider", "ExternalMakeId", "Line", "ModelName")
+                        .IsUnique();
+
+                    b.ToTable("CatalogMarketLines", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogMarketLines_ContentHash", "\"ContentHash\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("CK_CatalogMarketLines_Provider", "length(\"Provider\") > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogMarketOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("ExternalMakeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ExternalOfferId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ManufacturerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Markets")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ModelNames")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("YearFrom")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("YearTo")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "ExternalOfferId")
+                        .IsUnique();
+
+                    b.HasIndex("ManufacturerId", "Provider", "ExternalMakeId");
+
+                    b.ToTable("CatalogMarketOffers", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogMarketOffers_ContentHash", "\"ContentHash\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("CK_CatalogMarketOffers_Provider", "length(\"Provider\") > 0");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogModel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -175,6 +274,54 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogModelYearMarket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("ExternalModelId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ExternalVehicleTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Market")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ModelYearId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("Year")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModelYearId", "Provider", "Year", "ExternalModelId", "ExternalVehicleTypeId");
+
+                    b.HasIndex("Provider", "Year", "ExternalModelId", "ExternalVehicleTypeId", "Market")
+                        .IsUnique();
+
+                    b.ToTable("CatalogModelYearMarkets", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogModelYearMarkets_ContentHash", "\"ContentHash\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("CK_CatalogModelYearMarkets_Provider", "length(\"Provider\") > 0");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogModelYearSource", b =>
                 {
                     b.Property<Guid>("Id")
@@ -225,6 +372,54 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_CatalogModelYearSources_ContentHash", "\"ContentHash\" ~ '^[0-9a-f]{64}$'");
 
                             t.HasCheckConstraint("CK_CatalogModelYearSources_Provider", "length(\"Provider\") > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogReviewedMake", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("ExternalMakeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ManufacturerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReviewedAt")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("YearFrom")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("YearTo")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "ExternalMakeId")
+                        .IsUnique();
+
+                    b.HasIndex("ManufacturerId", "Provider", "ExternalMakeId");
+
+                    b.ToTable("CatalogReviewedMakes", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogReviewedMakes_ContentHash", "\"ContentHash\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("CK_CatalogReviewedMakes_Provider", "length(\"Provider\") > 0");
                         });
                 });
 
@@ -449,6 +644,26 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                     b.ToTable("DataProtectionKeys", "public");
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogMarketLine", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogManufacturer", null)
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId", "Provider", "ExternalMakeId")
+                        .HasPrincipalKey("Id", "Provider", "ExternalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogMarketOffer", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogManufacturer", null)
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId", "Provider", "ExternalMakeId")
+                        .HasPrincipalKey("Id", "Provider", "ExternalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogModel", b =>
                 {
                     b.HasOne("CarTrack.Domain.Catalog.CatalogManufacturer", null)
@@ -476,6 +691,16 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogModelYearMarket", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogModelYear", null)
+                        .WithMany()
+                        .HasForeignKey("ModelYearId", "Provider", "Year", "ExternalModelId", "ExternalVehicleTypeId")
+                        .HasPrincipalKey("Id", "Provider", "Year", "ExternalModelId", "ExternalVehicleTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogModelYearSource", b =>
                 {
                     b.HasOne("CarTrack.Domain.Catalog.CatalogSource", null)
@@ -489,6 +714,16 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ModelYearId", "Provider", "Year", "ExternalModelId", "ExternalVehicleTypeId")
                         .HasPrincipalKey("Id", "Provider", "Year", "ExternalModelId", "ExternalVehicleTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogReviewedMake", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogManufacturer", null)
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId", "Provider", "ExternalMakeId")
+                        .HasPrincipalKey("Id", "Provider", "ExternalId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

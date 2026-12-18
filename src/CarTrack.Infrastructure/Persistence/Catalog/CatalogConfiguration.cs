@@ -4,9 +4,15 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CarTrack.Infrastructure.Persistence.Catalog;
 
-internal static class CatalogCoreConfiguration
+internal static class CatalogConfiguration
 {
     public static void Configure(ModelBuilder modelBuilder)
+    {
+        ConfigureCore(modelBuilder);
+        ConfigureMarkets(modelBuilder);
+    }
+
+    private static void ConfigureCore(ModelBuilder modelBuilder)
     {
         var sources = modelBuilder.Entity<CatalogSource>();
         ConfigureRow(sources, "CatalogSources");
@@ -55,6 +61,41 @@ internal static class CatalogCoreConfiguration
             .OnDelete(DeleteBehavior.Restrict);
         modelYearSources.HasOne<CatalogSource>().WithMany()
             .HasForeignKey(row => new { row.SourceId, row.Provider, row.ExternalSourceId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalId })
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureMarkets(ModelBuilder modelBuilder)
+    {
+        var markets = modelBuilder.Entity<CatalogModelYearMarket>();
+        ConfigureRow(markets, "CatalogModelYearMarkets");
+        markets.HasIndex(row => new { row.Provider, row.Year, row.ExternalModelId, row.ExternalVehicleTypeId, row.Market }).IsUnique();
+        markets.HasOne<CatalogModelYear>().WithMany()
+            .HasForeignKey(row => new { row.ModelYearId, row.Provider, row.Year, row.ExternalModelId, row.ExternalVehicleTypeId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.Year, row.ExternalModelId, row.ExternalVehicleTypeId })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var reviewedMakes = modelBuilder.Entity<CatalogReviewedMake>();
+        ConfigureRow(reviewedMakes, "CatalogReviewedMakes");
+        reviewedMakes.HasIndex(row => new { row.Provider, row.ExternalMakeId }).IsUnique();
+        reviewedMakes.HasOne<CatalogManufacturer>().WithMany()
+            .HasForeignKey(row => new { row.ManufacturerId, row.Provider, row.ExternalMakeId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalId })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var marketLines = modelBuilder.Entity<CatalogMarketLine>();
+        ConfigureRow(marketLines, "CatalogMarketLines");
+        marketLines.HasIndex(row => new { row.Provider, row.ExternalMakeId, row.Line, row.ModelName }).IsUnique();
+        marketLines.HasOne<CatalogManufacturer>().WithMany()
+            .HasForeignKey(row => new { row.ManufacturerId, row.Provider, row.ExternalMakeId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalId })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var offers = modelBuilder.Entity<CatalogMarketOffer>();
+        ConfigureRow(offers, "CatalogMarketOffers");
+        offers.HasIndex(row => new { row.Provider, row.ExternalOfferId }).IsUnique();
+        offers.HasOne<CatalogManufacturer>().WithMany()
+            .HasForeignKey(row => new { row.ManufacturerId, row.Provider, row.ExternalMakeId })
             .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalId })
             .OnDelete(DeleteBehavior.Restrict);
     }
