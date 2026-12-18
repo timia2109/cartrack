@@ -3,12 +3,24 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
+using CarTrack.Domain.Catalog;
 
 namespace CarTrack.VehicleCatalog.Providers.MeterApp;
 
 public sealed record MeterAppAsset(long Id, string Name, long Size, string? Sha256);
 
-public sealed record MeterAppRelease(long Id, string Tag, MeterAppAsset Manifest, MeterAppAsset Archive);
+public sealed record MeterAppRelease(long Id, string Tag, MeterAppAsset Manifest, MeterAppAsset Archive)
+{
+    public const string ManifestName = "datapackage.json";
+    public const string ArchiveName = "vehicle-db.csv.tar.gz";
+
+    public CatalogReleaseMetadata ToMetadata() => new(Id, Tag, Manifest.Id, Manifest.Size, Manifest.Sha256,
+        Archive.Id, Archive.Size, Archive.Sha256);
+
+    public static MeterAppRelease FromMetadata(CatalogReleaseMetadata metadata) => new(metadata.ReleaseId, metadata.Tag,
+        new MeterAppAsset(metadata.ManifestAssetId, ManifestName, metadata.ManifestSize, metadata.ManifestSha256),
+        new MeterAppAsset(metadata.ArchiveAssetId, ArchiveName, metadata.ArchiveSize, metadata.ArchiveSha256));
+}
 
 public sealed record MeterAppReleaseCheck(MeterAppRelease? Release, string? ETag);
 
@@ -19,8 +31,8 @@ public sealed class MeterAppRateLimitException(DateTimeOffset? retryAt) : Except
 
 public sealed class MeterAppReleaseClient : IDisposable
 {
-    private const string ManifestName = "datapackage.json";
-    private const string ArchiveName = "vehicle-db.csv.tar.gz";
+    private const string ManifestName = MeterAppRelease.ManifestName;
+    private const string ArchiveName = MeterAppRelease.ArchiveName;
     private readonly HttpClient http;
     private readonly Uri repositoryApi;
     private readonly string? token;

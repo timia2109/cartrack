@@ -29,6 +29,8 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     public DbSet<CatalogMakeAlias> CatalogMakeAliases => Set<CatalogMakeAlias>();
     public DbSet<CatalogVisualCompatibility> CatalogVisualCompatibility => Set<CatalogVisualCompatibility>();
     public DbSet<CatalogEvidence> CatalogEvidence => Set<CatalogEvidence>();
+    public DbSet<CatalogProviderState> CatalogProviderStates => Set<CatalogProviderState>();
+    public DbSet<CatalogSyncRun> CatalogSyncRuns => Set<CatalogSyncRun>();
     internal DbSet<UserSession> UserSessions => Set<UserSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -38,5 +40,6 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
         modelBuilder.ApplyConfiguration(new CarTrackUserConfiguration());
         modelBuilder.ApplyConfiguration(new UserSessionConfiguration());
         CatalogConfiguration.Configure(modelBuilder);
+        CatalogSyncConfiguration.Configure(modelBuilder);
     }
 }

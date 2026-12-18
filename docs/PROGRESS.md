@@ -696,5 +696,11 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 235 .NET-Tests inklusive beider Referenzarchivprüfungen und Containerwechsel bestanden. Neue Tests prüfen reale Sperrfreigabe/Reentry/Schemaveränderung sowie Zeitplan mit kontrollierter Uhr. Beide Produktions-Compose-Konfigurationen übergaben eine fiktive benutzerdefinierte Retry-Zeit von 20 Sekunden korrekt.
 - Commit: `feat: retry occupied catalog locks safely`
 
+## 18.12.2026 — Etappe 3, persistenter Importzustand und Historie
+- Migration `AddCatalogSyncHistory` ergänzt `CatalogProviderStates` und `CatalogSyncRuns` in `public`. Zuletzt gesehenes und erfolgreich angewandtes Release mit IDs, Tag, Asset-IDs, Größen und Digests getrennt gespeichert. ETag, zuletzt geprüfter Stand, erfolgreicher Prüf-/Anwendungszeitpunkt, nächste Fälligkeit, Fehlerfolge und fehlende Evidenz-Quellmetadaten erhalten. HTTP 304 ohne beobachteten Stand ist ungültig; nach fehlgeschlagenem Import bleibt unveränderte Metadata weiterhin importpflichtig. Angewandte Digests müssen mit belegten Release-Digests übereinstimmen.
+- Importläufe besitzen UUIDv7, Trigger, Status, Zeitpunkte, Release, Delta-Statistiken und bereinigte Fehlerkategorien. Persistenzvertrag in Application, Änderungen nur unter aktiver Datenbankphase. Unter neuer Importsperre lassen sich zuvor unterbrochene Läufe schließen; Historie ist stabil sortiert und paginierbar. Der eigentliche Job wird im nächsten Schritt an diese Persistenz angebunden.
+- Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Single-Image gebaut. Alle 238 .NET-Tests inklusive beider Referenzarchivtests und Containerwechsel bestanden. Drei neue Tests prüfen fehlgeschlagenen Folgeimport, Neustart und HTTP-304-Wiederholung, echte persistierte Historie und sichere Beendigung unterbrochener Läufe sowie Ablehnung ungeprüfter Digests.
+- Commit: `feat: persist catalog sync history and release state`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

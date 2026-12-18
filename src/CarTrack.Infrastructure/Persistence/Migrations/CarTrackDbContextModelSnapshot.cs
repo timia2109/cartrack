@@ -723,6 +723,56 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogProviderState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AppliedArchiveDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("AppliedManifestDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("AppliedMissingEvidenceSources")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ETag")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("LastAppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LastCheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LastSuccessfulCheckAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("NextCheckAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CatalogProviderStates", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogProviderStates_AppliedDigests", "(\"LastAppliedReleaseId\" IS NULL AND \"LastAppliedAt\" IS NULL AND \"AppliedManifestDigest\" IS NULL AND \"AppliedArchiveDigest\" IS NULL)\nOR (\"LastAppliedReleaseId\" IS NOT NULL AND \"LastAppliedAt\" IS NOT NULL AND \"AppliedManifestDigest\" ~ '^[0-9a-f]{64}$'\n    AND \"AppliedManifestDigest\" IS NOT NULL AND \"AppliedArchiveDigest\" ~ '^[0-9a-f]{64}$' AND \"AppliedArchiveDigest\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CatalogProviderStates_Counts", "\"ConsecutiveFailures\" >= 0 AND \"AppliedMissingEvidenceSources\" >= 0");
+
+                            t.HasCheckConstraint("CK_CatalogProviderStates_Provider", "length(\"Provider\") > 0");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogReviewedMake", b =>
                 {
                     b.Property<Guid>("Id")
@@ -841,6 +891,80 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_CatalogSources_ContentHash", "\"ContentHash\" ~ '^[0-9a-f]{64}$'");
 
                             t.HasCheckConstraint("CK_CatalogSources_Provider", "length(\"Provider\") > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogSyncRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FailureCategory")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("FailureDetails")
+                        .HasColumnType("text");
+
+                    b.Property<long>("Inserted")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("MissingEvidenceSources")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("Reactivated")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ReleaseId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ReleaseTag")
+                        .HasColumnType("text");
+
+                    b.Property<long>("Retired")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long>("Unchanged")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Updated")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "Status");
+
+                    b.HasIndex("Provider", "StartedAt", "Id");
+
+                    b.ToTable("CatalogSyncRuns", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogSyncRuns_Counts", "\"Inserted\" >= 0 AND \"Updated\" >= 0 AND \"Retired\" >= 0 AND \"Reactivated\" >= 0\nAND \"Unchanged\" >= 0 AND \"MissingEvidenceSources\" >= 0");
+
+                            t.HasCheckConstraint("CK_CatalogSyncRuns_Lifecycle", "(\"Status\" = 'Running' AND \"CompletedAt\" IS NULL)\nOR (\"Status\" <> 'Running' AND \"CompletedAt\" IS NOT NULL AND \"CompletedAt\" >= \"StartedAt\")");
+
+                            t.HasCheckConstraint("CK_CatalogSyncRuns_Status", "\"Status\" IN ('Running', 'Applied', 'Unchanged', 'Failed', 'Cancelled', 'SkippedBusy', 'Interrupted')");
+
+                            t.HasCheckConstraint("CK_CatalogSyncRuns_Trigger", "\"Trigger\" IN ('Scheduled', 'Manual')");
                         });
                 });
 
@@ -1222,12 +1346,125 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogProviderState", b =>
+                {
+                    b.OwnsOne("CarTrack.Domain.Catalog.CatalogReleaseMetadata", "LastApplied", b1 =>
+                        {
+                            b1.Property<Guid>("CatalogProviderStateId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<long>("ArchiveAssetId")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastAppliedArchiveAssetId");
+
+                            b1.Property<string>("ArchiveSha256")
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("LastAppliedArchiveSha256");
+
+                            b1.Property<long>("ArchiveSize")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastAppliedArchiveSize");
+
+                            b1.Property<long>("ManifestAssetId")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastAppliedManifestAssetId");
+
+                            b1.Property<string>("ManifestSha256")
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("LastAppliedManifestSha256");
+
+                            b1.Property<long>("ManifestSize")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastAppliedManifestSize");
+
+                            b1.Property<long>("ReleaseId")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastAppliedReleaseId");
+
+                            b1.Property<string>("Tag")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("LastAppliedTag");
+
+                            b1.HasKey("CatalogProviderStateId");
+
+                            b1.ToTable("CatalogProviderStates", "public");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CatalogProviderStateId");
+                        });
+
+                    b.OwnsOne("CarTrack.Domain.Catalog.CatalogReleaseMetadata", "LastSeen", b1 =>
+                        {
+                            b1.Property<Guid>("CatalogProviderStateId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<long>("ArchiveAssetId")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastSeenArchiveAssetId");
+
+                            b1.Property<string>("ArchiveSha256")
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("LastSeenArchiveSha256");
+
+                            b1.Property<long>("ArchiveSize")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastSeenArchiveSize");
+
+                            b1.Property<long>("ManifestAssetId")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastSeenManifestAssetId");
+
+                            b1.Property<string>("ManifestSha256")
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("LastSeenManifestSha256");
+
+                            b1.Property<long>("ManifestSize")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastSeenManifestSize");
+
+                            b1.Property<long>("ReleaseId")
+                                .HasColumnType("bigint")
+                                .HasColumnName("LastSeenReleaseId");
+
+                            b1.Property<string>("Tag")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("LastSeenTag");
+
+                            b1.HasKey("CatalogProviderStateId");
+
+                            b1.ToTable("CatalogProviderStates", "public");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CatalogProviderStateId");
+                        });
+
+                    b.Navigation("LastApplied");
+
+                    b.Navigation("LastSeen");
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogReviewedMake", b =>
                 {
                     b.HasOne("CarTrack.Domain.Catalog.CatalogManufacturer", null)
                         .WithMany()
                         .HasForeignKey("ManufacturerId", "Provider", "ExternalMakeId")
                         .HasPrincipalKey("Id", "Provider", "ExternalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Catalog.CatalogSyncRun", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogProviderState", null)
+                        .WithMany()
+                        .HasForeignKey("Provider")
+                        .HasPrincipalKey("Provider")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
