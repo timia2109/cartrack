@@ -822,5 +822,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 275 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Reale Keycloak-API-Prüfung mit zwei parallelen Hosts und demselben Fahrzeug erzwingt genau eine erste Speicherung und einen Bestätigungskonflikt; fremder Admin-Zugriff, CSRF, manuelle Distanzersetzung mit nachträglicher Entfernung, veraltete Version, Rücklauf, undatierte und zukünftige Fahrt geprüft.
 - Commit: `feat: add private driving event endpoints`
 
+## 18.12.2026 — Etappe 4, Besitzzeiträume und Kilometerstände
+- Migration `AddOwnershipHistory` ergänzt private Besitzzeiträume mit eigenem Lebenszyklus, optionalen Datumsgrenzen und Besitztypen sowie bestätigtem Übergangspaar/-tag. Die effektive Aktualität berücksichtigt das inklusive geplante Ende; beendet mit unbekanntem Datum bleibt vom offenen Intervall unterscheidbar. Kilometerstände mit eigener UUIDv7-Version, optionalem Datum und Typ Übernahme/Zwischenstand/Abgabe. Composite-FKs erzwingen dieselbe Kontozugehörigkeit, maximal ein aktiver Übernahme- bzw. Abgabestand pro Zeitraum. Laufleistungsberechnung aus relevanten Messwerten, bei zeitlich nicht eindeutig sortierbaren Zwischenständen bleibt der jüngste Stand unbekannt.
+- Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Alle 280 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Vier neue Domain-Fälle und PostgreSQL-Test prüfen geplante Endgrenzen, unbekanntes Ende, Tageswechsel, Laufleistung, Originalpräzision, Eigentümer-FKs und Eindeutigkeit der Endpunkt-Ablesungen. Geschützte Besitz-/Messstand-API folgt.
+- Commit: `feat: persist ownership periods and odometer readings`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
