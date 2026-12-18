@@ -827,5 +827,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Alle 280 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Vier neue Domain-Fälle und PostgreSQL-Test prüfen geplante Endgrenzen, unbekanntes Ende, Tageswechsel, Laufleistung, Originalpräzision, Eigentümer-FKs und Eindeutigkeit der Endpunkt-Ablesungen. Geschützte Besitz-/Messstand-API folgt.
 - Commit: `feat: persist ownership periods and odometer readings`
 
+## 18.12.2026 — Etappe 4, geschützte Besitz- und Kilometerstands-API
+- Besitz- und Messstand-Endpunkte pro privatem Fahrzeug mit Version/ETag, CSRF, Pagination, effektiver aktueller Statusberechnung, Laufleistung und Warnungen. Gemeinsame Fahrzeugzeile serialisiert Änderungen. Maximal ein aktueller Besitz auch bei unbekanntem Beginn; definitive Überschneidungen abgelehnt, mögliche gewarnt. Expliziter tagesgenauer Wechsel speichert Vorgänger/Tag und beendet den vorangehenden Zeitraum. Verschiedene Typen und optionale Sonstiges-Angabe geprüft. Messstände bleiben je Zeitraum getrennt; negativer Wert bzw. doppelter Übernahme-/Abgabestand wird abgelehnt.
+- Release-Build (0 Warnungen, 0 Fehler), alle 284 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Drei neue Regeltests und reale Keycloak-API-Prüfung für bestätigten Typwechsel, zweiten aktuellen Besitz, Laufleistung 47.500 km, doppelten Mess-Endpunkt und fremden Admin-Zugriff. Delegierte Detailentscheidungen dokumentiert.
+- Commit: `feat: add private ownership history endpoints`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

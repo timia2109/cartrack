@@ -637,6 +637,71 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
     }
 
     [Fact]
+    public async Task OwnershipApiConfirmsTypeSwitchAndCalculatesMileageWithinThePrivatePeriod()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var login = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, adminLogin.Callback.StatusCode);
+        var csrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        using var car = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles", new { manufacturerName = "Fiktiv", modelName = "Beispiel" }, csrf);
+        Assert.Equal(HttpStatusCode.Created, car.StatusCode);
+        var vehicleId = (await car.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("id").GetGuid();
+        var baseRoute = $"/api/v1/vehicles/{vehicleId}/ownership-periods";
+        using (var inaccessible = await admin.GetAsync(baseRoute, CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, inaccessible.StatusCode);
+        var switchDay = new { year = 2025, month = 6, day = 15 };
+        using var lease = await WriteVehicleAsync(user, HttpMethod.Post, baseRoute,
+            new { from = new { year = 2020 }, until = switchDay, status = "Current", type = "Leasing" }, csrf);
+        Assert.Equal(HttpStatusCode.Created, lease.StatusCode);
+        var prior = await lease.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var priorId = prior.GetProperty("id").GetGuid();
+        Assert.Equal("Ended", prior.GetProperty("status").GetString());
+        using (var requiresConfirmation = await WriteVehicleAsync(user, HttpMethod.Post, baseRoute,
+            new { from = switchDay, status = "Current", type = "Ownership" }, csrf))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, requiresConfirmation.StatusCode);
+            Assert.Equal("ownership_transition_confirmation_required", (await requiresConfirmation.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("code").GetString());
+        }
+        using var ownership = await WriteVehicleAsync(user, HttpMethod.Post, baseRoute,
+            new { from = switchDay, status = "Current", type = "Ownership", confirmTransitionFromPeriodId = priorId }, csrf);
+        Assert.Equal(HttpStatusCode.Created, ownership.StatusCode);
+        var current = await ownership.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var periodId = current.GetProperty("id").GetGuid();
+        var periodRoute = $"{baseRoute}/{periodId}";
+        Assert.Equal(priorId, current.GetProperty("transitionFromPeriodId").GetGuid());
+        Assert.Equal("Current", current.GetProperty("status").GetString());
+        Assert.Equal("Ended", (await user.GetFromJsonAsync<JsonElement>($"{baseRoute}/{priorId}", CancellationToken)).GetProperty("recordedStatus").GetString());
+        using (var secondCurrent = await WriteVehicleAsync(user, HttpMethod.Post, baseRoute, new { status = "Current" }, csrf))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, secondCurrent.StatusCode);
+            Assert.Equal("ownership_current_exists", (await secondCurrent.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("code").GetString());
+        }
+        var readings = $"{periodRoute}/odometer-readings";
+        using (var wrongOwner = await WriteVehicleAsync(admin, HttpMethod.Post, readings, new { kilometers = 10, kind = "Takeover" }, adminCsrf))
+            Assert.Equal(HttpStatusCode.NotFound, wrongOwner.StatusCode);
+        using (var takeover = await WriteVehicleAsync(user, HttpMethod.Post, readings, new { kilometers = 35000, kind = "Takeover", date = switchDay }, csrf))
+            Assert.Equal(HttpStatusCode.Created, takeover.StatusCode);
+        using (var duplicate = await WriteVehicleAsync(user, HttpMethod.Post, readings, new { kilometers = 36000, kind = "Takeover" }, csrf))
+            Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        using var intermediate = await WriteVehicleAsync(user, HttpMethod.Post, readings, new { kilometers = 82500, kind = "Intermediate", date = new { year = 2026, month = 1 } }, csrf);
+        Assert.Equal(HttpStatusCode.Created, intermediate.StatusCode);
+        var measurement = await intermediate.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(47500m, measurement.GetProperty("mileageKm").GetDecimal());
+        var details = await user.GetFromJsonAsync<JsonElement>(periodRoute, CancellationToken);
+        Assert.Equal(47500m, details.GetProperty("mileageKm").GetDecimal());
+        Assert.Equal(2, details.GetProperty("readings").GetArrayLength());
+        var readingId = measurement.GetProperty("reading").GetProperty("id").GetGuid();
+        using (var inaccessibleReading = await admin.GetAsync($"{readings}/{readingId}", CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, inaccessibleReading.StatusCode);
+    }
+
+    [Fact]
     public async Task ConfiguredRoleNamesAreUsedInsteadOfDefaultNames()
     {
         var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);

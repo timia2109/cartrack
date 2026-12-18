@@ -77,6 +77,7 @@ app.MapAdminEndpoints();
 app.MapCatalogEndpoints();
 app.MapVehicleEndpoints();
 app.MapDrivingEventEndpoints();
+app.MapOwnershipEndpoints();
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false,
