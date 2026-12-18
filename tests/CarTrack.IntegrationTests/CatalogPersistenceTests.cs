@@ -183,6 +183,95 @@ public sealed class CatalogPersistenceTests(PostgresFixture postgres) : IClassFi
         Assert.Equal(sqlState, Assert.IsType<PostgresException>(failure.InnerException).SqlState);
     }
 
+    [Fact]
+    public async Task PermanentIdentityGraphRetainsHierarchyAndAliasesAfterRetirement()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        var catalog = AddCatalog(db, "fictional-provider");
+        var graph = AddIdentityGraph(db, catalog.Make, catalog.Type, catalog.Year);
+        await db.SaveChangesAsync(CancellationToken);
+
+        Assert.All(new[] { graph.Line.Id, graph.Generation.Id, graph.Visual.Id, graph.Link.Id, graph.Alias.Id, graph.MakeAlias.Id, graph.Rule.Id },
+            id => Assert.Equal(7, id.Version));
+        Assert.Equal(3, await db.CatalogIdentities.CountAsync(CancellationToken));
+        Assert.Equal(1, await db.CatalogIdentityLinks.CountAsync(CancellationToken));
+        Assert.Equal(1, await db.CatalogIdentityAliases.CountAsync(CancellationToken));
+        Assert.Equal(1, await db.CatalogMakeAliases.CountAsync(CancellationToken));
+        Assert.Equal(1, await db.CatalogVisualCompatibility.CountAsync(CancellationToken));
+
+        graph.Generation.IsActive = false;
+        graph.Alias.IsActive = false;
+        await db.SaveChangesAsync(CancellationToken);
+        db.ChangeTracker.Clear();
+
+        var retained = await db.CatalogIdentities.SingleAsync(row => row.Id == graph.Generation.Id, CancellationToken);
+        Assert.Equal(graph.Line.Id, retained.ParentId);
+        Assert.Equal("line", retained.ExternalParentId);
+        Assert.Equal("[2020,2021]", retained.Years);
+        Assert.Equal("[\"fixture-evidence\"]", retained.EvidenceIds);
+        Assert.False(retained.IsActive);
+        var alias = await db.CatalogIdentityAliases.SingleAsync(row => row.Id == graph.Alias.Id, CancellationToken);
+        Assert.Equal(retained.Id, alias.IdentityId);
+        Assert.False(alias.IsActive);
+        var link = await db.CatalogIdentityLinks.SingleAsync(row => row.Id == graph.Link.Id, CancellationToken);
+        Assert.Equal(catalog.Year.Id, link.ModelYearId);
+        Assert.Equal(retained.Id, link.IdentityId);
+    }
+
+    [Theory]
+    [InlineData("duplicate_identity", PostgresErrorCodes.UniqueViolation)]
+    [InlineData("wrong_parent_key", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("unresolved_parent", PostgresErrorCodes.CheckViolation)]
+    [InlineData("wrong_link_year", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("wrong_alias_identity", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("wrong_make_alias", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("wrong_visual_asset", PostgresErrorCodes.ForeignKeyViolation)]
+    public async Task PersistentIdentityConstraintsRejectMissingAndMismatchedReferences(string corruption, string sqlState)
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        var catalog = AddCatalog(db, "fictional-provider");
+        var graph = AddIdentityGraph(db, catalog.Make, catalog.Type, catalog.Year);
+        await db.SaveChangesAsync(CancellationToken);
+        db.ChangeTracker.Clear();
+
+        var provider = catalog.Model.Provider;
+        object invalid = corruption switch
+        {
+            "duplicate_identity" => CreateIdentity(catalog.Make, catalog.Type, "line", "line"),
+            "wrong_parent_key" => CreateIdentity(catalog.Make, catalog.Type, "new", "generation", graph.Line.Id, "missing"),
+            "unresolved_parent" => CreateIdentity(catalog.Make, catalog.Type, "new", "generation", null, "line"),
+            "wrong_link_year" => new CatalogIdentityLink
+            {
+                Provider = provider, IdentityId = graph.Generation.Id, ExternalIdentityId = graph.Generation.ExternalIdentityId,
+                Year = 1900, ModelYearId = catalog.Year.Id, ExternalModelId = catalog.Model.ExternalModelId,
+                ExternalVehicleTypeId = catalog.Model.ExternalVehicleTypeId, ExternalMakeId = catalog.Make.ExternalId, Relation = "describes", ContentHash = Hash,
+            },
+            "wrong_alias_identity" => new CatalogIdentityAlias
+            {
+                Provider = provider, ExternalAliasId = 99, IdentityId = graph.Generation.Id, ExternalIdentityId = "missing",
+                Text = "Fiktiver Alias", Kind = "alternate", ContentHash = Hash,
+            },
+            "wrong_make_alias" => new CatalogMakeAlias
+            {
+                Provider = provider, ExternalAliasId = 99, ManufacturerId = catalog.Make.Id, ExternalMakeId = 99,
+                Text = "Fiktiver Alias", ContentHash = Hash,
+            },
+            "wrong_visual_asset" => CreateRule(graph.Generation, graph.Visual, "new-rule", "missing"),
+            _ => throw new ArgumentOutOfRangeException(nameof(corruption)),
+        };
+        db.Add(invalid);
+        var failure = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(CancellationToken));
+        Assert.Equal(sqlState, Assert.IsType<PostgresException>(failure.InnerException).SqlState);
+    }
+
     private static (CatalogSource Source, CatalogManufacturer Make, CatalogVehicleType Type, CatalogModel Model,
         CatalogModelYear Year, CatalogModelYearSource Link) AddCatalog(CarTrackDbContext db, string provider)
     {
@@ -243,4 +332,50 @@ public sealed class CatalogPersistenceTests(PostgresFixture postgres) : IClassFi
         db.AddRange(market, review, line, offer);
         return (market, review, line, offer);
     }
+
+    private static (CatalogIdentity Line, CatalogIdentity Generation, CatalogIdentity Visual, CatalogIdentityLink Link,
+        CatalogIdentityAlias Alias, CatalogMakeAlias MakeAlias, CatalogVisualCompatibility Rule) AddIdentityGraph(CarTrackDbContext db,
+        CatalogManufacturer make, CatalogVehicleType type, CatalogModelYear year)
+    {
+        var line = CreateIdentity(make, type, "line", "line");
+        var generation = CreateIdentity(make, type, "generation", "generation", line.Id, line.ExternalIdentityId);
+        var visual = CreateIdentity(make, type, "visual", "visual", generation.Id, generation.ExternalIdentityId);
+        var link = new CatalogIdentityLink
+        {
+            Provider = make.Provider, ExternalIdentityId = generation.ExternalIdentityId, IdentityId = generation.Id, Year = year.Year,
+            ExternalModelId = year.ExternalModelId, ExternalVehicleTypeId = type.ExternalId, ExternalMakeId = make.ExternalId,
+            ModelYearId = year.Id, Relation = "describes", EvidenceIds = "[\"fixture-evidence\"]", ContentHash = Hash,
+        };
+        var alias = new CatalogIdentityAlias
+        {
+            Provider = make.Provider, ExternalAliasId = 1, Text = "Fiktives Modell", ExternalIdentityId = generation.ExternalIdentityId,
+            IdentityId = generation.Id, Kind = "alternate", Years = "[2020,2021]", EvidenceIds = "[\"fixture-evidence\"]", ContentHash = Hash,
+        };
+        var makeAlias = new CatalogMakeAlias
+        {
+            Provider = make.Provider, ExternalAliasId = 1, Text = "Fiktiver Herstelleralias", ExternalMakeId = make.ExternalId,
+            ManufacturerId = make.Id, Markets = "[\"DE\"]", EvidenceIds = "[\"fixture-evidence\"]", ContentHash = Hash,
+        };
+        var rule = CreateRule(generation, visual, "fixture-rule");
+        db.AddRange(generation, visual, line, link, alias, makeAlias, rule);
+        return (line, generation, visual, link, alias, makeAlias, rule);
+    }
+
+    private static CatalogIdentity CreateIdentity(CatalogManufacturer make, CatalogVehicleType type, string externalId,
+        string kind, Guid? parentId = null, string? externalParentId = null) => new()
+    {
+        Provider = make.Provider, ExternalIdentityId = externalId, Kind = kind, ExternalMakeId = make.ExternalId,
+        ManufacturerId = make.Id, ExternalVehicleTypeId = type.ExternalId, VehicleTypeId = type.Id, Name = "Fiktive Identität",
+        ParentId = parentId, ExternalParentId = externalParentId, Years = "[2020,2021]", Markets = "[\"DE\"]",
+        EvidenceIds = "[\"fixture-evidence\"]", ContentHash = Hash,
+    };
+
+    private static CatalogVisualCompatibility CreateRule(CatalogIdentity requested, CatalogIdentity asset, string externalRuleId,
+        string? externalAssetIdentityId = null) => new()
+    {
+        Provider = requested.Provider, ExternalRuleId = externalRuleId, RequestedIdentityId = requested.Id,
+        ExternalRequestedIdentityId = requested.ExternalIdentityId, AssetIdentityId = asset.Id,
+        ExternalAssetIdentityId = externalAssetIdentityId ?? asset.ExternalIdentityId, Decision = "allow", Rationale = "Fiktiver Beleg",
+        ReviewedBy = "fixture-reviewer", ReviewedAt = "2026-12-17", Revision = "fixture-1", ContentHash = Hash,
+    };
 }

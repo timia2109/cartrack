@@ -667,5 +667,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Single-Image gebaut. Alle 207 .NET-Tests mit aktivem Referenzarchiv- und Containerwechsel-Test bestanden. Sechs neue PostgreSQL-Fälle prüfen getrennte Provider, UUIDv7, unveränderte Marktbedingungen nach Stilllegung und Ablehnung konkurrierender Duplikate bzw. fehlerhafter Referenzen.
 - Commit: `feat: persist catalog market records`
 
+## 18.12.2026 — Etappe 3, persistenter Identity-Graph
+- Migration `AddCatalogIdentities` ergänzt fünf dauerhafte Tabellen `CatalogIdentities`, `CatalogIdentityLinks`, `CatalogIdentityAliases`, `CatalogMakeAliases`, `CatalogVisualCompatibility`. Jede besitzt UUIDv7, bestätigte Provider-Schlüssel, Aktivstatus und ContentHash. Direkte FKs prüfen Hersteller, Typ, Modelljahr, parent-interne und parent-externe Identität sowie Alias- und Kompatibilitätsbeziehungen. Root-Identitäten bewahren leere bzw. unbekannte Parent-Angaben; aufgelöste Parents müssen konsistent sein. Originale Quellen-ID-Arrays verbleiben in den Graphdatensätzen bis zur abschließenden Evidenz-FK-Auflösung.
+- Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Single-Image gebaut. Alle 215 .NET-Tests inklusive echtem MeterApp-Referenzarchiv und Containerwechsel bestanden. Acht neue PostgreSQL-Tests prüfen lesbare stillgelegte Hierarchien, UUIDv7, doppelte Schlüssel, fehlende Parent-Auflösung und abweichende Referenzen.
+- Commit: `feat: persist catalog identity graph`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

@@ -10,6 +10,7 @@ internal static class CatalogConfiguration
     {
         ConfigureCore(modelBuilder);
         ConfigureMarkets(modelBuilder);
+        ConfigureIdentities(modelBuilder);
     }
 
     private static void ConfigureCore(ModelBuilder modelBuilder)
@@ -97,6 +98,73 @@ internal static class CatalogConfiguration
         offers.HasOne<CatalogManufacturer>().WithMany()
             .HasForeignKey(row => new { row.ManufacturerId, row.Provider, row.ExternalMakeId })
             .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalId })
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureIdentities(ModelBuilder modelBuilder)
+    {
+        var identities = modelBuilder.Entity<CatalogIdentity>();
+        ConfigureRow(identities, "CatalogIdentities");
+        identities.ToTable("CatalogIdentities", table => table.HasCheckConstraint("CK_CatalogIdentities_Parent", """
+            ("ParentId" IS NULL AND NULLIF("ExternalParentId", '') IS NULL)
+            OR ("ParentId" IS NOT NULL AND NULLIF("ExternalParentId", '') IS NOT NULL AND "Id" <> "ParentId")
+            """));
+        identities.HasIndex(row => new { row.Provider, row.ExternalIdentityId }).IsUnique();
+        identities.HasAlternateKey(row => new { row.Id, row.Provider, row.ExternalIdentityId });
+        identities.HasAlternateKey(row => new { row.Id, row.Provider, row.ExternalIdentityId, row.ExternalMakeId, row.ExternalVehicleTypeId });
+        identities.HasOne<CatalogManufacturer>().WithMany()
+            .HasForeignKey(row => new { row.ManufacturerId, row.Provider, row.ExternalMakeId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalId })
+            .OnDelete(DeleteBehavior.Restrict);
+        identities.HasOne<CatalogVehicleType>().WithMany()
+            .HasForeignKey(row => new { row.VehicleTypeId, row.Provider, row.ExternalVehicleTypeId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalId })
+            .OnDelete(DeleteBehavior.Restrict);
+        identities.HasOne<CatalogIdentity>().WithMany()
+            .HasForeignKey(row => new { row.ParentId, row.Provider, row.ExternalParentId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalIdentityId })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var links = modelBuilder.Entity<CatalogIdentityLink>();
+        ConfigureRow(links, "CatalogIdentityLinks");
+        links.HasIndex(row => new { row.Provider, row.ExternalIdentityId, row.Year, row.ExternalModelId, row.ExternalVehicleTypeId, row.Relation }).IsUnique();
+        links.HasOne<CatalogIdentity>().WithMany()
+            .HasForeignKey(row => new { row.IdentityId, row.Provider, row.ExternalIdentityId, row.ExternalMakeId, row.ExternalVehicleTypeId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalIdentityId, row.ExternalMakeId, row.ExternalVehicleTypeId })
+            .OnDelete(DeleteBehavior.Restrict);
+        links.HasOne<CatalogModelYear>().WithMany()
+            .HasForeignKey(row => new { row.ModelYearId, row.Provider, row.Year, row.ExternalModelId, row.ExternalVehicleTypeId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.Year, row.ExternalModelId, row.ExternalVehicleTypeId })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var aliases = modelBuilder.Entity<CatalogIdentityAlias>();
+        ConfigureRow(aliases, "CatalogIdentityAliases");
+        aliases.HasIndex(row => new { row.Provider, row.ExternalAliasId }).IsUnique();
+        aliases.HasOne<CatalogIdentity>().WithMany()
+            .HasForeignKey(row => new { row.IdentityId, row.Provider, row.ExternalIdentityId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalIdentityId })
+            .OnDelete(DeleteBehavior.Restrict);
+        aliases.HasIndex(row => row.Text);
+
+        var makeAliases = modelBuilder.Entity<CatalogMakeAlias>();
+        ConfigureRow(makeAliases, "CatalogMakeAliases");
+        makeAliases.HasIndex(row => new { row.Provider, row.ExternalAliasId }).IsUnique();
+        makeAliases.HasOne<CatalogManufacturer>().WithMany()
+            .HasForeignKey(row => new { row.ManufacturerId, row.Provider, row.ExternalMakeId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalId })
+            .OnDelete(DeleteBehavior.Restrict);
+        makeAliases.HasIndex(row => row.Text);
+
+        var compatibility = modelBuilder.Entity<CatalogVisualCompatibility>();
+        ConfigureRow(compatibility, "CatalogVisualCompatibility");
+        compatibility.HasIndex(row => new { row.Provider, row.ExternalRuleId }).IsUnique();
+        compatibility.HasOne<CatalogIdentity>().WithMany()
+            .HasForeignKey(row => new { row.RequestedIdentityId, row.Provider, row.ExternalRequestedIdentityId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalIdentityId })
+            .OnDelete(DeleteBehavior.Restrict);
+        compatibility.HasOne<CatalogIdentity>().WithMany()
+            .HasForeignKey(row => new { row.AssetIdentityId, row.Provider, row.ExternalAssetIdentityId })
+            .HasPrincipalKey(row => new { row.Id, row.Provider, row.ExternalIdentityId })
             .OnDelete(DeleteBehavior.Restrict);
     }
 

@@ -23,6 +23,11 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     public DbSet<CatalogReviewedMake> CatalogReviewedMakes => Set<CatalogReviewedMake>();
     public DbSet<CatalogMarketLine> CatalogMarketLines => Set<CatalogMarketLine>();
     public DbSet<CatalogMarketOffer> CatalogMarketOffers => Set<CatalogMarketOffer>();
+    public DbSet<CatalogIdentity> CatalogIdentities => Set<CatalogIdentity>();
+    public DbSet<CatalogIdentityLink> CatalogIdentityLinks => Set<CatalogIdentityLink>();
+    public DbSet<CatalogIdentityAlias> CatalogIdentityAliases => Set<CatalogIdentityAlias>();
+    public DbSet<CatalogMakeAlias> CatalogMakeAliases => Set<CatalogMakeAlias>();
+    public DbSet<CatalogVisualCompatibility> CatalogVisualCompatibility => Set<CatalogVisualCompatibility>();
     internal DbSet<UserSession> UserSessions => Set<UserSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
