@@ -690,5 +690,11 @@
 - Nutzer delegiert die API-Routengestaltung und bestätigt 60 Sekunden konfigurierbaren Sperr-Retry. Beide Antworten in DECISIONS festgehalten; BackgroundService, persistente Importhistorie und Status-API folgen.
 - Commit: `feat: apply complete catalog graph deltas`
 
+## 18.12.2026 — Etappe 3, kurze Datenbankphasen und Sperr-Retry
+- Der Import kann die gemeinsame Schemasperre nach einer abgeschlossenen kurzen Datenbankphase freigeben, während die separate Importsperre erhalten bleibt. Vor erneutem Datenbankzugriff wird die Schemakompatibilität erneut geprüft. Bei aktiver Transaktion ist die vorzeitige Freigabe gesperrt.
+- Bestätigtes `CatalogSync__LockRetryDelay` mit 60 Sekunden Standardwert, positiver Optionsvalidierung und Unterstützung in den Produktions-Compose-Dateien umgesetzt. Die Fehlerfolge bleibt bei Sperrkonflikten unverändert und bereits bestehende längere Backoff-Zeiten werden nicht verkürzt.
+- Release-Build (0 Warnungen, 0 Fehler), alle 235 .NET-Tests inklusive beider Referenzarchivprüfungen und Containerwechsel bestanden. Neue Tests prüfen reale Sperrfreigabe/Reentry/Schemaveränderung sowie Zeitplan mit kontrollierter Uhr. Beide Produktions-Compose-Konfigurationen übergaben eine fiktive benutzerdefinierte Retry-Zeit von 20 Sekunden korrekt.
+- Commit: `feat: retry occupied catalog locks safely`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

@@ -38,6 +38,7 @@ services:
       Database__MigrationLockTimeout:
       CatalogSync__Enabled:
       CatalogSync__Interval:
+      CatalogSync__LockRetryDelay:
       CatalogSync__RetryDelays__0:
       CatalogSync__RetryDelays__1:
       CatalogSync__RetryDelays__2:

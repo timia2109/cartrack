@@ -12,6 +12,12 @@ public sealed class CatalogSyncSchedule(CatalogSyncOptions options, TimeProvider
 
     public CatalogSyncScheduleState AfterSuccess() => new(timeProvider.GetUtcNow() + options.Interval, 0);
 
+    public CatalogSyncScheduleState AfterLockContention(CatalogSyncScheduleState state)
+    {
+        var retryAt = timeProvider.GetUtcNow() + options.LockRetryDelay;
+        return state with { NextCheckAt = state.NextCheckAt is { } next && next > retryAt ? next : retryAt };
+    }
+
     public CatalogSyncScheduleState AfterFailure(CatalogSyncScheduleState state, DateTimeOffset? retryAt = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(state.ConsecutiveFailures);

@@ -110,6 +110,7 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 - `Trash__RetentionDays` (Standard 30 Tage, automatische Bereinigung im bestehenden ASP.NET-Core-Prozess)
 - `Database__MigrationLockTimeout` (Wartezeit auf die Sperre, standardmäßig 60 Sekunden)
 - `Authentication__IdleTimeout` (7 Tage), `Authentication__AbsoluteTimeout` (30 Tage), `Authentication__RevalidationInterval` (15 Minuten)
+- `CatalogSync__LockRetryDelay` (60 Sekunden bis zur erneuten Prüfung bei belegter Sperre, ohne Erhöhung der Fehlerfolge)
 - `CatalogSync__Enabled` (Standard `true`), `CatalogSync__Interval` (24 Stunden)
 - `CatalogSync__RetryDelays__0` (15 Minuten), `CatalogSync__RetryDelays__1` (1 Stunde), `CatalogSync__RetryDelays__2` (6 Stunden)
 - `CatalogSync__MaxRetirementPercent` (Standard 10, Prozentwert je Gruppe)

@@ -14,6 +14,7 @@ internal static class CatalogRegistration
             .Bind(configuration.GetSection("CatalogSync"))
             .Validate(options => options.Interval > TimeSpan.Zero && options.HasValidRetryDelays(),
                 "CatalogSync__Interval and the three CatalogSync__RetryDelays must be positive.")
+            .Validate(options => options.LockRetryDelay > TimeSpan.Zero, "CatalogSync__LockRetryDelay must be positive.")
             .Validate(options => options.MaxRetirementPercent is >= 0 and <= 100,
                 "CatalogSync__MaxRetirementPercent must be between 0 and 100.")
             .Validate(options => CatalogSyncOptions.IsValidRepository(options.Repository),

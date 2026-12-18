@@ -78,6 +78,26 @@ public sealed class CatalogImportLease(CarTrackDbContext db) : IAsyncDisposable
         EnsureConnection();
     }
 
+    public async Task ExitDatabasePhaseAsync()
+    {
+        EnsureDatabasePhase();
+        if (db.Database.CurrentTransaction is not null)
+            throw new InvalidOperationException("Finish the catalog database transaction before releasing the schema lock.");
+
+        try
+        {
+            await PostgresAdvisoryLock.ReleaseAsync(connection!, PostgresAdvisoryLock.Schema);
+            schemaLockHeld = false;
+            schemaLockAttempted = false;
+            EnsureConnection();
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
+    }
+
     private void EnsureConnection()
     {
         if (connection is null || !importLockAttempted || connectionLost || connection.State != ConnectionState.Open ||

@@ -78,6 +78,45 @@ public sealed class CatalogImportLeaseTests(PostgresFixture postgres) : IClassFi
     }
 
     [Fact]
+    public async Task BriefDatabasePhasesCanReleaseTheSchemaLockWhileKeepingTheImportLockAndRecheckSchemaOnReentry()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var db = CreateContext(connectionString);
+        await db.Database.MigrateAsync(CancellationToken);
+        await using var lease = new CatalogImportLease(db);
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        await using (var transaction = await db.Database.BeginTransactionAsync(CancellationToken))
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(lease.ExitDatabasePhaseAsync);
+            await transaction.CommitAsync(CancellationToken);
+        }
+
+        await lease.ExitDatabasePhaseAsync();
+        Assert.Throws<InvalidOperationException>(lease.EnsureDatabasePhase);
+        await using var other = new NpgsqlConnection(connectionString);
+        await other.OpenAsync(CancellationToken);
+        Assert.False(await PostgresAdvisoryLock.TryAcquireAsync(other, PostgresAdvisoryLock.CatalogImport, CancellationToken));
+        Assert.True(await PostgresAdvisoryLock.TryAcquireAsync(other, PostgresAdvisoryLock.Schema, CancellationToken));
+        Assert.False(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        await PostgresAdvisoryLock.ReleaseAsync(other, PostgresAdvisoryLock.Schema);
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        await lease.ExitDatabasePhaseAsync();
+
+        Assert.True(await PostgresAdvisoryLock.TryAcquireAsync(other, PostgresAdvisoryLock.Schema, CancellationToken));
+        await using (var schemaChange = new NpgsqlCommand("""
+            INSERT INTO public."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+            VALUES ('99990101000000_FictionalFutureMigration', '10.0.16')
+            """, other))
+            await schemaChange.ExecuteNonQueryAsync(CancellationToken);
+        await PostgresAdvisoryLock.ReleaseAsync(other, PostgresAdvisoryLock.Schema);
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        Assert.Contains("incompatible", failure.Message);
+        Assert.True(await PostgresAdvisoryLock.TryAcquireAsync(other, PostgresAdvisoryLock.CatalogImport, CancellationToken));
+        await PostgresAdvisoryLock.ReleaseAsync(other, PostgresAdvisoryLock.CatalogImport);
+    }
+
+    [Fact]
     public async Task IncompatibleSchemaAfterDownloadReleasesBothLocks()
     {
         var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);

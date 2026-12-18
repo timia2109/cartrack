@@ -6,6 +6,7 @@ public sealed class CatalogSyncOptions
 {
     public bool Enabled { get; set; } = true;
     public TimeSpan Interval { get; set; } = TimeSpan.FromHours(24);
+    public TimeSpan LockRetryDelay { get; set; } = TimeSpan.FromSeconds(60);
     public Dictionary<int, TimeSpan> RetryDelays { get; set; } = new()
     {
         [0] = TimeSpan.FromMinutes(15),

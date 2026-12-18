@@ -69,6 +69,25 @@ public sealed class CatalogSyncScheduleTests
     }
 
     [Fact]
+    public void LockContentionSchedulesShortRetryWithoutIncrementingFailuresOrShorteningExistingBackoff()
+    {
+        var clock = new TestClock();
+        var schedule = new CatalogSyncSchedule(new CatalogSyncOptions(), clock);
+        var now = clock.GetUtcNow();
+        var retry = schedule.AfterLockContention(new CatalogSyncScheduleState(now, 2));
+        Assert.Equal(now.AddSeconds(60), retry.NextCheckAt);
+        Assert.Equal(2, retry.ConsecutiveFailures);
+        Assert.False(schedule.IsAutomaticCheckDue(retry));
+        clock.Advance(TimeSpan.FromSeconds(60));
+        Assert.True(schedule.IsAutomaticCheckDue(retry));
+        var futureBackoff = new CatalogSyncScheduleState(now.AddHours(1), 2);
+        Assert.Equal(futureBackoff, schedule.AfterLockContention(futureBackoff));
+
+        var custom = new CatalogSyncSchedule(new CatalogSyncOptions { LockRetryDelay = TimeSpan.FromSeconds(20) }, clock);
+        Assert.Equal(clock.GetUtcNow().AddSeconds(20), custom.AfterLockContention(CatalogSyncScheduleState.Initial).NextCheckAt);
+    }
+
+    [Fact]
     public void DisabledAutomaticChecksAreNeverDue()
     {
         var clock = new TestClock();
