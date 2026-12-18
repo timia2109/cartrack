@@ -63,11 +63,11 @@ Für ein Fahrzeug darf nur ein Besitzzeitraum aktuell sein. Nach einer Abgabe is
 Pro Besitzzeitraum können Nutzer die Kilometerstände bei Übernahme und Abgabe sowie beliebig viele Zwischenstände manuell erfassen und später ergänzen. Alle Angaben sind freiwillig. Die Fahrzeugansicht zeigt den Verlauf, den jeweils letzten bekannten Stand und die ermittelbare Laufleistung im Besitzzeitraum. Unplausible Werte lösen eine Warnung aus.
 
 ## Fahrereignisse und Kilometerstände
-Ohne Enddatum wird ein einzelnes Fahrereignis erfasst. Mit Enddatum zeigt die Historie den zusammenhängenden Nutzungszeitraum einschließlich des Endtags als genau ein Ereignis. CarTrack erzeugt keine Tagesfahrten. Weitere Fahrereignisse mit demselben Fahrzeug sind möglich. Ereignisse mit unterschiedlichen Fahrzeugen dürfen sich zeitlich überschneiden.
+Ohne Enddatum wird ein einzelnes Fahrereignis erfasst. Mit Enddatum zeigt die Historie den zusammenhängenden Nutzungszeitraum einschließlich des Endtags als genau ein Ereignis. CarTrack erzeugt keine Tagesfahrten. Weitere Fahrereignisse mit demselben Fahrzeug sind möglich. Ereignisse mit unterschiedlichen Fahrzeugen dürfen sich zeitlich überschneiden. Zeitlich überlappende Fahrereignisse desselben Fahrzeugs erzeugen eine Warnung und erfordern vor dem Speichern eine bewusste Bestätigung.
 
-Bei ein- und mehrtägigen Fahrereignissen sind Start- und Endkilometerstand unabhängig voneinander optional. Aus beiden Ständen berechnet CarTrack die gefahrene Strecke. Alternativ lässt sich die Strecke allein in Kilometern eingeben. Fehlende Tachostände bleiben leer. Alle Angaben lassen sich nachtragen und korrigieren. Die Historie zeigt die bekannte Strecke an.
+Bei ein- und mehrtägigen Fahrereignissen sind Start- und Endkilometerstand unabhängig voneinander optional. Aus beiden plausiblen Ständen berechnet CarTrack die gefahrene Strecke. Alternativ lässt sich die Strecke allein in Kilometern eingeben. Eine vorhandene manuelle Strecke wird erst nach Bestätigung durch plausible Tachostände ersetzt; nach späteren Korrekturen wird sie nicht automatisch reaktiviert. Fehlende Tachostände bleiben leer. Alle Angaben lassen sich nachtragen und korrigieren. Die Historie zeigt die bekannte Strecke an.
 
-Negative Eingaben sind unzulässig. Liegt der Endstand unter dem Startstand, warnt CarTrack vor einer möglichen Abweichung, etwa nach einem Tachowechsel. Beide Stände lassen sich speichern, ohne eine negative Strecke auszuweisen.
+Negative Eingaben sind unzulässig. Liegt der Endstand unter dem Startstand, warnt CarTrack vor einer möglichen Abweichung, etwa nach einem Tachowechsel. Beide Stände lassen sich speichern. Bei rückläufigen Ständen oder fehlenden Berechnungsgrundlagen kann eine manuelle Distanz angegeben werden.
 
 ## Nutzungsarten
 Pro Fahrereignis kann der Nutzer eine Nutzungsart auswählen und die Historie danach filtern. Zur Auswahl stehen eigenes Fahrzeug, Mietwagen, Carsharing, Firmenwagen, Poolfahrzeug, privat geliehen, Probefahrt, Werkstattersatzwagen, Fahrschule, Veranstaltung und Sonstige. Bei „Sonstige“ ist eine eigene Beschreibung möglich.
@@ -118,6 +118,8 @@ Der Katalog enthält alle verfügbaren Fahrzeugtypen. Jeder Benutzer kann in sei
 - Aktiv sind `Passenger Car`, `Multipurpose Passenger Vehicle (MPV)`, `Truck` und `Motorcycle`.
 - Deaktiviert sind `Bus`, `Auto Rickshaw` und `Other Vehicle`.
 
+Weitere oder später hinzugekommene Typen sind zunächst deaktiviert. Individuell geänderte Einstellungen bleiben nach Katalogupdates erhalten.
+
 ## Persönliche Statistiken im MVP
 Die Statistikseite zeigt Kennzahlen auf Übersichtskarten und in interaktiven Diagrammen. Nutzer können nach Zeitraum, Hersteller, Fahrzeugtyp und Nutzungsart filtern sowie eigene und fremde Fahrzeuge getrennt betrachten. Alle Auswertungen beziehen sich ausschließlich auf das angemeldete Benutzerkonto.
 
@@ -139,12 +141,12 @@ Bei ungenau datierten Kilometerständen verwendet die Statistik die Monats- oder
 ## Persönlicher Papierkorb
 Vor dem Löschen eines Fahrzeugs zeigt CarTrack die Anzahl der betroffenen Einträge. Das Fahrzeug gelangt mit seiner zugehörigen Historie in den Papierkorb. Ein Verkauf beendet lediglich den Besitzzeitraum.
 
-Einzeln gelöschte Fahrereignisse und Kennzeichenzuordnungen betreffen nur den jeweiligen Eintrag. Ein gelöschter Besitzzeitraum umfasst auch seine Kilometerstände. Gelöschte Daten erscheinen weder in Garage und Historie noch in Suche und Statistiken.
+Einzeln gelöschte Fahrereignisse und Kennzeichenzuordnungen betreffen nur den jeweiligen Eintrag. Ein Löschvorgang ordnet die zu diesem Zeitpunkt aktiven Kindobjekte dem gelöschten Fahrzeug zu. Zuvor einzeln gelöschte Einträge behalten ihre ursprüngliche Frist. Solange das Fahrzeug gelöscht ist, verweist ihre Wiederherstellung auf das Fahrzeug. Ein gelöschter Besitzzeitraum umfasst auch seine Kilometerstände. Gelöschte Daten erscheinen weder in Garage und Historie noch in Suche und Statistiken.
 
 Nur der jeweilige Benutzer darf seinen Papierkorb einsehen, Einträge wiederherstellen oder nach ausdrücklicher Bestätigung endgültig löschen. Vor der Wiederherstellung prüft CarTrack die aktuellen Konfliktregeln. Das Backend entfernt Einträge nach der konfigurierbaren Aufbewahrungsfrist von standardmäßig 30 Tagen automatisch. Der gemeinsame Katalog bleibt unverändert.
 
 ### Wiederherstellung
-Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne Konflikte lässt sich ein Eintrag direkt wiederherstellen. Andernfalls zeigt der Dialog die doppelte FIN oder die betroffenen Kennzeichen- und Besitzzeiträume. Nutzer können die wiederherzustellenden Angaben dort korrigieren. CarTrack überschreibt keine bestehenden Daten und führt keine Fahrzeuge automatisch zusammen.
+Einträge im Papierkorb blockieren keine neuen Fahrzeuge oder Zuordnungen. Ohne Konflikte lässt sich ein Eintrag direkt wiederherstellen. Mit einem Fahrzeug werden nur die gemeinsam gelöschten Kindobjekte wiederhergestellt. Andernfalls zeigt der Dialog die doppelte FIN oder die betroffenen Kennzeichen- und Besitzzeiträume. Nutzer können die wiederherzustellenden Angaben dort korrigieren. CarTrack überschreibt keine bestehenden Daten und führt keine Fahrzeuge automatisch zusammen.
 
 ## Gestaltung
 CarTrack verwendet Anthrazit, Weiß und kräftiges Blau mit dezenten Anleihen an das Automobildesign. Die Oberfläche folgt standardmäßig dem hellen oder dunklen Systemdesign. Jeder Benutzer kann dauerhaft „Hell“, „Dunkel“ oder „System“ wählen.
@@ -172,6 +174,7 @@ Auf dem Smartphone bietet die untere Navigationsleiste Dashboard, Garage, Schnel
 - Nach dem Löschen eines Fahrzeugs lassen sich dessen FIN und Kennzeichen erneut verwenden. Bei einem Wiederherstellungsversuch mit beiden Konflikten genügt die Korrektur der FIN allein nicht. Bei Abbruch bleibt die gesamte gelöschte Historie unverändert im Papierkorb. Erst nach Lösung aller Konflikte wird sie mit dem Fahrzeug wiederhergestellt.
 - Ein zwischen Prüfung im Dialog und Speichern entstandener Konflikt verhindert auch bei parallelen Anfragen eine teilweise Wiederherstellung.
 - Nach dem Löschen und konfliktfreien Wiederherstellen eines Besitzzeitraums sind seine Kilometerstände wieder sichtbar. Separat gespeicherte Fahrereignisse bleiben durchgehend erhalten.
+- Eine Fahrt an Tag 1 löschen, das Fahrzeug an Tag 11 löschen und an Tag 15 wiederherstellen. Nur die gemeinsam gelöschten Einträge werden zurückgeholt. Die separat gelöschte Fahrt bleibt bis zum Ende ihrer ursprünglichen Aufbewahrungsfrist wiederherstellbar.
 - Auch über direkte API-Aufrufe können andere Benutzer einschließlich Administratoren fremde Papierkorbeinträge weder einsehen noch wiederherstellen oder löschen.
 - Mit kontrollierter Uhr die automatische Bereinigung nach 30 Tagen und bei geänderter Frist prüfen. Vor Fristablauf erfordert die endgültige Löschung eine ausdrückliche Bestätigung.
 - Für Ablesungen aus Juni 2022 und 2023 verwendet die Statistik die Mitte des Juni 2022 und die Mitte des Jahres 2023. Die Historie zeigt weiterhin „Juni 2022“ und „2023“. Bei zwei Ablesungen mit der alleinigen Angabe „2023“ ergibt sich keine zeitliche Reihenfolge für eine Interpolation.
@@ -182,6 +185,7 @@ Auf dem Smartphone bietet die untere Navigationsleiste Dashboard, Garage, Schnel
 - Bei Übernahme mit 35.000 km und einem aktuellen Stand von 82.500 km beträgt die bisherige Laufleistung 47.500 km. Nach Abgabe mit 120.000 km sind es 85.000 km. Ein nachgetragener Zwischenstand von 52.300 km ergänzt den Verlauf. Eine separat erfasste Fahrt von 100 km ändert die Laufleistung nicht.
 - Eine eintägige Fahrt mit manuell eingetragenen 80 km zeigt nach erneutem Öffnen 80 km und zwei leere Tachostände. Ein einzelner Tachostand ohne Streckenangabe ergibt keine Distanz. Zwei identische Stände ergeben 0 km.
 - Negative Eingaben werden abgewiesen. Bei niedrigerem Endstand erscheint eine Warnung und die Historie zeigt keine negative Distanz.
+- Eine manuelle Strecke durch plausible Tachostände ersetzen und die Änderung bestätigen. Bei späterer Entfernung eines Stands bleibt die Strecke unbekannt, bis eine neue manuelle Strecke eingegeben wird. Überschneidende Fahrten desselben Fahrzeugs erfordern eine bewusste Bestätigung.
 - Eine Mietwagennutzung vom 1. bis 14. August erscheint als ein Ereignis. Nach erneutem Öffnen zeigt es den Startstand von 12.400 km und den Endstand von 13.050 km. Die Historie zeigt 650 km an. Eine Korrektur des Endstands auf 13.100 km aktualisiert die Strecke auf 700 km. Eine Fahrt mit einem anderen Fahrzeug am 5. August lässt sich separat speichern.
 - Bei geplantem Ende „Juni 2028“ bleiben Besitz oder Kennzeichenzuordnung bis einschließlich 30. Juni aktiv und gelten ab 1. Juli als beendet. Bei „2028“ erfolgt der Wechsel am 1. Januar 2029. Die Anzeige bleibt jeweils „Juni 2028“ bzw. „2028“.
 - Ein laufender Besitz mit Enddatum 15. Juni bleibt am 15. Juni aktuell und erscheint ab dem 16. Juni ohne manuelle Änderung als beendet. Wird das geplante Ende vorher entfernt, bleibt der Besitz aktuell.
@@ -200,7 +204,7 @@ Auf dem Smartphone bietet die untere Navigationsleiste Dashboard, Garage, Schnel
 - Eine Beobachtung verhindert keine bestätigte Zuordnung zu einem anderen Fahrzeug. Beim nachträglichen Bestätigen prüft CarTrack den angegebenen Zeitraum auf Konflikte mit bestehenden bestätigten Zuordnungen.
 - Dieselbe Zeichenfolge lässt sich für zwei Länder getrennt speichern und suchen. Nach einem Wechsel der persönlichen Ländervorgabe bleiben Land und Originalschreibweise bestehender Kennzeichen erhalten. Auch historische Formate sind erfassbar.
 - Unterschiede in Großschreibung und Leerzeichen erzeugen keine FIN-Duplikate. Bei paralleler Anlage im selben Konto wird höchstens ein Fahrzeug mit dieser FIN gespeichert. Ein anderes Konto kann sie unabhängig und ohne Hinweis auf fremde Daten verwenden.
-- Moderne FINs mit falscher Länge oder unzulässigen Zeichen werden abgelehnt. Abweichende historische Nummern lassen sich mit Warnung speichern. Mehrere Fahrzeuge ohne FIN bleiben möglich.
+- Moderne FINs mit falscher Länge oder unzulässigen Zeichen werden abgelehnt. Abweichende historische Nummern lassen sich nach Warnung und bewusster Bestätigung speichern. Mehrere Fahrzeuge ohne FIN bleiben möglich.
 - Ein Plug-in-Hybrid lässt sich mit Benzin und Strom ohne Angaben zu Getriebe oder angetriebenen Rädern speichern. Beim erneuten Öffnen bleiben beide Energieträger ausgewählt. Freitexte zu „Sonstige“ bleiben der jeweiligen Kategorie zugeordnet.
 - 110 kW und 1.968 cm³ erscheinen auf Deutsch als „150 PS (110 kW) · 2,0 l (1.968 cm³)“. Beim Sprachwechsel und erneuten Speichern ohne Änderungen bleiben die ursprünglichen Werte erhalten. Die Eingabe von 1,968 l ergibt denselben Hubraum.
 - Nach der Schnellerfassung lässt sich jedes optionale Profilfeld unabhängig ergänzen, ändern und wieder leeren. Nach erneutem Öffnen bleiben die übrigen Angaben unverändert. Mehrdeutige Katalogdaten führen zu keiner Vorbelegung.

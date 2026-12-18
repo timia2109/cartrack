@@ -118,6 +118,10 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 18.12.2026 – Nutzer delegiert die konkrete API-Routengestaltung an Codex. Die vereinbarten fachlichen Regeln, Berechtigungen und Sicherheitsanforderungen bleiben verbindlich; Routennamen und ihre technische Umsetzung werden im Repository dokumentiert.
 - 18.12.2026 – Bei belegter Import- oder Schemasperre erfolgt der bestätigte kurze Retry standardmäßig nach 60 Sekunden, konfigurierbar über `CatalogSync__LockRetryDelay`. Die Fehlerfolge erhöht sich dadurch nicht.
 
+- 18.12.2026 – Persönliche Fahrzeugtyp-Abweichungen in einer eigenen Tabelle pro Benutzer und interner Katalogtyp-ID speichern, mit explizitem aktiviert/deaktiviert. Einstellungen bleiben über Katalogupdates erhalten. Ohne Abweichung sind die vier bestätigten Standardtypen aktiv, weitere oder später hinzugekommene Typen deaktiviert. Alle Typen bleiben im gemeinsamen Katalog.
+- 18.12.2026 – [Review-Punkt 4](REVIEW.md#4-papierkorb-und-verschachtelte-löschvorgänge) vollständig bestätigt. Löschvorgangs-ID und Zeitpunkt erlauben die Wiederherstellung genau der gemeinsam gelöschten Kindobjekte; die vorherige Frist einzeln gelöschter Einträge bleibt erhalten.
+- 18.12.2026 – [Review-Punkt 9](REVIEW.md#9-tachokorrekturen-und-manuelle-strecken) vollständig bestätigt. Historische FIN-Formate, zeitlich überlappende Fahrten desselben Fahrzeugs und der Ersatz einer vorhandenen manuellen Strecke durch plausible Tachostände sind bewusst zu bestätigen. Rückläufige Tachostände bleiben mit Warnung speicherbar; alte manuelle Strecken werden nach einem bestätigten Ersatz nicht unbemerkt reaktiviert.
+
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 
 Konkrete Endpunkte sind Vorschläge.

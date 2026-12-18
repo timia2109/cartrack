@@ -34,6 +34,8 @@ Suchwert und Identität trennen. Die bisher vorgeschlagene Eindeutigkeit über B
 
 ## 4. Papierkorb und verschachtelte Löschvorgänge
 
+**Bestätigt am 18.12.2026.** Der gesamte folgende Vorschlag wird umgesetzt.
+
 [Produkt](PRODUCT.md) · [Datenmodell](DATA-MODEL.md)
 
 Pro Löschvorgang eine Kennung und einen Zeitpunkt speichern. Nur zu diesem Zeitpunkt aktive Kindobjekte dem Vorgang zuordnen. Frühere Löschfristen beibehalten. Solange das Fahrzeug gelöscht ist, die Einzelwiederherstellung seiner Kinder sperren und auf das Fahrzeug verweisen. Vor endgültiger Löschung alle abhängigen Einträge in der Vorschau berücksichtigen. Konfliktprüfung und Wiederherstellung zusammen in einer Transaktion ausführen.
@@ -85,6 +87,8 @@ Eine konfigurierbare Anwendungszeitzone mit vorgeschlagenem Standard `Europe/Ber
 **Prüffall.** Monatsende, Schaltjahr, Jahreswechsel und lokale Mitternacht bei abweichendem UTC-Datum prüfen. Beim bestätigten Besitzwechsel hat die Sonderregel für den Folgezeitraum Vorrang.
 
 ## 9. Tachokorrekturen und manuelle Strecken
+
+**Bestätigt am 18.12.2026.** Der gesamte folgende Vorschlag wird umgesetzt.
 
 [Produkt](PRODUCT.md) · [Datenmodell](DATA-MODEL.md)
 

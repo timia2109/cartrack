@@ -758,5 +758,9 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 255 .NET-Tests inklusive Referenzarchive und Containerwechsel bestanden. Fünf neue Unit-Fälle für lokale Mitternacht im Sommer/Winter, Schaltjahr, Monats-/Jahresgrenze sowie ungenaue Zukunftsdaten; neuer Starttest für ungültige Zeitzone. Beide Produktions-Compose-Varianten übergaben die fiktive Zeitzone `America/New_York`, lokale Testvorlage `Asia/Tokyo`; Runtime enthält `Europe/Berlin`.
 - Commit: `feat: configure historical calendar time zone`
 
+## 18.12.2026 — Etappen 3/4, bestätigte fachliche Entscheidungen
+- Separate Benutzer-/Katalogtyp-Zuordnung mit expliziter Aktivierung bestätigt. Review-Punkte 4 und 9 vollständig übernommen (Löschvorgangs-ID, Erhalt früherer Löschfristen, bewusste Bestätigung besonderer FIN-Formate, überlappender Fahrten und Ersatz manueller Strecken). DECISIONS, REVIEW, PRODUCT und DATA-MODEL aktualisiert. Umsetzung dieser betroffenen Slices folgt; die Antworten ändern keine vorhandenen Daten.
+- Commit: `chore: confirm catalog preferences and history rules`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
