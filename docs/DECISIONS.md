@@ -113,6 +113,7 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – [Review-Punkt 8](REVIEW.md#8-zeitzone-und-datumsgrenzen) vollständig bestätigt. Eine konfigurierbare fachliche Zeitzone mit Standard `Europe/Berlin`, technische UTC-Zeitpunkte und Ablehnung eindeutig zukünftiger Datumsangaben ermöglichen konsistente historische Tagesgrenzen.
 - 17.12.2026 – [Review-Punkt 10](REVIEW.md#10-katalogidentität-und-fehlerbehandlung) vollständig bestätigt. Getrennte zuletzt gesehene und angewandte Releases, sichere Wiederholung nach unveränderten Metadaten und kurze Sperr-Retries ohne Fehlerzählung schützen den letzten erfolgreichen Katalogstand.
 - 17.12.2026 – Betreiber hat den vertraulichen Client für die lokale Vorschau in seinem vorhandenen Keycloak eingerichtet und die tatsächliche Anmeldung nach Konfiguration des expliziten Audience-Mappers bestätigt. Issuer und Secret bleiben in lokaler Konfiguration.
+- 18.12.2026 – Typisierte Provider- und externe Schlüsselspalten in jeder dauerhaften Katalogtabelle bestätigt. Eindeutige Indizes auf Provider und belegtem Schlüssel ermöglichen direkte Fremdschlüssel und einfache lokale Delta-Abgleiche. Jede fachliche Entität behält eine separate interne UUIDv7.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 

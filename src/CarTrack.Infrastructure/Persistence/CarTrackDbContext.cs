@@ -1,5 +1,7 @@
 using CarTrack.Domain.Users;
+using CarTrack.Domain.Catalog;
 using CarTrack.Infrastructure.Persistence.Authentication;
+using CarTrack.Infrastructure.Persistence.Catalog;
 using CarTrack.Infrastructure.Persistence.Users;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +13,12 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
 {
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<CarTrackUser> Users => Set<CarTrackUser>();
+    public DbSet<CatalogSource> CatalogSources => Set<CatalogSource>();
+    public DbSet<CatalogVehicleType> CatalogVehicleTypes => Set<CatalogVehicleType>();
+    public DbSet<CatalogManufacturer> CatalogManufacturers => Set<CatalogManufacturer>();
+    public DbSet<CatalogModel> CatalogModels => Set<CatalogModel>();
+    public DbSet<CatalogModelYear> CatalogModelYears => Set<CatalogModelYear>();
+    public DbSet<CatalogModelYearSource> CatalogModelYearSources => Set<CatalogModelYearSource>();
     internal DbSet<UserSession> UserSessions => Set<UserSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -19,5 +27,6 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
         modelBuilder.Entity<DataProtectionKey>().ToTable("DataProtectionKeys");
         modelBuilder.ApplyConfiguration(new CarTrackUserConfiguration());
         modelBuilder.ApplyConfiguration(new UserSessionConfiguration());
+        CatalogCoreConfiguration.Configure(modelBuilder);
     }
 }

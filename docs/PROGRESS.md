@@ -657,5 +657,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 194 .NET-Tests mit elf neuen synthetischen Fällen und aktiviertem zusätzlichen Referenzarchivtest bestanden. Das reale v2.155.0-Referenzarchiv wurde in 15 temporäre PostgreSQL-Tabellen kopiert und jede Zeilenanzahl gegen das Manifest geprüft; der isolierte Test dauerte 6,7 Sekunden. Rollback bei ungültigen Identity-Referenzen und anschließend erfolgreicher Retry verifiziert. README dokumentiert die optionale Wiederholung mit `CARTRACK_TEST_METERAPP_SNAPSHOT`.
 - Commit: `feat: stage MeterApp identity relationships`
 
+## 18.12.2026 — Etappe 3, dauerhafte Kernkatalogtabellen
+- Nach der bestätigten Entscheidung typisierte externe Provider-Schlüssel und interne UUIDv7 für sechs dauerhafte Kernkatalogentitäten umgesetzt. Migration `AddCoreCatalog` legt Tabellen `CatalogSources`, `CatalogVehicleTypes`, `CatalogManufacturers`, `CatalogModels`, `CatalogModelYears`, `CatalogModelYearSources` in `public` an. Eindeutige Indizes auf Provider und externe Schlüssel, zusammengesetzte direkte FKs sichern Provider-/Schlüsselkonsistenz, keine Cascade-Löschung. Aktivstatus und SHA-256-ContentHash für den folgenden Delta-Abgleich sowie Original-Quellenfelder vorhanden.
+- Release-Build (0 Warnungen, 0 Fehler), `dotnet ef migrations has-pending-model-changes` meldet keine offenen Modelländerungen. Aktuelles ARM64-Single-Image einschließlich 14 Frontend-Tests gebaut; alle 201 .NET-Tests mit echter PostgreSQL-Migration, Referenzarchiv und neuem Containerwechsel-Image bestanden. Sieben neue Tests prüfen UUIDv7, gleichnamige externe Schlüssel über Provider und Fahrzeugtypen, lesbare stillgelegte Referenzen und Ablehnung von falschen FKs, Duplikaten und ungültigem Hash. Dauerhafter Import und automatische Aktualisierung folgen.
+- Commit: `feat: persist core catalog identities`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
