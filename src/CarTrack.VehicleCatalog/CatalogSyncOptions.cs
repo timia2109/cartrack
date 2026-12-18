@@ -15,6 +15,7 @@ public sealed class CatalogSyncOptions
     };
     public decimal MaxRetirementPercent { get; set; } = CatalogRetirementGuard.DefaultLimitPercent;
     public string Repository { get; set; } = "MeterApp/vehicle-db";
+    public string ProviderKey => Repository.ToLowerInvariant();
     public string? GitHubToken { get; set; }
     public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(15);
     public TimeSpan MetadataTimeout { get; set; } = TimeSpan.FromSeconds(30);

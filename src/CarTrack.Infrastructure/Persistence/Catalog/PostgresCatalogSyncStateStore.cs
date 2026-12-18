@@ -28,6 +28,12 @@ public sealed class PostgresCatalogSyncStateStore(CarTrackDbContext db, CatalogI
         db.CatalogSyncRuns.Add(run);
     }
 
+    public Task<CatalogSyncRun?> GetRunForImportAsync(Guid id, CancellationToken cancellationToken)
+    {
+        lease.EnsureDatabasePhase();
+        return db.CatalogSyncRuns.SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
+    }
+
     public async Task MarkInterruptedRunsAsync(string provider, DateTimeOffset now, CancellationToken cancellationToken)
     {
         lease.EnsureDatabasePhase();

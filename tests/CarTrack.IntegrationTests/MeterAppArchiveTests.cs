@@ -16,6 +16,7 @@ using Xunit;
 
 namespace CarTrack.IntegrationTests;
 
+[Collection("MeterApp temporary files")]
 public sealed class MeterAppArchiveTests
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -393,6 +394,40 @@ public sealed class MeterAppArchiveTests
     private static string[] TemporaryDownloadDirectories() =>
         Directory.GetDirectories(Path.GetTempPath(), "cartrack-meterapp-download-*").Order(StringComparer.Ordinal).ToArray();
 
+    internal static (byte[] Manifest, byte[] Archive) CreateImportFixture(string version, string modelName)
+    {
+        var fixture = CreateFixture().Select(resource => resource.Name switch
+        {
+            "sources" => WithFields(resource, ("source_id", "fixture-source"), ("source_name", "Fiktive Quelle"),
+                ("source_url", "https://example.invalid/source"), ("license", "Fixture license"), ("region", "World"),
+                ("description", "Fiktive Daten"), ("retrieved_at", "2026-12-17"), ("year_from", "2020"), ("year_to", "2021")),
+            "vehicle_types" => WithFields(resource, ("vehicle_type_name", "Fiktiver Typ")),
+            "makes" => WithFields(resource, ("make_id", "5280000000"), ("make_name", "Fiktiver Hersteller")),
+            "models" => WithFields(resource, ("model_id", "5290000000"), ("make_id", "5280000000"), ("model_name", modelName),
+                ("make_name", "Fiktiver Hersteller"), ("first_year", "2020"), ("last_year", "2020"), ("year_count", "1")),
+            "model_years" => WithFields(resource, ("year", "2020"), ("model_id", "5290000000"), ("make_id", "5280000000")),
+            "model_year_sources" => WithFields(resource, ("year", "2020"), ("model_id", "5290000000"), ("source_id", "fixture-source")),
+            "model_year_markets" => WithFields(resource, ("year", "2020"), ("model_id", "5290000000"), ("market", "DE")),
+            "market_reviewed_makes" => WithFields(resource, ("make_id", "5280000000"), ("year_from", "2020"), ("year_to", "2021"), ("reviewed_at", "2026-12-17")),
+            "market_line_names" => WithFields(resource, ("make_id", "5280000000"), ("model_name", modelName)),
+            "market_offers" => WithFields(resource, ("offer_id", "fixture-offer"), ("make_id", "5280000000"), ("year_from", "2020"), ("year_to", "2021"), ("markets", "[\"DE\"]")),
+            "identities" => WithFields(resource, ("identity_id", "fixture-visual"), ("kind", "visual"), ("make_id", "5280000000"),
+                ("name", "Fiktive Identität"), ("evidence_ids", "[\"fixture-evidence\"]")),
+            "identity_links" => WithFields(resource, ("identity_id", "fixture-visual"), ("year", "2020"), ("model_id", "5290000000"),
+                ("make_id", "5280000000"), ("relation", "describes"), ("evidence_ids", "[\"fixture-evidence\"]")),
+            "identity_aliases" => WithFields(resource, ("identity_id", "fixture-visual"), ("text", "Fiktiver Alias"), ("kind", "alternate"), ("evidence_ids", "[\"fixture-evidence\"]")),
+            "make_aliases" => WithFields(resource, ("make_id", "5280000000"), ("text", "Fiktiver Herstelleralias"), ("evidence_ids", "[\"fixture-evidence\"]")),
+            "visual_compatibility" => WithFields(resource, ("rule_id", "fixture-rule"), ("requested_identity_id", "fixture-visual"),
+                ("asset_identity_id", "fixture-visual"), ("decision", "allow"), ("rationale", "Fiktiver Beleg"), ("reviewed_by", "fixture-reviewer"),
+                ("reviewed_at", "2026-12-17"), ("revision", "fixture-1"), ("evidence_ids", "[\"fixture-evidence\"]")),
+            "evidence" => WithFields(resource, ("evidence_id", "fixture-evidence"), ("source_id", "missing-source"),
+                ("url", "https://example.invalid/evidence"), ("retrieved_at", "2026-12-17"), ("note", "Fiktiver Beleg")),
+            _ => throw new InvalidOperationException("Unknown fixture resource."),
+        }).ToArray();
+        using var archive = CreateArchive(fixture);
+        return (CreateManifestBytes(fixture, version: version), archive.ToArray());
+    }
+
     private static FixtureResource[] CreateFixture() =>
     [
         CreateResource("sources", ["source_id"],
@@ -435,7 +470,7 @@ public sealed class MeterAppArchiveTests
         return await MeterAppManifest.ReadAsync(json, CancellationToken);
     }
 
-    private static byte[] CreateManifestBytes(FixtureResource[] fixture, string? corruption = null)
+    private static byte[] CreateManifestBytes(FixtureResource[] fixture, string? corruption = null, string version = "1.0.0")
     {
         var resources = fixture.ToList();
         if (corruption == "missing_core") resources.RemoveAt(0);
@@ -448,7 +483,7 @@ public sealed class MeterAppArchiveTests
         return JsonSerializer.SerializeToUtf8Bytes(new
         {
             name = "vehicle-db",
-            version = "1.0.0",
+            version,
             resources = resources.Select(resource => new
             {
                 name = resource.Name,

@@ -9,6 +9,7 @@ using Xunit;
 
 namespace CarTrack.IntegrationTests;
 
+[Collection("MeterApp temporary files")]
 public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
