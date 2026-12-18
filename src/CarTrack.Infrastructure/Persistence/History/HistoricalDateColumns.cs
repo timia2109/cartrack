@@ -2,6 +2,15 @@ namespace CarTrack.Infrastructure.Persistence.History;
 
 internal static class HistoricalDateColumns
 {
+    public static string EarliestDate(string prefix) => $"make_date(\"{prefix}Year\", COALESCE(\"{prefix}Month\", 1), COALESCE(\"{prefix}Day\", 1))";
+
+    public static string LatestDate(string prefix) => $"""
+        CASE WHEN "{prefix}Year" IS NULL THEN NULL
+            WHEN "{prefix}Month" IS NULL THEN make_date("{prefix}Year", 12, 31)
+            WHEN "{prefix}Day" IS NULL THEN (make_date("{prefix}Year", "{prefix}Month", 1) + INTERVAL '1 month - 1 day')::date
+            ELSE make_date("{prefix}Year", "{prefix}Month", "{prefix}Day") END
+        """;
+
     public static string ValidComponents(string prefix)
     {
         var year = $"\"{prefix}Year\"";

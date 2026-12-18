@@ -1092,6 +1092,103 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.History.DrivingEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DateDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DateMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DateYear")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletionOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("EndDateDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EndDateMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EndDateYear")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("EndOdometerKm")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("ManualDistanceKm")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OtherUsageDescription")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("OverlapConfirmed")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("StartOdometerKm")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UsageType")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "UserId");
+
+                    b.HasIndex("VehicleId", "UserId", "DeletedAt");
+
+                    b.HasIndex("UserId", "DeletedAt", "DateYear", "DateMonth", "DateDay");
+
+                    b.ToTable("DrivingEvents", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_DrivingEvents_Date", "CASE\n    WHEN \"DateYear\" IS NULL THEN \"DateMonth\" IS NULL AND \"DateDay\" IS NULL\n    WHEN \"DateYear\" NOT BETWEEN 1 AND 9999 THEN FALSE\n    WHEN \"DateMonth\" IS NULL THEN \"DateDay\" IS NULL\n    WHEN \"DateMonth\" NOT BETWEEN 1 AND 12 THEN FALSE\n    WHEN \"DateDay\" IS NULL THEN TRUE\n    ELSE \"DateDay\" BETWEEN 1 AND EXTRACT(DAY FROM (make_date(\"DateYear\", \"DateMonth\", 1) + INTERVAL '1 month - 1 day'))\nEND");
+
+                            t.HasCheckConstraint("CK_DrivingEvents_DateOrder", "(CASE WHEN \"EndDateYear\" IS NULL THEN NULL\n    WHEN \"EndDateMonth\" IS NULL THEN make_date(\"EndDateYear\", 12, 31)\n    WHEN \"EndDateDay\" IS NULL THEN (make_date(\"EndDateYear\", \"EndDateMonth\", 1) + INTERVAL '1 month - 1 day')::date\n    ELSE make_date(\"EndDateYear\", \"EndDateMonth\", \"EndDateDay\") END) >= make_date(\"DateYear\", COALESCE(\"DateMonth\", 1), COALESCE(\"DateDay\", 1))");
+
+                            t.HasCheckConstraint("CK_DrivingEvents_Distances", "\"StartOdometerKm\" >= 0 AND \"EndOdometerKm\" >= 0 AND \"ManualDistanceKm\" >= 0");
+
+                            t.HasCheckConstraint("CK_DrivingEvents_EndDate", "CASE\n    WHEN \"EndDateYear\" IS NULL THEN \"EndDateMonth\" IS NULL AND \"EndDateDay\" IS NULL\n    WHEN \"EndDateYear\" NOT BETWEEN 1 AND 9999 THEN FALSE\n    WHEN \"EndDateMonth\" IS NULL THEN \"EndDateDay\" IS NULL\n    WHEN \"EndDateMonth\" NOT BETWEEN 1 AND 12 THEN FALSE\n    WHEN \"EndDateDay\" IS NULL THEN TRUE\n    ELSE \"EndDateDay\" BETWEEN 1 AND EXTRACT(DAY FROM (make_date(\"EndDateYear\", \"EndDateMonth\", 1) + INTERVAL '1 month - 1 day'))\nEND");
+
+                            t.HasCheckConstraint("CK_DrivingEvents_EndRequiresStart", "\"EndDateYear\" IS NULL OR \"DateYear\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_DrivingEvents_Lifecycle", "\"CreatedAt\" <= \"UpdatedAt\" AND\n((\"DeletedAt\" IS NULL AND \"DeletionOperationId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletionOperationId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\" AND \"DeletedAt\" <= \"UpdatedAt\"))");
+
+                            t.HasCheckConstraint("CK_DrivingEvents_ManualDistanceAlternative", "\"ManualDistanceKm\" IS NULL OR \"StartOdometerKm\" IS NULL OR \"EndOdometerKm\" IS NULL OR \"EndOdometerKm\" < \"StartOdometerKm\"");
+
+                            t.HasCheckConstraint("CK_DrivingEvents_OtherUsage", "\"OtherUsageDescription\" IS NULL OR \"UsageType\" IS NOT DISTINCT FROM 'Other'");
+
+                            t.HasCheckConstraint("CK_DrivingEvents_UsageType", "\"UsageType\" IN ('OwnVehicle', 'RentalCar', 'CarSharing', 'CompanyCar', 'PoolVehicle', 'PrivateLoan', 'TestDrive', 'WorkshopReplacement', 'DrivingSchool', 'Event', 'Other')");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Users.CarTrackUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1255,8 +1352,6 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
-
-                    b.HasAlternateKey("Id", "UserId");
 
                     b.HasIndex("CatalogFaceliftId");
 
@@ -1627,6 +1722,16 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RequestedIdentityId", "Provider", "ExternalRequestedIdentityId")
                         .HasPrincipalKey("Id", "Provider", "ExternalIdentityId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.History.DrivingEvent", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Vehicles.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

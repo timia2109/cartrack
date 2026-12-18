@@ -812,5 +812,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 270 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Reale Keycloak-API-Prüfungen testen anonyme und fremde Zugriffe (auch Admin), CSRF, VIN-Normalisierung/Bestätigung, Duplikatverweis, gleiche VIN beim zweiten Benutzer, Zukunftsvalidierung, partielle Registration, ETag-Konflikt. Bestehender Import-API-Test erweitert um katalogbezogenes privates Fahrzeug sowie unveränderten Snapshot nach erfolgreichem Modell-Delta. Delegierte API- und Snapshot-Entscheidungen in IMPLEMENTATION-DECISIONS aktualisiert.
 - Commit: `feat: add private vehicle profile endpoints`
 
+## 18.12.2026 — Etappe 4, persistente Fahrereignisse
+- Migration `AddDrivingEvents` speichert ein Ereignis pro Fahrt bzw. zusammenhängendem Nutzungszeitraum. Beginn/Ende behalten unabhängige Datumspräzision; ein Enddatum setzt einen bekannten Beginn voraus, und eindeutig umgekehrte Zeiträume werden abgelehnt. Composite-FK auf privates Fahrzeug/eigenen Benutzer, UUIDv7-Version, optionale Tachostände/manuelle Distanz und Nutzungsart, Kennzeichen der bestätigten Überschneidung, Löschzeitpunkt und Löschvorgangs-ID. Datenbank-Constraints schützen Datums- und Distanzinvarianten und die Kontentrennung.
+- Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Alle 274 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Drei neue Domain-Fälle sowie PostgreSQL-Test für mehrtägige und undatierte Ereignisse, Originalpräzision, bewusste Distanzersetzung, falschen Eigentümer-FK und unzulässige Datum-/Distanzänderungen. Die geschützte Fahrereignis-API folgt.
+- Commit: `feat: persist personal driving events`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
