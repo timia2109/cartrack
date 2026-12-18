@@ -13,6 +13,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
 {
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<CarTrackUser> Users => Set<CarTrackUser>();
+    public DbSet<UserCatalogVehicleTypePreference> UserCatalogVehicleTypePreferences => Set<UserCatalogVehicleTypePreference>();
     public DbSet<CatalogSource> CatalogSources => Set<CatalogSource>();
     public DbSet<CatalogVehicleType> CatalogVehicleTypes => Set<CatalogVehicleType>();
     public DbSet<CatalogManufacturer> CatalogManufacturers => Set<CatalogManufacturer>();
@@ -38,6 +39,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
         modelBuilder.HasDefaultSchema("public");
         modelBuilder.Entity<DataProtectionKey>().ToTable("DataProtectionKeys");
         modelBuilder.ApplyConfiguration(new CarTrackUserConfiguration());
+        modelBuilder.ApplyConfiguration(new UserCatalogVehicleTypePreferenceConfiguration());
         modelBuilder.ApplyConfiguration(new UserSessionConfiguration());
         CatalogConfiguration.Configure(modelBuilder);
         CatalogSyncConfiguration.Configure(modelBuilder);

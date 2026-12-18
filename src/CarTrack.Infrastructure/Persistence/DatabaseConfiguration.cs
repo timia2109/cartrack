@@ -27,6 +27,7 @@ public static class DatabaseConfiguration
         services.AddScoped<ICatalogSearch, PostgresCatalogSearch>();
         services.AddScoped<IUserProvisioner, PostgresUserProvisioner>();
         services.AddScoped<IUserPreferences, PostgresUserPreferences>();
+        services.AddScoped<IUserCatalogTypePreferences, PostgresUserCatalogTypePreferences>();
         return services;
     }
 

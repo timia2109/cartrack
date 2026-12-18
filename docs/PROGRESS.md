@@ -767,5 +767,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 256 .NET-Tests inklusive realer Referenzen und Containerwechsel bestanden. Reale Keycloak-Integration prüft CSRF, ungültigen Wert, getrennte Benutzer, erneute Anmeldung und Zurücksetzen. TypeScript-Typecheck, alle 19 Frontend-Tests (zwei neue Design-Fälle) sowie Bun-Produktionsbuild bestanden.
 - Commit: `feat: persist personal theme preferences`
 
+## 18.12.2026 — Etappe 3, persönliche Fahrzeugtyp-Zuordnung
+- Migration `AddCatalogTypePreferences` ergänzt die bestätigte Tabelle `UserCatalogVehicleTypePreferences` mit zusammengesetztem Primärschlüssel aus Benutzer- und Katalogtyp-UUID, Fremdschlüsseln und expliziter Aktivierung. Ohne individuelle Abweichung sind die verifizierten MeterApp-IDs 1 (Motorcycle), 2 (Passenger Car), 3 (Truck), 7 (MPV) aktiv. Weitere Typen bleiben zunächst deaktiviert. Atomarer Upsert verhindert doppelte Präferenzzeilen bei parallelen Erständerungen. Stillgelegte Typen erscheinen nicht in der Auswahl; gespeicherte Abweichungen bleiben bei Reaktivierung erhalten.
+- Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Alle 258 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Zwei neue PostgreSQL-Tests prüfen die vollständige Standardauswahl, unbekannte Typen, explizit leere Auswahl, Providergrenzen, Kontentrennung, Retirement/Reaktivierung und konkurrierende Upserts. Die geschützte Such- und Einstellungs-API folgt.
+- Commit: `feat: persist personal catalog type selections`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

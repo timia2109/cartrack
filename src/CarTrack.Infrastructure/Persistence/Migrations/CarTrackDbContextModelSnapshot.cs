@@ -1144,6 +1144,24 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Users.UserCatalogVehicleTypePreference", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CatalogVehicleTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("UserId", "CatalogVehicleTypeId");
+
+                    b.HasIndex("CatalogVehicleTypeId");
+
+                    b.ToTable("UserCatalogVehicleTypePreferences", "public");
+                });
+
             modelBuilder.Entity("CarTrack.Infrastructure.Persistence.Authentication.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1483,6 +1501,21 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RequestedIdentityId", "Provider", "ExternalRequestedIdentityId")
                         .HasPrincipalKey("Id", "Provider", "ExternalIdentityId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Users.UserCatalogVehicleTypePreference", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogVehicleType", null)
+                        .WithMany()
+                        .HasForeignKey("CatalogVehicleTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarTrack.Domain.Users.CarTrackUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
