@@ -728,5 +728,10 @@
 - Bun TypeScript-Typecheck, alle 15 Frontend-Tests (ein neuer Katalogstatus-Fall) und Produktionsbuild erfolgreich. Frontend-Test prüft normalen Nutzer ohne Admin-Anfragen, leeren Katalog, Aktualisierung auf ein fiktives Release und dessen korrekten Lizenzlink. Testmocks auf Routen umgestellt, um parallele authentifizierte Abfragen zuverlässig abzubilden.
 - Commit: `feat: display applied catalog status`
 
+## 18.12.2026 — Etappe 5, Administrationsoberfläche für Katalogimporte
+- Rollenabhängiger Importbereich mit CSRF-geschütztem manuellem Start, Annahme-/Sperrkonflikt-Feedback, paginierter Historie und automatischer Aktualisierung eines angezeigten laufenden Imports. Datenstand im Nutzerbereich wird bei neuem abgeschlossenen Lauf aktualisiert. Zeitpunkte, Trigger, Status, Delta-Zähler, Fehlerkategorien und geprüfte Entfallschutzdetails sind in Deutsch und Englisch aufbereitet. Bei Zugriffsentzug wird die Anzeige ausgeblendet.
+- Bun TypeScript-Typecheck, alle 17 Frontend-Tests und Produktionsbuild erfolgreich. Zwei neue Komponententests prüfen CSRF-Header beim Start, aktualisierten Release-Stand, Importhistorie, Sperrkonflikt, lokalisierte Entfallschutzdetails und Pagination. Keine neuen Frontend-Abhängigkeiten.
+- Commit: `feat: add catalog import administration`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

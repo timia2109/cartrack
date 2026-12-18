@@ -46,5 +46,62 @@
     "missingEvidenceSources_other": "Bei {{count}} Belegen fehlen Quellenmetadaten.",
     "appliedLicense": "Originalquellen und Lizenzen ({{version}})",
     "refresh": "Katalogstand aktualisieren"
+  },
+  "catalogImport": {
+    "title": "Katalogimport",
+    "start": "Import starten",
+    "starting": "Import wird angefordert …",
+    "refresh": "Importhistorie aktualisieren",
+    "history": "Importhistorie",
+    "loading": "Importhistorie wird geladen …",
+    "unavailable": "Die Importhistorie ist momentan nicht verfügbar.",
+    "empty": "Noch keine Importläufe.",
+    "feedback": {
+      "accepted": "Der Import wurde angenommen.",
+      "busy": "Ein Import läuft bereits oder die Datenbank ist belegt.",
+      "unavailable": "Der Import konnte momentan nicht gestartet werden."
+    },
+    "statuses": {
+      "Running": "Läuft",
+      "Applied": "Übernommen",
+      "Unchanged": "Unverändert",
+      "Failed": "Fehlgeschlagen",
+      "Cancelled": "Abgebrochen",
+      "SkippedBusy": "Sperre belegt",
+      "Interrupted": "Unterbrochen"
+    },
+    "triggers": {
+      "Scheduled": "Zeitplan",
+      "Manual": "Manuell"
+    },
+    "counts": {
+      "inserted": "Neu",
+      "updated": "Aktualisiert",
+      "retired": "Stillgelegt",
+      "reactivated": "Reaktiviert",
+      "unchanged": "Unverändert",
+      "missingEvidenceSources": "Fehlende Quellmetadaten"
+    },
+    "failures": {
+      "Network": "Die Datenquelle war nicht erreichbar.",
+      "RateLimited": "Das Anfragelimit der Datenquelle wurde erreicht.",
+      "Timeout": "Das Zeitlimit wurde überschritten.",
+      "InvalidSnapshot": "Der gelieferte Katalog ist ungültig.",
+      "RetirementLimit": "Die Entfallschutzschwelle wurde überschritten.",
+      "IdentityConflict": "Ein externer Identitätsschlüssel steht im Konflikt mit bestehenden Daten.",
+      "Database": "Datenbankfehler während des Imports.",
+      "Unexpected": "Unerwarteter Importfehler."
+    },
+    "groups": {
+      "Manufacturers": "Hersteller",
+      "Models": "Modelle",
+      "ModelYears": "Modelljahre"
+    },
+    "retirementDetails": "{{group}}: {{missing}} von {{active}} fehlen (Grenzwert {{limit}} %).",
+    "conflictResource": "Betroffene Ressource: {{resource}}",
+    "pagination": "Seiten der Importhistorie",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "page": "Seite {{page}} von {{total}}"
   }
 }

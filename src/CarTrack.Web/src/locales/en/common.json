@@ -46,5 +46,62 @@
     "missingEvidenceSources_other": "{{count}} evidence records are missing source metadata.",
     "appliedLicense": "Original sources and licenses ({{version}})",
     "refresh": "Refresh catalog status"
+  },
+  "catalogImport": {
+    "title": "Catalog import",
+    "start": "Start import",
+    "starting": "Requesting import …",
+    "refresh": "Refresh import history",
+    "history": "Import history",
+    "loading": "Loading import history …",
+    "unavailable": "Import history is currently unavailable.",
+    "empty": "No import runs yet.",
+    "feedback": {
+      "accepted": "The import was accepted.",
+      "busy": "An import is already running or the database is busy.",
+      "unavailable": "The import could not be started right now."
+    },
+    "statuses": {
+      "Running": "Running",
+      "Applied": "Applied",
+      "Unchanged": "Unchanged",
+      "Failed": "Failed",
+      "Cancelled": "Cancelled",
+      "SkippedBusy": "Lock busy",
+      "Interrupted": "Interrupted"
+    },
+    "triggers": {
+      "Scheduled": "Scheduled",
+      "Manual": "Manual"
+    },
+    "counts": {
+      "inserted": "Inserted",
+      "updated": "Updated",
+      "retired": "Retired",
+      "reactivated": "Reactivated",
+      "unchanged": "Unchanged",
+      "missingEvidenceSources": "Missing source metadata"
+    },
+    "failures": {
+      "Network": "The data source was unavailable.",
+      "RateLimited": "The data source request limit was reached.",
+      "Timeout": "The time limit was exceeded.",
+      "InvalidSnapshot": "The catalog snapshot is invalid.",
+      "RetirementLimit": "The catalog retirement limit was exceeded.",
+      "IdentityConflict": "An external identity key conflicts with existing data.",
+      "Database": "Database error during import.",
+      "Unexpected": "Unexpected import error."
+    },
+    "groups": {
+      "Manufacturers": "Manufacturers",
+      "Models": "Models",
+      "ModelYears": "Model years"
+    },
+    "retirementDetails": "{{group}}: {{missing}} of {{active}} missing (limit {{limit}}%).",
+    "conflictResource": "Affected resource: {{resource}}",
+    "pagination": "Import history pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{total}}"
   }
 }

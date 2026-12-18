@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AdminStatusPanel } from "./AdminStatusPanel";
 import { CatalogStatusPanel } from "./CatalogStatusPanel";
+import { CatalogImportPanel } from "./CatalogImportPanel";
 import { resolveLanguage, type AppLanguage } from "./i18n";
 
 type CurrentUser = { id: string; displayName: string | null; language: "de" | "en" | null; isAdmin: boolean };
@@ -21,6 +22,8 @@ export function App() {
   const [savingLanguage, setSavingLanguage] = useState(false);
   const [languageSaveError, setLanguageSaveError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [catalogRefresh, setCatalogRefresh] = useState(0);
+  const refreshCatalog = useCallback(() => setCatalogRefresh((value) => value + 1), []);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -155,8 +158,13 @@ export function App() {
             )}
           </div>
         </section>
-        {session.status === "authenticated" && <CatalogStatusPanel key={`catalog-${session.user.id}`} />}
-        {session.status === "authenticated" && session.user.isAdmin && <AdminStatusPanel key={`admin-${session.user.id}`} />}
+        {session.status === "authenticated" && <CatalogStatusPanel key={`catalog-${session.user.id}`} refreshKey={catalogRefresh} />}
+        {session.status === "authenticated" && session.user.isAdmin && (
+          <>
+            <AdminStatusPanel key={`admin-${session.user.id}`} />
+            <CatalogImportPanel key={`import-${session.user.id}`} csrfToken={csrfToken} onCatalogChanged={refreshCatalog} />
+          </>
+        )}
       </main>
       <footer className="mx-auto max-w-3xl px-4 pb-8 text-sm text-base-content/75 sm:px-8">
         <p>

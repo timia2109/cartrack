@@ -22,6 +22,8 @@ function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<
       case "/api/v1/me": return Response.json({ id: "fixture", displayName: "Example", language, isAdmin });
       case "/auth/csrf": return Response.json({ requestToken: "fictional-request-token" });
       case "/api/v1/catalog/status": return Response.json(emptyCatalog);
+      case "/api/v1/admin/status": return Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" });
+      case "/api/v1/admin/catalog/runs?page=1&limit=25": return Response.json({ page: 1, limit: 25, total: 0, runs: [] });
       default: throw new Error(`Unexpected request: ${path}`);
     }
   }, { preconnect: globalThis.fetch.preconnect }));
@@ -205,5 +207,54 @@ describe("Admin status", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Systemstatus" })).toBeNull());
     expect(screen.queryByText("0.1.0")).toBeNull();
+  });
+});
+
+
+describe("Catalog import administration", () => {
+  const run = {
+    id: "fixture-run", trigger: "Manual", status: "Applied", releaseTag: "v1.0.0",
+    startedAt: "2026-12-18T10:00:00Z", completedAt: "2026-12-18T10:00:10Z",
+    inserted: 16, updated: 0, retired: 0, reactivated: 0, unchanged: 0, missingEvidenceSources: 1,
+    failureCategory: null, failureDetails: null,
+  };
+  const firstPage = "/api/v1/admin/catalog/runs?page=1&limit=25";
+  const sync = "/api/v1/admin/catalog/sync";
+
+  test("starts a CSRF-protected import and refreshes the applied status and run history", async () => {
+    mockSignedIn("de", true, {
+      [firstPage]: [Response.json({ page: 1, limit: 25, total: 0, runs: [] }), Response.json({ page: 1, limit: 25, total: 1, runs: [run] })],
+      [sync]: [new Response(null, { status: 202 })],
+      "/api/v1/catalog/status": [Response.json(emptyCatalog), Response.json({
+        ...emptyCatalog, available: true, version: "v1.0.0", missingEvidenceSources: 1,
+      })],
+    });
+    await renderApp();
+    expect(await screen.findByText("Noch keine Importläufe.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Import starten" }));
+    expect(await screen.findByText("Der Import wurde angenommen.")).toBeDefined();
+    expect(await screen.findByText("Übernommen v1.0.0")).toBeDefined();
+    expect(await screen.findByText("Datenstand v1.0.0")).toBeDefined();
+    const request = fetchMock.mock.calls.find(([url]) => url === sync);
+    expect(request?.[1]?.method).toBe("POST");
+    expect(new Headers(request?.[1]?.headers).get("X-CSRF-TOKEN")).toBe("fictional-request-token");
+  });
+
+  test("shows busy feedback, sanitized retirement details and paginated history", async () => {
+    const failed = { ...run, id: "fixture-failed", releaseTag: "v2.0.0", status: "Failed", failureCategory: "RetirementLimit",
+      failureDetails: { limitPercent: 10, groups: [{ group: "Models", previouslyActive: 100, missing: 11 }] } };
+    const failurePage = { page: 1, limit: 25, total: 26, runs: [failed] };
+    mockSignedIn("en", true, {
+      [firstPage]: [Response.json(failurePage), Response.json(failurePage)],
+      [sync]: [new Response(null, { status: 409 })],
+      "/api/v1/admin/catalog/runs?page=2&limit=25": [Response.json({ page: 2, limit: 25, total: 26, runs: [run] })],
+    });
+    await renderApp();
+    expect(await screen.findByText("Models: 11 of 100 missing (limit 10%).")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Start import" }));
+    expect(await screen.findByText("An import is already running or the database is busy.")).toBeDefined();
+    fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+    expect(await screen.findByText("Applied v1.0.0")).toBeDefined();
+    expect(screen.getByText("Page 2 of 2")).toBeDefined();
   });
 });
