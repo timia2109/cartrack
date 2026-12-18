@@ -748,5 +748,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 249 .NET-Tests inklusive beider Referenzarchivprüfungen und Containerwechsel bestanden. Der neue PostgreSQL-Suchtest prüft kombinierte Teilbegriffe, Hersteller- und Modellalias, exakte Treffer zuerst, Seitenwechsel, Typ-/Modell-/Jahresfilter, Stilllegung, Providergrenzen und Wildcard-Eingaben. Zusätzlich ergänzter und separat bestandener echter Referenztest v2.155.0: Suche `audi a4` liefert zuerst A4 und unterschiedliche stabile Modell-IDs auf beiden Seiten. Die Anbindung der Search-API folgt nach Bestätigung der persönlichen Typfilter-Speicherung.
 - Commit: `feat: search active local catalog models`
 
+## 18.12.2026 — Etappe 3, Quellen und Evidenz beim Detailabruf
+- Modelljahr-Details enthalten die zugeordneten Originalquellen einschließlich Lizenz und Lebenszyklus. Die Identitätsoptionen und Modelljahr-Links verweisen auf eine deduplizierte Liste ihrer gespeicherten Evidenzbelege. Belege ohne aufgelöste Quellenmetadaten behalten Original-ID, Quell-ID, URL, Abrufdatum und Belegtext und sind durch `hasSourceMetadata` gekennzeichnet. Die Metadaten werden im selben konsistenten Katalogsnapshot gelesen und auch für stillgelegte Referenzen erhalten.
+- Release-Build (0 Warnungen, 0 Fehler), alle 249 .NET-Tests inklusive beider Referenzarchivprüfungen, realer Suche und Containerwechsel bestanden. Der PostgreSQL-Detailtest prüft Modelljahr-Lizenz, direkte Identitäts- und Linkbelege, belegte und fehlende Quellenmetadaten. Die reale Keycloak-API-Prüfung bestätigt nullable Quellen beim importierten fiktiven Katalog.
+- Commit: `feat: expose catalog source provenance`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

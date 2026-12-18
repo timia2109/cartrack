@@ -41,12 +41,37 @@ public sealed class CatalogModelReaderTests(PostgresFixture postgres) : IClassFi
         generation.Codes = "[\"F1\"]";
         generation.Years = "[2020,2021]";
         generation.YearBasis = "catalog-year";
+        generation.EvidenceIds = "[\"fixture-evidence-known\"]";
         var visual = CreateIdentity("Fiktiver Faceliftstand", "visual", generation);
         visual.AppearanceRevision = "facelift";
         var retiredVisual = CreateIdentity("Fiktiver alter Stand", "visual", generation, active: false);
         var sibling = CreateIdentity("Fiktive andere Generation", "generation", line);
-        db.AddRange(make, type, model, firstYear, retiredYear, line, generation, visual, retiredVisual, sibling);
-        db.AddRange(CreateLink(generation, firstYear), CreateLink(generation, retiredYear));
+        var source = new CatalogSource
+        {
+            Provider = Provider, ExternalId = "fixture-source", Name = "Fiktive Quelle", Url = "https://example.invalid/source",
+            License = "Fixture license", LicenseUrl = "https://example.invalid/license", Region = "World", Description = "Fiktive Daten",
+            RetrievedAt = "2026-12-17", YearFrom = 2020, YearTo = 2021, ContentHash = Hash,
+        };
+        var knownEvidence = new CatalogEvidence
+        {
+            Provider = Provider, ExternalEvidenceId = "fixture-evidence-known", ExternalSourceId = source.ExternalId,
+            SourceId = source.Id, Url = "https://example.invalid/known", RetrievedAt = "2026-12-17", Note = "Fiktiver Beleg", ContentHash = Hash,
+        };
+        var missingEvidence = new CatalogEvidence
+        {
+            Provider = Provider, ExternalEvidenceId = "fixture-evidence-missing", ExternalSourceId = "fixture-missing-source",
+            Url = "https://example.invalid/missing", RetrievedAt = "2026-12-17", Note = "Fiktiver Beleg", ContentHash = Hash,
+        };
+        var yearSource = new CatalogModelYearSource
+        {
+            Provider = Provider, Year = firstYear.Year, ExternalModelId = firstYear.ExternalModelId,
+            ExternalVehicleTypeId = firstYear.ExternalVehicleTypeId, ExternalSourceId = source.ExternalId,
+            ModelYearId = firstYear.Id, SourceId = source.Id, ContentHash = Hash,
+        };
+        var modelLink = CreateLink(generation, firstYear);
+        modelLink.EvidenceIds = "[\"fixture-evidence-missing\"]";
+        db.AddRange(make, type, model, firstYear, retiredYear, line, generation, visual, retiredVisual, sibling,
+            source, knownEvidence, missingEvidence, yearSource, modelLink, CreateLink(generation, retiredYear));
         await db.SaveChangesAsync(CancellationToken);
         db.ChangeTracker.Clear();
 
@@ -57,6 +82,7 @@ public sealed class CatalogModelReaderTests(PostgresFixture postgres) : IClassFi
         Assert.Equal(type.Name, details.Model.VehicleType);
         Assert.Equal(new[] { firstYear.Id, retiredYear.Id }, details.ModelYears.Select(year => year.Id));
         Assert.False(details.ModelYears[1].IsActive);
+        Assert.Equal("Fixture license", Assert.Single(details.ModelYears[0].Sources).Source.License);
         Assert.DoesNotContain(details.Identities, identity => identity.Id == sibling.Id);
         Assert.Contains(details.Identities, identity => identity.Id == line.Id);
         var generationOption = Assert.Single(details.Identities, identity => identity.Id == generation.Id);
@@ -66,6 +92,16 @@ public sealed class CatalogModelReaderTests(PostgresFixture postgres) : IClassFi
         Assert.Equal(2020, generationOption.Years!.Value[0].GetInt32());
         Assert.True(generationOption.ModelYearLinks[0].IsActive);
         Assert.False(generationOption.ModelYearLinks[1].IsActive);
+        Assert.Equal(knownEvidence.ExternalEvidenceId, Assert.Single(generationOption.EvidenceIds));
+        Assert.Equal(missingEvidence.ExternalEvidenceId, Assert.Single(generationOption.ModelYearLinks[0].EvidenceIds));
+        var resolved = Assert.Single(details.Evidence, evidence => evidence.Id == knownEvidence.Id);
+        Assert.True(resolved.HasSourceMetadata);
+        Assert.Equal(source.LicenseUrl, resolved.Source!.LicenseUrl);
+        var unresolved = Assert.Single(details.Evidence, evidence => evidence.Id == missingEvidence.Id);
+        Assert.False(unresolved.HasSourceMetadata);
+        Assert.Equal(missingEvidence.ExternalSourceId, unresolved.ExternalSourceId);
+        Assert.Equal(missingEvidence.Url, unresolved.Url);
+        Assert.Null(unresolved.Source);
         var faceliftOption = Assert.Single(details.Identities, identity => identity.Id == visual.Id);
         Assert.True(faceliftOption.IsAvailableForSelection);
         Assert.Equal(generation.Id, faceliftOption.ParentId);

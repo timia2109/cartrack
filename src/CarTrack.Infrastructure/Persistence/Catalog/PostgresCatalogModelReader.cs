@@ -22,19 +22,29 @@ public sealed class PostgresCatalogModelReader(CarTrackDbContext db) : ICatalogM
         if (model is null)
             return null;
 
-        var years = await db.CatalogModelYears.AsNoTracking().Where(year => year.ModelId == modelId)
-            .OrderBy(year => year.Year).Select(year => new CatalogModelYearOption(year.Id, year.Year, year.IsActive))
-            .ToArrayAsync(cancellationToken);
+        var yearSources = await (from link in db.CatalogModelYearSources.AsNoTracking()
+            join year in db.CatalogModelYears on link.ModelYearId equals year.Id
+            join source in db.CatalogSources on link.SourceId equals source.Id
+            where year.ModelId == modelId
+            orderby source.ExternalId
+            select new { link.ModelYearId, Reference = new CatalogModelYearSourceReference(
+                new CatalogSourceReference(source.Id, source.ExternalId, source.Name, source.Url, source.License,
+                    source.LicenseUrl, source.IsActive), link.IsActive) }).ToArrayAsync(cancellationToken);
+        var sourcesByYear = yearSources.ToLookup(link => link.ModelYearId, link => link.Reference);
+        var modelYears = await db.CatalogModelYears.AsNoTracking().Where(year => year.ModelId == modelId)
+            .OrderBy(year => year.Year).ToArrayAsync(cancellationToken);
+        var years = modelYears.Select(year => new CatalogModelYearOption(year.Id, year.Year, year.IsActive,
+            sourcesByYear[year.Id].ToArray())).ToArray();
 
         var links = await (from link in db.CatalogIdentityLinks.AsNoTracking()
             join year in db.CatalogModelYears on link.ModelYearId equals year.Id
             where year.ModelId == modelId
-            select new { link.IdentityId, Link = new CatalogIdentityModelYearLink(year.Id, year.Year, link.Relation, link.IsActive && year.IsActive) })
-            .ToArrayAsync(cancellationToken);
+            select new { link.IdentityId, ModelYearId = year.Id, year.Year, link.Relation, IsActive = link.IsActive && year.IsActive,
+                link.EvidenceIds }).ToArrayAsync(cancellationToken);
         if (links.Length == 0)
         {
             await transaction.CommitAsync(cancellationToken);
-            return new CatalogModelDetails(model, years, []);
+            return new CatalogModelDetails(model, years, [], []);
         }
 
         var identities = await db.CatalogIdentities.AsNoTracking()
@@ -42,19 +52,35 @@ public sealed class PostgresCatalogModelReader(CarTrackDbContext db) : ICatalogM
             .ToArrayAsync(cancellationToken);
         var relevant = CollectRelatedIdentities(identities, links.Select(link => link.IdentityId));
         var activeRelated = CollectRelatedIdentities(identities.Where(identity => identity.IsActive).ToArray(),
-            links.Where(link => link.Link.IsActive).Select(link => link.IdentityId));
-        var linksByIdentity = links.ToLookup(link => link.IdentityId, link => link.Link);
+            links.Where(link => link.IsActive).Select(link => link.IdentityId));
+        var linksByIdentity = links.ToLookup(link => link.IdentityId, link => new CatalogIdentityModelYearLink(link.ModelYearId,
+            link.Year, link.Relation, link.IsActive, ReadIds(link.EvidenceIds)));
         var options = identities.Where(identity => relevant.Contains(identity.Id))
             .OrderBy(identity => identity.Kind, StringComparer.Ordinal).ThenBy(identity => identity.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(identity => identity.Id)
             .Select(identity => new CatalogIdentityOption(identity.Id, identity.Kind, identity.Name, identity.ParentId,
-                identity.IsActive, model.IsActive && identity.IsActive && activeRelated.Contains(identity.Id), identity.AppearanceRevision, identity.BodyStyle, ReadJson(identity.Codes), ReadJson(identity.Years),
-                identity.YearBasis, ReadJson(identity.Markets), identity.MarketBasis, linksByIdentity[identity.Id]
+                identity.IsActive, model.IsActive && identity.IsActive && activeRelated.Contains(identity.Id),
+                identity.AppearanceRevision, identity.BodyStyle, ReadJson(identity.Codes), ReadJson(identity.Years),
+                identity.YearBasis, ReadJson(identity.Markets), identity.MarketBasis, ReadIds(identity.EvidenceIds), linksByIdentity[identity.Id]
                     .OrderBy(link => link.Year).ThenBy(link => link.Relation, StringComparer.Ordinal).ToArray()))
             .ToArray();
+        var evidenceIds = options.SelectMany(option => option.EvidenceIds.Concat(option.ModelYearLinks.SelectMany(link => link.EvidenceIds)))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        var evidence = evidenceIds.Length == 0 ? [] : await ReadEvidenceAsync(identities[0].Provider, evidenceIds, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new CatalogModelDetails(model, years, options);
+        return new CatalogModelDetails(model, years, options, evidence);
     }
+
+    private Task<CatalogEvidenceReference[]> ReadEvidenceAsync(string provider, string[] externalIds, CancellationToken cancellationToken) =>
+        (from evidence in db.CatalogEvidence.AsNoTracking()
+         join metadata in db.CatalogSources on evidence.SourceId equals (Guid?)metadata.Id into sources
+         from source in sources.DefaultIfEmpty()
+         where evidence.Provider == provider && externalIds.Contains(evidence.ExternalEvidenceId)
+         orderby evidence.ExternalEvidenceId
+         select new CatalogEvidenceReference(evidence.Id, evidence.ExternalEvidenceId, evidence.ExternalSourceId, evidence.Url,
+             evidence.RetrievedAt, evidence.Note, evidence.IsActive, evidence.SourceId.HasValue,
+             source == null ? null : new CatalogSourceReference(source.Id, source.ExternalId, source.Name, source.Url,
+                 source.License, source.LicenseUrl, source.IsActive))).ToArrayAsync(cancellationToken);
 
     private static HashSet<Guid> CollectRelatedIdentities(CatalogIdentity[] identities, IEnumerable<Guid> linkedIds)
     {
@@ -78,6 +104,8 @@ public sealed class PostgresCatalogModelReader(CarTrackDbContext db) : ICatalogM
         }
         return selected;
     }
+
+    private static string[] ReadIds(string? value) => string.IsNullOrEmpty(value) ? [] : JsonSerializer.Deserialize<string[]>(value) ?? [];
 
     private static JsonElement? ReadJson(string? value) => string.IsNullOrEmpty(value) ? null : JsonSerializer.Deserialize<JsonElement>(value);
 }

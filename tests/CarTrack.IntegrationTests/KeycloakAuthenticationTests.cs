@@ -316,6 +316,10 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
             Assert.Equal("Fiktiv A", model.GetProperty("model").GetProperty("name").GetString());
             Assert.Equal(2020, model.GetProperty("modelYears")[0].GetProperty("year").GetInt64());
             Assert.Equal("Fiktive Identität", model.GetProperty("identities")[0].GetProperty("name").GetString());
+            var evidence = model.GetProperty("evidence")[0];
+            Assert.False(evidence.GetProperty("hasSourceMetadata").GetBoolean());
+            Assert.Equal("missing-source", evidence.GetProperty("externalSourceId").GetString());
+            Assert.Equal(JsonValueKind.Null, evidence.GetProperty("source").ValueKind);
         }
 
         // The next upstream release fails. The previous applied version remains the one presented to users.
