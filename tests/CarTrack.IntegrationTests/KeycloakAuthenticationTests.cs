@@ -1102,6 +1102,106 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         }
     }
 
+    [Fact]
+    public async Task StatisticsKeepPersonalDistanceAndOwnershipMileageSeparateAndApplyFiltersPrivately()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var userLogin = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        var csrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        const string capture = "/api/v1/vehicles/capture";
+        using var vehicle = await WriteVehicleAsync(user, HttpMethod.Post, capture, new
+        {
+            newVehicle = new { manufacturerName = "Example", modelName = "Owned", vehicleType = "Passenger Vehicle", buildYear = 2020, modelYear = 2021 },
+            ownership = new { status = "Current", type = "Ownership", from = new { year = 2022, month = 1, day = 1 } },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, vehicle.StatusCode);
+        var data = await vehicle.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var id = data.GetProperty("vehicleId").GetGuid();
+        var periodId = data.GetProperty("ownershipPeriodId").GetGuid();
+        var route = $"/api/v1/vehicles/{id}";
+        foreach (var reading in new[]
+        {
+            new { kilometers = 20000, kind = "Takeover", date = new { year = 2022, month = 1, day = 1 } },
+            new { kilometers = 50000, kind = "Intermediate", date = new { year = 2024, month = 1, day = 1 } },
+        })
+        {
+            using var response = await WriteVehicleAsync(user, HttpMethod.Post, $"{route}/ownership-periods/{periodId}/odometer-readings", reading, csrf);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+        using var technical = await WriteVehicleAsync(user, HttpMethod.Post, route + "/technical-details", new
+        {
+            powerKw = 120, topSpeedKmh = 200, powertrainType = "plugInHybrid", energySources = new[] { "gasoline", "electricity" },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, technical.StatusCode);
+        using var trip = await WriteVehicleAsync(user, HttpMethod.Post, capture, new
+        {
+            existingVehicleId = id, driving = new { date = new { year = 2022, month = 12, day = 31 }, endDate = new { year = 2023, month = 1, day = 1 }, manualDistanceKm = 100, usageType = "OwnVehicle" },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, trip.StatusCode);
+        using var undated = await WriteVehicleAsync(user, HttpMethod.Post, capture, new { existingVehicleId = id, driving = new { manualDistanceKm = 80 } }, csrf);
+        Assert.Equal(HttpStatusCode.Created, undated.StatusCode);
+        using var rental = await WriteVehicleAsync(user, HttpMethod.Post, capture, new
+        {
+            newVehicle = new { manufacturerName = "Different", modelName = "Rental", vehicleType = "Truck" },
+            driving = new { date = new { year = 2023, month = 6, day = 1 }, manualDistanceKm = 200, usageType = "RentalCar" },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, rental.StatusCode);
+        var rentalId = (await rental.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("vehicleId").GetGuid();
+        using var foreign = await WriteVehicleAsync(admin, HttpMethod.Post, capture, new
+        {
+            newVehicle = new { manufacturerName = "Foreign", modelName = "Fixture" }, driving = new { manualDistanceKm = 9000 },
+        }, adminCsrf);
+        Assert.Equal(HttpStatusCode.Created, foreign.StatusCode);
+        var all = await user.GetFromJsonAsync<JsonElement>("/api/v1/statistics", CancellationToken);
+        var totals = all.GetProperty("totals");
+        Assert.Equal(2, totals.GetProperty("drivenVehicles").GetInt32());
+        Assert.Equal(3, totals.GetProperty("drivingEvents").GetInt32());
+        Assert.Equal(1, totals.GetProperty("currentVehicles").GetInt32());
+        Assert.Equal(380m, totals.GetProperty("personalDistanceKm").GetDecimal());
+        Assert.Equal(30000m, totals.GetProperty("ownershipMileageKm").GetDecimal());
+        Assert.False(totals.GetProperty("personalDistanceEstimated").GetBoolean());
+        var years = all.GetProperty("years").EnumerateArray().ToArray();
+        var year2022 = years.Single(year => year.GetProperty("year").GetInt32() == 2022);
+        Assert.Equal(50m, year2022.GetProperty("personalDistanceKm").GetDecimal());
+        Assert.Equal(15000m, year2022.GetProperty("ownershipMileageKm").GetDecimal());
+        Assert.True(year2022.GetProperty("personalDistanceEstimated").GetBoolean());
+        Assert.True(year2022.GetProperty("ownershipMileageEstimated").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, years.Single(year => year.GetProperty("year").GetInt32() == 2024).GetProperty("ownershipMileageKm").ValueKind);
+        var records = all.GetProperty("records");
+        Assert.Equal(id, records.GetProperty("mostPowerful").GetProperty("vehicle").GetProperty("id").GetGuid());
+        Assert.Equal(2020m, records.GetProperty("oldest").GetProperty("value").GetDecimal());
+        Assert.Equal(rentalId, records.GetProperty("highestPersonalDistance").GetProperty("vehicle").GetProperty("id").GetGuid());
+        Assert.Equal(3, all.GetProperty("distributions").GetProperty("energySources").GetArrayLength());
+        using var filtered = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/statistics/query", new { fromYear = 2022, untilYear = 2022 }, csrf);
+        Assert.Equal(HttpStatusCode.OK, filtered.StatusCode);
+        var filteredTotals = (await filtered.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("totals");
+        Assert.Equal(1, filteredTotals.GetProperty("drivingEvents").GetInt32());
+        Assert.Equal(50m, filteredTotals.GetProperty("personalDistanceKm").GetDecimal());
+        Assert.Equal(15000m, filteredTotals.GetProperty("ownershipMileageKm").GetDecimal());
+        using var usage = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/statistics/query", new { usageType = "RentalCar" }, csrf);
+        var usageTotals = (await usage.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("totals");
+        Assert.Equal(1, usageTotals.GetProperty("drivenVehicles").GetInt32());
+        Assert.Equal(200m, usageTotals.GetProperty("personalDistanceKm").GetDecimal());
+        Assert.Equal(30000m, usageTotals.GetProperty("ownershipMileageKm").GetDecimal());
+        using var owned = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/statistics/query", new { ownershipScope = "Owned" }, csrf);
+        Assert.Equal(180m, (await owned.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("totals").GetProperty("personalDistanceKm").GetDecimal());
+        var foreignStats = (await admin.GetFromJsonAsync<JsonElement>("/api/v1/statistics", CancellationToken)).GetProperty("totals");
+        Assert.Equal(1, foreignStats.GetProperty("drivenVehicles").GetInt32());
+        Assert.Equal(9000m, foreignStats.GetProperty("personalDistanceKm").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, foreignStats.GetProperty("ownershipMileageKm").ValueKind);
+        var tripId = (await trip.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("drivingEventId").GetGuid();
+        using var preview = await user.GetAsync($"{route}/deletion-preview?kind=DrivingEvent&id={tripId}", CancellationToken);
+        using (var deleted = await WriteVehicleAsync(user, HttpMethod.Delete, $"{route}/driving-events/{tripId}", new { }, csrf, preview.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        var remaining = (await user.GetFromJsonAsync<JsonElement>("/api/v1/statistics", CancellationToken)).GetProperty("totals");
+        Assert.Equal(280m, remaining.GetProperty("personalDistanceKm").GetDecimal());
+    }
+
     private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,
         string? csrf, string? version = null)
     {

@@ -96,6 +96,7 @@ app.MapGlobalSearchEndpoints();
 app.MapRecycleBinEndpoints();
 app.MapRecycleRestorationEndpoints();
 app.MapRecyclePurgeEndpoints();
+app.MapStatisticsEndpoints();
 app.MapCountryPreferenceEndpoints();
 app.MapDrivingEventEndpoints();
 app.MapOwnershipEndpoints();
