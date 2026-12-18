@@ -1707,6 +1707,123 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Vehicles.VehicleTechnicalDetails", b =>
+                {
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Acceleration0To100KmhSeconds")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("BatteryCapacityKWh")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("BodyStyle")
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("ChargingPowerKw")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("CurbWeightKg")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("Cylinders")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("DisplacementCc")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("DoorCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DriveType")
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("ElectricRangeKm")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("EngineCode")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("GearCount")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("GrossVehicleWeightRatingKg")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("HeightMm")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("LengthMm")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("OtherDriveDescription")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OtherEnergySourceDescription")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OtherPowertrainDescription")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OtherTransmissionDescription")
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("PowerKw")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("PowertrainType")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("SeatCount")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("TopSpeedKmh")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("TorqueNm")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Transmission")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("WheelbaseMm")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("WidthMm")
+                        .HasColumnType("numeric");
+
+                    b.PrimitiveCollection<string[]>("energySources")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("EnergySources");
+
+                    b.HasKey("VehicleId");
+
+                    b.HasIndex("VehicleId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("VehicleTechnicalDetails", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_VehicleTechnicalDetails_Drive", "\"DriveType\" IN ('FrontWheelDrive', 'RearWheelDrive', 'AllWheelDrive', 'PartTimeFourWheelDrive', 'Other') AND (\"OtherDriveDescription\" IS NULL OR (\"DriveType\" IS NOT NULL AND \"DriveType\" = 'Other'))");
+
+                            t.HasCheckConstraint("CK_VehicleTechnicalDetails_EnergySources", "\"EnergySources\" <@ ARRAY['Gasoline', 'Diesel', 'Electricity', 'Lpg', 'Cng', 'Hydrogen', 'Ethanol', 'Other']::text[] AND cardinality(\"EnergySources\") = (CASE WHEN 'Gasoline' = ANY(\"EnergySources\") THEN 1 ELSE 0 END) + (CASE WHEN 'Diesel' = ANY(\"EnergySources\") THEN 1 ELSE 0 END) + (CASE WHEN 'Electricity' = ANY(\"EnergySources\") THEN 1 ELSE 0 END) + (CASE WHEN 'Lpg' = ANY(\"EnergySources\") THEN 1 ELSE 0 END) + (CASE WHEN 'Cng' = ANY(\"EnergySources\") THEN 1 ELSE 0 END) + (CASE WHEN 'Hydrogen' = ANY(\"EnergySources\") THEN 1 ELSE 0 END) + (CASE WHEN 'Ethanol' = ANY(\"EnergySources\") THEN 1 ELSE 0 END) + (CASE WHEN 'Other' = ANY(\"EnergySources\") THEN 1 ELSE 0 END)\nAND (\"OtherEnergySourceDescription\" IS NULL OR 'Other' = ANY(\"EnergySources\"))");
+
+                            t.HasCheckConstraint("CK_VehicleTechnicalDetails_Measurements", "\"DisplacementCc\" >= 0 AND \"PowerKw\" >= 0 AND \"TorqueNm\" >= 0 AND \"BatteryCapacityKWh\" >= 0 AND \"ElectricRangeKm\" >= 0 AND \"ChargingPowerKw\" >= 0 AND \"TopSpeedKmh\" >= 0 AND \"Acceleration0To100KmhSeconds\" >= 0 AND \"LengthMm\" >= 0 AND \"WidthMm\" >= 0 AND \"HeightMm\" >= 0 AND \"WheelbaseMm\" >= 0 AND \"CurbWeightKg\" >= 0 AND \"GrossVehicleWeightRatingKg\" >= 0 AND \"Cylinders\" >= 0 AND \"GearCount\" >= 0 AND \"DoorCount\" >= 0 AND \"SeatCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_VehicleTechnicalDetails_Powertrain", "\"PowertrainType\" IN ('Combustion', 'BatteryElectric', 'MildHybrid', 'FullHybrid', 'PlugInHybrid', 'RangeExtender', 'FuelCell', 'Other') AND (\"OtherPowertrainDescription\" IS NULL OR (\"PowertrainType\" IS NOT NULL AND \"PowertrainType\" = 'Other'))");
+
+                            t.HasCheckConstraint("CK_VehicleTechnicalDetails_Transmission", "\"Transmission\" IN ('Manual', 'Automatic', 'DualClutch', 'AutomatedManual', 'ContinuouslyVariable', 'SingleSpeed', 'Other') AND (\"OtherTransmissionDescription\" IS NULL OR (\"Transmission\" IS NOT NULL AND \"Transmission\" = 'Other'))");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Infrastructure.Persistence.Authentication.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2177,6 +2294,16 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CatalogModelYearId", "CatalogModelId")
                         .HasPrincipalKey("Id", "ModelId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Vehicles.VehicleTechnicalDetails", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Vehicles.Vehicle", null)
+                        .WithOne()
+                        .HasForeignKey("CarTrack.Domain.Vehicles.VehicleTechnicalDetails", "VehicleId", "UserId")
+                        .HasPrincipalKey("CarTrack.Domain.Vehicles.Vehicle", "Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CarTrack.Infrastructure.Persistence.Authentication.UserSession", b =>
