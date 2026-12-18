@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
-using CarTrack.Application.Authentication;
+using CarTrack.Api.History;
 using CarTrack.Application.Vehicles;
-using CarTrack.Domain.History;
 using CarTrack.Domain.Vehicles;
+using static CarTrack.Api.Endpoints.PrivateEndpointSupport;
 
 namespace CarTrack.Api.Endpoints;
 
@@ -25,7 +25,7 @@ internal static class VehicleEndpoints
             return Results.Unauthorized();
         var pageNumber = page ?? 1;
         var pageSize = limit ?? 25;
-        if (pageNumber < 1 || pageSize is < 1 or > 100 || (long)(pageNumber - 1) * pageSize > int.MaxValue)
+        if (!IsValidPagination(pageNumber, pageSize))
             return Problem(400, "invalid_pagination");
         var result = await vehicles.ReadActiveAsync(userId, (pageNumber - 1) * pageSize, pageSize, cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
@@ -47,7 +47,7 @@ internal static class VehicleEndpoints
         var vehicle = await vehicles.FindActiveAsync(userId, id, cancellationToken);
         if (vehicle is null)
             return Results.NotFound();
-        SetVehicleHeaders(context, vehicle);
+        SetVersionHeaders(context, vehicle.Version);
         return Results.Ok(Detail(vehicle, []));
     }
 
@@ -65,12 +65,8 @@ internal static class VehicleEndpoints
     {
         if (GetUserId(context) is not { } userId)
             return Task.FromResult(Results.Unauthorized());
-        var header = context.Request.Headers.IfMatch;
-        if (header.Count == 0)
-            return Task.FromResult(Problem(428, "vehicle_version_required"));
-        var value = header.Count == 1 ? header[0] : null;
-        if (value is not { Length: 38 } || value[0] != '"' || value[^1] != '"' || !Guid.TryParseExact(value[1..^1], "D", out var version))
-            return Task.FromResult(Problem(400, "invalid_vehicle_version"));
+        if (ReadVersion(context, "vehicle_version_required", "invalid_vehicle_version", out var version) is { } invalid)
+            return Task.FromResult(invalid);
         return WriteAsync(context, () => vehicles.UpdateAsync(userId, id, version, input.ToProfile(), input.ConfirmHistoricalVin, cancellationToken),
             created: false);
     }
@@ -82,7 +78,7 @@ internal static class VehicleEndpoints
             var result = await write();
             if (result is null)
                 return Results.NotFound();
-            SetVehicleHeaders(context, result.Vehicle);
+            SetVersionHeaders(context, result.Vehicle.Version);
             var response = Detail(result.Vehicle, result.Warnings);
             return created ? Results.Created($"/api/v1/vehicles/{result.Vehicle.Id}", response) : Results.Ok(response);
         }
@@ -111,32 +107,14 @@ internal static class VehicleEndpoints
         }
     }
 
-    private static Guid? GetUserId(HttpContext context) => context.Items[CarTrackCookieEvents.SessionAccessKey] is SessionAccess { User: { } user }
-        ? user.Id : null;
-
-    private static void SetVehicleHeaders(HttpContext context, Vehicle vehicle)
-    {
-        context.Response.Headers.CacheControl = "no-store";
-        context.Response.Headers.ETag = $"\"{vehicle.Version:D}\"";
-    }
-
     private static object Detail(Vehicle vehicle, IReadOnlyList<string> warnings) => new
     {
         vehicle.Id, vehicle.Version, vehicle.CreatedAt, vehicle.UpdatedAt, vehicle.ManufacturerName, vehicle.ModelName,
         vehicle.CatalogModelId, vehicle.CatalogGenerationId, vehicle.CatalogFaceliftId, vehicle.CatalogModelYearId,
         vehicle.VehicleType, vehicle.GenerationName, vehicle.FaceliftName, vehicle.SeriesCode, vehicle.ModelYear, vehicle.BuildYear,
-        FirstRegistration = vehicle.FirstRegistration is { } date ? new DateInput(date.Year, date.Month, date.Day) : null,
+        FirstRegistration = HistoricalDateInput.From(vehicle.FirstRegistration),
         vehicle.Color, vehicle.Trim, vehicle.Vin, vehicle.Hsn, vehicle.Tsn, vehicle.Nickname, vehicle.Notes, Warnings = warnings,
     };
-
-    private static IResult Problem(int status, string code) => Results.Problem(statusCode: status,
-        extensions: new Dictionary<string, object?> { ["code"] = code });
-
-    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-    private sealed record DateInput(int Year, int? Month, int? Day)
-    {
-        public HistoricalDate ToHistoricalDate() => new(Year, Month, Day);
-    }
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     private sealed record VehicleInput
@@ -153,7 +131,7 @@ internal static class VehicleEndpoints
         public string? SeriesCode { get; init; }
         public int? ModelYear { get; init; }
         public int? BuildYear { get; init; }
-        public DateInput? FirstRegistration { get; init; }
+        public HistoricalDateInput? FirstRegistration { get; init; }
         public string? Color { get; init; }
         public string? Trim { get; init; }
         public string? Vin { get; init; }

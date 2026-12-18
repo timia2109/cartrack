@@ -555,6 +555,88 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
     }
 
     [Fact]
+    public async Task DrivingEventsSerializeOverlappingWritesAndProtectDistanceCorrectionsAndOwners()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        await using var host = CreateHost(connectionString, clock);
+        await using var secondHost = CreateHost(connectionString, clock);
+        using var user = CreateBrowserClient(host);
+        using var concurrent = CreateBrowserClient(secondHost);
+        using var admin = CreateBrowserClient(host);
+        using var login = await LoginAsync(user, "basic");
+        using var concurrentLogin = await LoginAsync(concurrent, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, concurrentLogin.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, adminLogin.Callback.StatusCode);
+        var csrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var concurrentCsrf = (await concurrent.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        using var vehicle = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles",
+            new { manufacturerName = "Fiktiver Hersteller", modelName = "Fiktives Modell" }, csrf);
+        Assert.Equal(HttpStatusCode.Created, vehicle.StatusCode);
+        var vehicleId = (await vehicle.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("id").GetGuid();
+        var route = $"/api/v1/vehicles/{vehicleId}/driving-events";
+        var date = new { year = 2025, month = 6, day = 15 };
+        var profile = new { date, manualDistanceKm = 80m, usageType = "RentalCar" };
+        using (var inaccessible = await admin.GetAsync(route, CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, inaccessible.StatusCode);
+        using (var foreignWrite = await WriteVehicleAsync(admin, HttpMethod.Post, route, profile, adminCsrf))
+            Assert.Equal(HttpStatusCode.NotFound, foreignWrite.StatusCode);
+        using (var invalidCsrf = await WriteVehicleAsync(user, HttpMethod.Post, route, profile, null))
+            Assert.Equal(HttpStatusCode.BadRequest, invalidCsrf.StatusCode);
+        var results = await Task.WhenAll(WriteVehicleAsync(user, HttpMethod.Post, route, profile, csrf),
+            WriteVehicleAsync(concurrent, HttpMethod.Post, route, profile, concurrentCsrf));
+        using var created = Assert.Single(results, response => response.StatusCode == HttpStatusCode.Created);
+        using var conflict = Assert.Single(results, response => response.StatusCode == HttpStatusCode.Conflict);
+        var conflictBody = await conflict.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("driving_overlap_confirmation_required", conflictBody.GetProperty("code").GetString());
+        var first = await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var eventId = first.GetProperty("id").GetGuid();
+        Assert.Equal(eventId, conflictBody.GetProperty("conflictingEventIds")[0].GetGuid());
+        Assert.Equal(80m, first.GetProperty("distanceKm").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("startOdometerKm").ValueKind);
+        var version = created.Headers.ETag!.Tag;
+        var eventRoute = $"{route}/{eventId}";
+        using (var confirmed = await WriteVehicleAsync(user, HttpMethod.Post, route, new { date, confirmOverlap = true }, csrf))
+        {
+            Assert.Equal(HttpStatusCode.Created, confirmed.StatusCode);
+            Assert.Equal("overlapping_driving_events", (await confirmed.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("warnings")[0].GetString());
+        }
+        using (var replacement = await WriteVehicleAsync(user, HttpMethod.Put, eventRoute,
+            new { date, startOdometerKm = 100m, endOdometerKm = 180m, confirmOverlap = true }, csrf, version))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, replacement.StatusCode);
+            Assert.Equal("manual_distance_replacement_required", (await replacement.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("code").GetString());
+        }
+        using var replaced = await WriteVehicleAsync(user, HttpMethod.Put, eventRoute,
+            new { date, startOdometerKm = 100m, endOdometerKm = 180m, confirmOverlap = true, confirmManualReplacement = true }, csrf, version);
+        Assert.Equal(HttpStatusCode.OK, replaced.StatusCode);
+        var calculated = await replaced.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(JsonValueKind.Null, calculated.GetProperty("manualDistanceKm").ValueKind);
+        Assert.Equal(80m, calculated.GetProperty("distanceKm").GetDecimal());
+        using (var stale = await WriteVehicleAsync(user, HttpMethod.Put, eventRoute, profile, csrf, version))
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        using var incomplete = await WriteVehicleAsync(user, HttpMethod.Put, eventRoute, new { date, startOdometerKm = 100m }, csrf, replaced.Headers.ETag!.Tag);
+        Assert.Equal(HttpStatusCode.OK, incomplete.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await incomplete.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("distanceKm").ValueKind);
+        using var reversed = await WriteVehicleAsync(user, HttpMethod.Put, eventRoute,
+            new { date, startOdometerKm = 100m, endOdometerKm = 50m, manualDistanceKm = 10m }, csrf, incomplete.Headers.ETag!.Tag);
+        Assert.Equal(HttpStatusCode.OK, reversed.StatusCode);
+        var corrected = await reversed.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(10m, corrected.GetProperty("distanceKm").GetDecimal());
+        Assert.Contains(corrected.GetProperty("warnings").EnumerateArray(), warning => warning.GetString() == "reversed_odometer");
+        using (var undated = await WriteVehicleAsync(user, HttpMethod.Post, route, new { }, csrf))
+            Assert.Equal(HttpStatusCode.Created, undated.StatusCode);
+        using (var future = await WriteVehicleAsync(user, HttpMethod.Post, route, new { date = new { year = 9999 } }, csrf))
+            Assert.Equal(HttpStatusCode.BadRequest, future.StatusCode);
+        var history = await user.GetFromJsonAsync<JsonElement>(route, CancellationToken);
+        Assert.Equal(3, history.GetProperty("total").GetInt64());
+        Assert.Equal(JsonValueKind.Null, history.GetProperty("events")[2].GetProperty("date").ValueKind);
+    }
+
+    [Fact]
     public async Task ConfiguredRoleNamesAreUsedInsteadOfDefaultNames()
     {
         var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);

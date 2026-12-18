@@ -817,5 +817,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Alle 274 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Drei neue Domain-Fälle sowie PostgreSQL-Test für mehrtägige und undatierte Ereignisse, Originalpräzision, bewusste Distanzersetzung, falschen Eigentümer-FK und unzulässige Datum-/Distanzänderungen. Die geschützte Fahrereignis-API folgt.
 - Commit: `feat: persist personal driving events`
 
+## 18.12.2026 — Etappe 4, geschützte Fahrereignis-API und parallele Änderungen
+- Paginierte Fahrereignisliste pro Fahrzeug sowie geschütztes Anlegen/Detail/Bearbeiten. Pro Schreibvorgang gemeinsame Fahrzeugzeile in PostgreSQL sperren, danach aktive Ereignisse desselben Fahrzeugs auf mögliche oder eindeutige Überschneidungen prüfen. Bestätigungsdialog erhält die IDs konfliktbetroffener Ereignisse des eigenen Fahrzeugs. ETag/If-Match und CSRF schützen Bearbeitungen. Bestätigter Ersatz einer manuellen Distanz, Warnungen bei rückläufigem Tachostand und Überschneidung, ungenaue/future Datumsangaben und Nutzungsart berücksichtigt. Gemeinsame gekapselte Private-API-Hilfen und Fahrzeug-Transaktionssperre stehen für Besitz-/Papierkorbregeln bereit.
+- Release-Build (0 Warnungen, 0 Fehler), alle 275 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. Reale Keycloak-API-Prüfung mit zwei parallelen Hosts und demselben Fahrzeug erzwingt genau eine erste Speicherung und einen Bestätigungskonflikt; fremder Admin-Zugriff, CSRF, manuelle Distanzersetzung mit nachträglicher Entfernung, veraltete Version, Rücklauf, undatierte und zukünftige Fahrt geprüft.
+- Commit: `feat: add private driving event endpoints`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

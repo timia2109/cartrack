@@ -103,7 +103,7 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | POST | /vehicles | konkretes Fahrzeug |
 | GET/PUT/DELETE | /vehicles/{id} | Detail/Profil vollständig aktualisieren/In den persönlichen Papierkorb verschieben |
 | POST | /vehicles/lookup | Suche nach FIN/Kennzeichen + Datum |
-| POST/PATCH/DELETE | /vehicles/{id}/driving-events[/{eventId}] | Ereignis verwalten |
+| GET/POST/PUT/DELETE | /vehicles/{id}/driving-events[/{eventId}] | Ereignis verwalten |
 | POST/PATCH/DELETE | /vehicles/{id}/ownership-periods[/{periodId}] | Besitz verwalten |
 | POST/PATCH/DELETE | /vehicles/{id}/plate-assignments[/{assignmentId}] | Zuordnung verwalten |
 | GET | /history | Zeitleiste mit optionalem Filter nach Nutzungsart |
