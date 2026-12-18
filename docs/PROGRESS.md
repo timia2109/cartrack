@@ -652,5 +652,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 182 .NET-Tests inklusive sechs neuer PostgreSQL-Fälle bestanden. Marktzuordnungen und Originalbedingungen geprüft; doppelte und nicht referenzierbare Zeilen rollen Kern- und Markt-Staging zurück, erneuter Versuch gelingt. Die Entscheidung zur Behandlung fehlender Evidenz-Quellmetadaten ist in DECISIONS.md offen dokumentiert.
 - Commit: `feat: stage MeterApp market records`
 
+## 18.12.2026 — Etappe 3, Identity-Graph-Staging in PostgreSQL
+- Fünf weitere temporäre Tabellen für Identitäten, Links, Identitäts- und Herstelleraliase sowie visuelle Kompatibilitätsregeln. Originalfelder und strukturierte Gültigkeitsbedingungen bleiben erhalten. Identitäts-, Hersteller-, Typ- und Modelljahrreferenzen sind durch geprüfte Fremdschlüssel abgesichert. Parent-Beziehungen nach vollständigem COPY unabhängig von der CSV-Reihenfolge geprüft, fehlende Parents und Zyklen abgelehnt. Die abschließende Evidenz-Quellenentscheidung betrifft weiterhin die sechzehnte Tabelle und die Evidenz-FK-Auflösung.
+- Release-Build (0 Warnungen, 0 Fehler), alle 194 .NET-Tests mit elf neuen synthetischen Fällen und aktiviertem zusätzlichen Referenzarchivtest bestanden. Das reale v2.155.0-Referenzarchiv wurde in 15 temporäre PostgreSQL-Tabellen kopiert und jede Zeilenanzahl gegen das Manifest geprüft; der isolierte Test dauerte 6,7 Sekunden. Rollback bei ungültigen Identity-Referenzen und anschließend erfolgreicher Retry verifiziert. README dokumentiert die optionale Wiederholung mit `CARTRACK_TEST_METERAPP_SNAPSHOT`.
+- Commit: `feat: stage MeterApp identity relationships`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

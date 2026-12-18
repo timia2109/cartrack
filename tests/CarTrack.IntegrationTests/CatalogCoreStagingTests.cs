@@ -1,5 +1,6 @@
 using CarTrack.Application.Catalog;
 using CarTrack.Infrastructure.Persistence;
+using CarTrack.VehicleCatalog.Providers.MeterApp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,41 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
     private const long MakeId = 5290000000L;
     private const long ModelId = 5280000000L;
+    public static bool HasReferenceSnapshot => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CARTRACK_TEST_METERAPP_SNAPSHOT"));
+
+    [Fact(Skip = "Set CARTRACK_TEST_METERAPP_SNAPSHOT to a directory with a verified MeterApp manifest and CSV archive.",
+        SkipUnless = nameof(HasReferenceSnapshot))]
+    public async Task VerifiedReferenceReleaseStagesEveryCoreMarketAndIdentityResource()
+    {
+        var directory = Environment.GetEnvironmentVariable("CARTRACK_TEST_METERAPP_SNAPSHOT")!;
+        await using var manifestFile = File.OpenRead(Path.Combine(directory, "datapackage.json"));
+        var manifest = await MeterAppManifest.ReadAsync(manifestFile, CancellationToken);
+        await using var archiveFile = File.OpenRead(Path.Combine(directory, "vehicle-db.csv.tar.gz"));
+        using var archive = await MeterAppArchive.ExtractAsync(archiveFile, manifest, 2_000_000_000, CancellationToken);
+        var snapshot = MeterAppSnapshotReader.ReadGraph(archive, CancellationToken);
+
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        await using var transaction = await db.Database.BeginTransactionAsync(CancellationToken);
+
+        await staging.StageCoreAsync(snapshot.Core, CancellationToken);
+        await staging.StageMarketsAsync(snapshot, CancellationToken);
+        await staging.StageIdentitiesAsync(snapshot, CancellationToken);
+
+        var resources = manifest.Resources.Values.Where(resource => resource.Name != "evidence");
+        // The manifest reader admits only the fixed, verified resource names. No untrusted identifiers are interpolated.
+        foreach (var resource in resources)
+            Assert.Equal(resource.RowCount, await ScalarAsync(db, $"SELECT count(*) FROM pg_temp.cartrack_stage_{resource.Name}"));
+
+        await transaction.CommitAsync(CancellationToken);
+    }
 
     [Fact]
     public async Task CopiesAllCoreTablesWithinTheImportTransactionAndDropsThemOnCommit()
@@ -129,6 +165,123 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
         await retry.CommitAsync(CancellationToken);
     }
 
+    [Fact]
+    public async Task StagesIdentityHierarchyLinksAliasesAndCompatibilityWithOriginalConditions()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        await using var transaction = await db.Database.BeginTransactionAsync(CancellationToken);
+        var snapshot = CreateIdentitySnapshot();
+
+        await staging.StageCoreAsync(snapshot.Core, CancellationToken);
+        await staging.StageMarketsAsync(snapshot, CancellationToken);
+        await staging.StageIdentitiesAsync(snapshot, CancellationToken);
+
+        Assert.Equal(4L, await ScalarAsync(db, "SELECT count(*) FROM pg_temp.cartrack_stage_identities"));
+        Assert.Equal("line", await ScalarAsync(db, "SELECT parent_id FROM pg_temp.cartrack_stage_identities WHERE identity_id = 'generation'"));
+        Assert.Equal("[2020,2021]", await ScalarAsync(db, "SELECT years FROM pg_temp.cartrack_stage_identities WHERE identity_id = 'generation'"));
+        Assert.Equal("[\"evidence-a\"]", await ScalarAsync(db, "SELECT evidence_ids FROM pg_temp.cartrack_stage_identity_links"));
+        Assert.Equal("Fiktiver Alias", await ScalarAsync(db, "SELECT text FROM pg_temp.cartrack_stage_identity_aliases"));
+        Assert.Equal(MakeId, await ScalarAsync(db, "SELECT make_id FROM pg_temp.cartrack_stage_make_aliases"));
+        Assert.Equal("visual-b", await ScalarAsync(db, "SELECT asset_identity_id FROM pg_temp.cartrack_stage_visual_compatibility"));
+
+        await transaction.CommitAsync(CancellationToken);
+        Assert.Equal(true, await ScalarAsync(db, "SELECT to_regclass('pg_temp.cartrack_stage_identities') IS NULL"));
+        Assert.Equal(true, await ScalarAsync(db, "SELECT to_regclass('pg_temp.cartrack_stage_models') IS NULL"));
+    }
+
+    [Theory]
+    [InlineData("missing_parent")]
+    [InlineData("self_parent")]
+    [InlineData("parent_cycle")]
+    public async Task RejectsMissingOrCyclicIdentityParents(string corruption)
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        var valid = CreateIdentitySnapshot();
+        var identities = valid.Identities.ToArray();
+        identities[0] = identities[0] with { ParentId = corruption == "missing_parent" ? "missing" : "generation" };
+        if (corruption == "parent_cycle")
+        {
+            identities[0] = identities[0] with { ParentId = "line" };
+            identities[1] = identities[1] with { ParentId = "generation" };
+        }
+
+        await using (var transaction = await db.Database.BeginTransactionAsync(CancellationToken))
+        {
+            await staging.StageCoreAsync(valid.Core, CancellationToken);
+            await Assert.ThrowsAsync<InvalidDataException>(() => staging.StageIdentitiesAsync(valid with { Identities = identities }, CancellationToken));
+            await transaction.RollbackAsync(CancellationToken);
+        }
+        Assert.Equal(true, await ScalarAsync(db, "SELECT to_regclass('pg_temp.cartrack_stage_identities') IS NULL"));
+    }
+
+    [Theory]
+    [InlineData("duplicate_identity", PostgresErrorCodes.UniqueViolation)]
+    [InlineData("missing_identity_link", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("wrong_identity_type", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("missing_model_year", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("missing_alias_identity", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("missing_alias_make", PostgresErrorCodes.ForeignKeyViolation)]
+    [InlineData("missing_visual_asset", PostgresErrorCodes.ForeignKeyViolation)]
+    public async Task InvalidIdentityReferencesRollBackTheImportStagingTransaction(string corruption, string sqlState)
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+        var valid = CreateIdentitySnapshot();
+        var invalid = corruption switch
+        {
+            "duplicate_identity" => valid with { Identities = [.. valid.Identities, valid.Identities.First()] },
+            "missing_identity_link" => valid with { IdentityLinks = [valid.IdentityLinks.First() with { IdentityId = "missing" }] },
+            "wrong_identity_type" => valid with { IdentityLinks = [valid.IdentityLinks.First() with { Year = 2021, VehicleTypeId = 2 }] },
+            "missing_model_year" => valid with { IdentityLinks = [valid.IdentityLinks.First() with { Year = 1900 }] },
+            "missing_alias_identity" => valid with { IdentityAliases = [valid.IdentityAliases.First() with { IdentityId = "missing" }] },
+            "missing_alias_make" => valid with { MakeAliases = [valid.MakeAliases.First() with { MakeId = 99 }] },
+            "missing_visual_asset" => valid with { VisualCompatibility = [valid.VisualCompatibility.First() with { AssetIdentityId = "missing" }] },
+            _ => throw new ArgumentOutOfRangeException(nameof(corruption)),
+        };
+
+        await using (var transaction = await db.Database.BeginTransactionAsync(CancellationToken))
+        {
+            await staging.StageCoreAsync(invalid.Core, CancellationToken);
+            await staging.StageMarketsAsync(invalid, CancellationToken);
+            var failure = await Assert.ThrowsAsync<PostgresException>(() => staging.StageIdentitiesAsync(invalid, CancellationToken));
+            Assert.Equal(sqlState, failure.SqlState);
+            await transaction.RollbackAsync(CancellationToken);
+        }
+        Assert.Equal(true, await ScalarAsync(db, "SELECT to_regclass('pg_temp.cartrack_stage_identities') IS NULL"));
+        Assert.Equal(true, await ScalarAsync(db, "SELECT to_regclass('pg_temp.cartrack_stage_market_offers') IS NULL"));
+        Assert.Equal(true, await ScalarAsync(db, "SELECT to_regclass('pg_temp.cartrack_stage_models') IS NULL"));
+
+        await using var retry = await db.Database.BeginTransactionAsync(CancellationToken);
+        await staging.StageCoreAsync(valid.Core, CancellationToken);
+        await staging.StageMarketsAsync(valid, CancellationToken);
+        await staging.StageIdentitiesAsync(valid, CancellationToken);
+        Assert.Equal(4L, await ScalarAsync(db, "SELECT count(*) FROM pg_temp.cartrack_stage_identities"));
+        await retry.CommitAsync(CancellationToken);
+    }
+
     [Theory]
     [InlineData("duplicate_model", PostgresErrorCodes.UniqueViolation)]
     [InlineData("missing_make", PostgresErrorCodes.ForeignKeyViolation)]
@@ -242,6 +395,24 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
         [new CatalogMarketOfferRow("offer-a", MakeId, 2020, 2022, "[\"DE\",\"AT\"]", "[\"Fiktiv ÄÖ\"]"),
             new CatalogMarketOfferRow("offer-b", MakeId, 2021, 2022, null, string.Empty)],
         [], [], [], [], [], []);
+
+    private static CatalogGraphSnapshot CreateIdentitySnapshot()
+    {
+        var conditions = new CatalogIdentityConditions("[2020,2021]", "[\"DE\"]", "catalog-year", null, "[\"evidence-a\"]");
+        var line = new CatalogIdentityRow("line", "line", MakeId, 1, "Fiktive Linie", string.Empty, null, null,
+            "[\"Fiktive Linie\"]", null, null, null, conditions);
+        var generation = line with { IdentityId = "generation", Kind = "generation", ParentId = "line", Name = "Fiktive Generation" };
+        var visual = generation with { IdentityId = "visual-a", Kind = "visual", ParentId = "generation", Name = "Fiktive Form A" };
+        return CreateMarketSnapshot() with
+        {
+            Identities = [generation, line, visual, visual with { IdentityId = "visual-b", Name = "Fiktive Form B" }],
+            IdentityLinks = [new CatalogIdentityLinkRow("generation", 2020, ModelId, 1, MakeId, "describes", "[\"evidence-a\"]")],
+            IdentityAliases = [new CatalogIdentityAliasRow(1, "Fiktiver Alias", "generation", "alternate", conditions)],
+            MakeAliases = [new CatalogMakeAliasRow(2, "Fiktiver Herstelleralias", MakeId, conditions)],
+            VisualCompatibility = [new CatalogVisualCompatibilityRow("rule-a", "visual-a", "visual-b", "allow", "Fiktiver Beleg", "fixture-reviewer",
+                "2026-12-17", "fixture-1", conditions)],
+        };
+    }
 
     private static async Task<object?> ScalarAsync(CarTrackDbContext db, string sql)
     {

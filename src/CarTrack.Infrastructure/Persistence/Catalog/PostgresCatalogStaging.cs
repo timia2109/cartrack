@@ -1,5 +1,6 @@
 using CarTrack.Application.Catalog;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -150,6 +151,146 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             """, snapshot.MarketOffers, WriteMarketOfferAsync, cancellationToken);
     }
 
+    public async Task StageIdentitiesAsync(CatalogGraphSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        lease.EnsureDatabasePhase();
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Catalog staging requires an active import transaction.");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TEMP TABLE cartrack_stage_identities (
+                identity_id text PRIMARY KEY,
+                kind text NOT NULL,
+                make_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_makes (make_id),
+                vehicle_type_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_vehicle_types (vehicle_type_id),
+                name text NOT NULL,
+                parent_id text,
+                body_style text,
+                appearance_revision text,
+                names text,
+                codes text,
+                specification text,
+                exterior_differences text,
+                years text,
+                markets text,
+                year_basis text,
+                market_basis text,
+                evidence_ids text,
+                UNIQUE (identity_id, make_id, vehicle_type_id)
+            ) ON COMMIT DROP;
+
+            CREATE TEMP TABLE cartrack_stage_identity_links (
+                identity_id text NOT NULL,
+                year bigint NOT NULL,
+                model_id bigint NOT NULL,
+                vehicle_type_id bigint NOT NULL,
+                make_id bigint NOT NULL,
+                relation text NOT NULL,
+                evidence_ids text,
+                PRIMARY KEY (identity_id, year, model_id, vehicle_type_id, relation),
+                FOREIGN KEY (identity_id, make_id, vehicle_type_id)
+                    REFERENCES pg_temp.cartrack_stage_identities (identity_id, make_id, vehicle_type_id),
+                FOREIGN KEY (year, model_id, vehicle_type_id)
+                    REFERENCES pg_temp.cartrack_stage_model_years (year, model_id, vehicle_type_id),
+                FOREIGN KEY (model_id, vehicle_type_id, make_id)
+                    REFERENCES pg_temp.cartrack_stage_models (model_id, vehicle_type_id, make_id)
+            ) ON COMMIT DROP;
+
+            CREATE TEMP TABLE cartrack_stage_identity_aliases (
+                alias bigint PRIMARY KEY,
+                text text NOT NULL,
+                identity_id text NOT NULL REFERENCES pg_temp.cartrack_stage_identities (identity_id),
+                kind text NOT NULL,
+                years text,
+                markets text,
+                year_basis text,
+                market_basis text,
+                evidence_ids text
+            ) ON COMMIT DROP;
+
+            CREATE TEMP TABLE cartrack_stage_make_aliases (
+                alias bigint PRIMARY KEY,
+                text text NOT NULL,
+                make_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_makes (make_id),
+                years text,
+                markets text,
+                year_basis text,
+                market_basis text,
+                evidence_ids text
+            ) ON COMMIT DROP;
+
+            CREATE TEMP TABLE cartrack_stage_visual_compatibility (
+                rule_id text PRIMARY KEY,
+                requested_identity_id text NOT NULL REFERENCES pg_temp.cartrack_stage_identities (identity_id),
+                asset_identity_id text NOT NULL REFERENCES pg_temp.cartrack_stage_identities (identity_id),
+                decision text NOT NULL,
+                rationale text NOT NULL,
+                reviewed_by text NOT NULL,
+                reviewed_at text NOT NULL,
+                revision text NOT NULL,
+                years text,
+                markets text,
+                year_basis text,
+                market_basis text,
+                evidence_ids text
+            ) ON COMMIT DROP;
+            """, cancellationToken);
+
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_identities (identity_id, kind, make_id, vehicle_type_id, name, parent_id,
+                body_style, appearance_revision, names, codes, specification, exterior_differences, years, markets,
+                year_basis, market_basis, evidence_ids) FROM STDIN (FORMAT BINARY)
+            """, snapshot.Identities, WriteIdentityAsync, cancellationToken);
+        await ValidateIdentityParentsAsync(cancellationToken);
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_identity_links (identity_id, year, model_id, vehicle_type_id, make_id,
+                relation, evidence_ids) FROM STDIN (FORMAT BINARY)
+            """, snapshot.IdentityLinks, WriteIdentityLinkAsync, cancellationToken);
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_identity_aliases (alias, text, identity_id, kind, years, markets, year_basis,
+                market_basis, evidence_ids) FROM STDIN (FORMAT BINARY)
+            """, snapshot.IdentityAliases, WriteIdentityAliasAsync, cancellationToken);
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_make_aliases (alias, text, make_id, years, markets, year_basis,
+                market_basis, evidence_ids) FROM STDIN (FORMAT BINARY)
+            """, snapshot.MakeAliases, WriteMakeAliasAsync, cancellationToken);
+        await CopyAsync("""
+            COPY pg_temp.cartrack_stage_visual_compatibility (rule_id, requested_identity_id, asset_identity_id,
+                decision, rationale, reviewed_by, reviewed_at, revision, years, markets, year_basis, market_basis,
+                evidence_ids) FROM STDIN (FORMAT BINARY)
+            """, snapshot.VisualCompatibility, WriteVisualCompatibilityAsync, cancellationToken);
+    }
+
+    private async Task ValidateIdentityParentsAsync(CancellationToken cancellationToken)
+    {
+        lease.EnsureDatabasePhase();
+        var connection = (NpgsqlConnection)db.Database.GetDbConnection();
+        var transaction = (NpgsqlTransaction)db.Database.CurrentTransaction!.GetDbTransaction();
+        await using var missing = new NpgsqlCommand("""
+            SELECT EXISTS (
+                SELECT 1 FROM pg_temp.cartrack_stage_identities child
+                LEFT JOIN pg_temp.cartrack_stage_identities parent ON parent.identity_id = child.parent_id
+                WHERE NULLIF(child.parent_id, '') IS NOT NULL AND parent.identity_id IS NULL)
+            """, connection, transaction);
+        if (await missing.ExecuteScalarAsync(cancellationToken) is true)
+            throw new InvalidDataException("MeterApp identity graph contains a missing parent.");
+
+        // UNION removes repeated ancestor pairs, so a cycle terminates and is detectable.
+        await using var cycle = new NpgsqlCommand("""
+            WITH RECURSIVE ancestors(identity_id, ancestor_id) AS (
+                SELECT identity_id, parent_id FROM pg_temp.cartrack_stage_identities
+                WHERE NULLIF(parent_id, '') IS NOT NULL
+                UNION
+                SELECT ancestors.identity_id, parent.parent_id
+                FROM ancestors JOIN pg_temp.cartrack_stage_identities parent ON parent.identity_id = ancestors.ancestor_id
+                WHERE NULLIF(parent.parent_id, '') IS NOT NULL
+            )
+            SELECT EXISTS (SELECT 1 FROM ancestors WHERE identity_id = ancestor_id)
+            """, connection, transaction);
+        if (await cycle.ExecuteScalarAsync(cancellationToken) is true)
+            throw new InvalidDataException("MeterApp identity graph contains a cyclic parent relationship.");
+    }
+
     private async Task CopyAsync<T>(string command, IEnumerable<T> rows,
         Func<NpgsqlBinaryImporter, T, CancellationToken, Task> write, CancellationToken cancellationToken)
     {
@@ -252,6 +393,73 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
         await importer.WriteAsync(row.YearTo, NpgsqlDbType.Bigint, cancellationToken);
         await WriteOptionalTextAsync(importer, row.Markets, cancellationToken);
         await WriteOptionalTextAsync(importer, row.ModelNames, cancellationToken);
+    }
+
+    private static async Task WriteIdentityAsync(NpgsqlBinaryImporter importer, CatalogIdentityRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.IdentityId, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.Kind, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.MakeId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.VehicleTypeId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.Name, NpgsqlDbType.Text, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.ParentId, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.BodyStyle, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.AppearanceRevision, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.Names, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.Codes, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.Specification, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.ExteriorDifferences, cancellationToken);
+        await WriteConditionsAsync(importer, row.Conditions, cancellationToken);
+    }
+
+    private static async Task WriteIdentityLinkAsync(NpgsqlBinaryImporter importer, CatalogIdentityLinkRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.IdentityId, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.Year, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.ModelId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.VehicleTypeId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.MakeId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.Relation, NpgsqlDbType.Text, cancellationToken);
+        await WriteOptionalTextAsync(importer, row.EvidenceIds, cancellationToken);
+    }
+
+    private static async Task WriteIdentityAliasAsync(NpgsqlBinaryImporter importer, CatalogIdentityAliasRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.AliasId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.Text, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.IdentityId, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.Kind, NpgsqlDbType.Text, cancellationToken);
+        await WriteConditionsAsync(importer, row.Conditions, cancellationToken);
+    }
+
+    private static async Task WriteMakeAliasAsync(NpgsqlBinaryImporter importer, CatalogMakeAliasRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.AliasId, NpgsqlDbType.Bigint, cancellationToken);
+        await importer.WriteAsync(row.Text, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.MakeId, NpgsqlDbType.Bigint, cancellationToken);
+        await WriteConditionsAsync(importer, row.Conditions, cancellationToken);
+    }
+
+    private static async Task WriteVisualCompatibilityAsync(NpgsqlBinaryImporter importer, CatalogVisualCompatibilityRow row, CancellationToken cancellationToken)
+    {
+        await importer.WriteAsync(row.RuleId, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.RequestedIdentityId, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.AssetIdentityId, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.Decision, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.Rationale, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.ReviewedBy, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.ReviewedAt, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(row.Revision, NpgsqlDbType.Text, cancellationToken);
+        await WriteConditionsAsync(importer, row.Conditions, cancellationToken);
+    }
+
+    private static async Task WriteConditionsAsync(NpgsqlBinaryImporter importer, CatalogIdentityConditions conditions, CancellationToken cancellationToken)
+    {
+        await WriteOptionalTextAsync(importer, conditions.Years, cancellationToken);
+        await WriteOptionalTextAsync(importer, conditions.Markets, cancellationToken);
+        await WriteOptionalTextAsync(importer, conditions.YearBasis, cancellationToken);
+        await WriteOptionalTextAsync(importer, conditions.MarketBasis, cancellationToken);
+        await WriteOptionalTextAsync(importer, conditions.EvidenceIds, cancellationToken);
     }
 
     private static Task WriteOptionalTextAsync(NpgsqlBinaryImporter importer, string? value, CancellationToken cancellationToken) =>
