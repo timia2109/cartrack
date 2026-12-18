@@ -24,6 +24,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TEMP TABLE cartrack_stage_sources (
+                new_id uuid NOT NULL,
                 source_id text PRIMARY KEY,
                 source_name text NOT NULL,
                 source_url text NOT NULL,
@@ -39,16 +40,19 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_vehicle_types (
+                new_id uuid NOT NULL,
                 vehicle_type_id bigint PRIMARY KEY,
                 vehicle_type_name text NOT NULL
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_makes (
+                new_id uuid NOT NULL,
                 make_id bigint PRIMARY KEY,
                 make_name text NOT NULL
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_models (
+                new_id uuid NOT NULL,
                 model_id bigint NOT NULL,
                 vehicle_type_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_vehicle_types (vehicle_type_id),
                 make_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_makes (make_id),
@@ -62,6 +66,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_model_years (
+                new_id uuid NOT NULL,
                 year bigint NOT NULL,
                 model_id bigint NOT NULL,
                 vehicle_type_id bigint NOT NULL,
@@ -72,6 +77,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_model_year_sources (
+                new_id uuid NOT NULL,
                 year bigint NOT NULL,
                 model_id bigint NOT NULL,
                 vehicle_type_id bigint NOT NULL,
@@ -83,24 +89,24 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             """, cancellationToken);
 
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_sources (source_id, source_name, source_url, license, license_url,
+            COPY pg_temp.cartrack_stage_sources (new_id, source_id, source_name, source_url, license, license_url,
                 region, description, retrieved_at, year_basis, year_from, year_to, markets) FROM STDIN (FORMAT BINARY)
             """, snapshot.Sources, WriteSourceAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_vehicle_types (vehicle_type_id, vehicle_type_name) FROM STDIN (FORMAT BINARY)
+            COPY pg_temp.cartrack_stage_vehicle_types (new_id, vehicle_type_id, vehicle_type_name) FROM STDIN (FORMAT BINARY)
             """, snapshot.VehicleTypes, WriteVehicleTypeAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_makes (make_id, make_name) FROM STDIN (FORMAT BINARY)
+            COPY pg_temp.cartrack_stage_makes (new_id, make_id, make_name) FROM STDIN (FORMAT BINARY)
             """, snapshot.Manufacturers, WriteManufacturerAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_models (model_id, vehicle_type_id, make_id, make_name, model_name,
+            COPY pg_temp.cartrack_stage_models (new_id, model_id, vehicle_type_id, make_id, make_name, model_name,
                 first_year, last_year, year_count) FROM STDIN (FORMAT BINARY)
             """, snapshot.Models, WriteModelAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_model_years (year, model_id, vehicle_type_id, make_id) FROM STDIN (FORMAT BINARY)
+            COPY pg_temp.cartrack_stage_model_years (new_id, year, model_id, vehicle_type_id, make_id) FROM STDIN (FORMAT BINARY)
             """, snapshot.ModelYears, WriteModelYearAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_model_year_sources (year, model_id, vehicle_type_id, source_id) FROM STDIN (FORMAT BINARY)
+            COPY pg_temp.cartrack_stage_model_year_sources (new_id, year, model_id, vehicle_type_id, source_id) FROM STDIN (FORMAT BINARY)
             """, snapshot.ModelYearSources, WriteModelYearSourceAsync, cancellationToken);
     }
 
@@ -112,6 +118,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TEMP TABLE cartrack_stage_model_year_markets (
+                new_id uuid NOT NULL,
                 year bigint NOT NULL,
                 model_id bigint NOT NULL,
                 vehicle_type_id bigint NOT NULL,
@@ -122,6 +129,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_market_reviewed_makes (
+                new_id uuid NOT NULL,
                 make_id bigint PRIMARY KEY REFERENCES pg_temp.cartrack_stage_makes (make_id),
                 year_from bigint NOT NULL,
                 year_to bigint NOT NULL,
@@ -129,6 +137,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_market_line_names (
+                new_id uuid NOT NULL,
                 make_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_makes (make_id),
                 line bigint NOT NULL,
                 model_name text NOT NULL,
@@ -136,6 +145,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_market_offers (
+                new_id uuid NOT NULL,
                 offer_id text PRIMARY KEY,
                 make_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_makes (make_id),
                 year_from bigint NOT NULL,
@@ -146,16 +156,16 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             """, cancellationToken);
 
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_model_year_markets (year, model_id, vehicle_type_id, market) FROM STDIN (FORMAT BINARY)
+            COPY pg_temp.cartrack_stage_model_year_markets (new_id, year, model_id, vehicle_type_id, market) FROM STDIN (FORMAT BINARY)
             """, snapshot.ModelYearMarkets, WriteModelYearMarketAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_market_reviewed_makes (make_id, year_from, year_to, reviewed_at) FROM STDIN (FORMAT BINARY)
+            COPY pg_temp.cartrack_stage_market_reviewed_makes (new_id, make_id, year_from, year_to, reviewed_at) FROM STDIN (FORMAT BINARY)
             """, snapshot.ReviewedMakes, WriteReviewedMakeAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_market_line_names (make_id, line, model_name) FROM STDIN (FORMAT BINARY)
+            COPY pg_temp.cartrack_stage_market_line_names (new_id, make_id, line, model_name) FROM STDIN (FORMAT BINARY)
             """, snapshot.MarketLines, WriteMarketLineAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_market_offers (offer_id, make_id, year_from, year_to, markets, model_names) FROM STDIN (FORMAT BINARY)
+            COPY pg_temp.cartrack_stage_market_offers (new_id, offer_id, make_id, year_from, year_to, markets, model_names) FROM STDIN (FORMAT BINARY)
             """, snapshot.MarketOffers, WriteMarketOfferAsync, cancellationToken);
     }
 
@@ -167,6 +177,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TEMP TABLE cartrack_stage_identities (
+                new_id uuid NOT NULL,
                 identity_id text PRIMARY KEY,
                 kind text NOT NULL,
                 make_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_makes (make_id),
@@ -188,6 +199,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_identity_links (
+                new_id uuid NOT NULL,
                 identity_id text NOT NULL,
                 year bigint NOT NULL,
                 model_id bigint NOT NULL,
@@ -205,6 +217,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_identity_aliases (
+                new_id uuid NOT NULL,
                 alias bigint PRIMARY KEY,
                 text text NOT NULL,
                 identity_id text NOT NULL REFERENCES pg_temp.cartrack_stage_identities (identity_id),
@@ -217,6 +230,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_make_aliases (
+                new_id uuid NOT NULL,
                 alias bigint PRIMARY KEY,
                 text text NOT NULL,
                 make_id bigint NOT NULL REFERENCES pg_temp.cartrack_stage_makes (make_id),
@@ -228,6 +242,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
 
             CREATE TEMP TABLE cartrack_stage_visual_compatibility (
+                new_id uuid NOT NULL,
                 rule_id text PRIMARY KEY,
                 requested_identity_id text NOT NULL REFERENCES pg_temp.cartrack_stage_identities (identity_id),
                 asset_identity_id text NOT NULL REFERENCES pg_temp.cartrack_stage_identities (identity_id),
@@ -245,25 +260,25 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             """, cancellationToken);
 
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_identities (identity_id, kind, make_id, vehicle_type_id, name, parent_id,
+            COPY pg_temp.cartrack_stage_identities (new_id, identity_id, kind, make_id, vehicle_type_id, name, parent_id,
                 body_style, appearance_revision, names, codes, specification, exterior_differences, years, markets,
                 year_basis, market_basis, evidence_ids) FROM STDIN (FORMAT BINARY)
             """, snapshot.Identities, WriteIdentityAsync, cancellationToken);
         await ValidateIdentityParentsAsync(cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_identity_links (identity_id, year, model_id, vehicle_type_id, make_id,
+            COPY pg_temp.cartrack_stage_identity_links (new_id, identity_id, year, model_id, vehicle_type_id, make_id,
                 relation, evidence_ids) FROM STDIN (FORMAT BINARY)
             """, snapshot.IdentityLinks, WriteIdentityLinkAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_identity_aliases (alias, text, identity_id, kind, years, markets, year_basis,
+            COPY pg_temp.cartrack_stage_identity_aliases (new_id, alias, text, identity_id, kind, years, markets, year_basis,
                 market_basis, evidence_ids) FROM STDIN (FORMAT BINARY)
             """, snapshot.IdentityAliases, WriteIdentityAliasAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_make_aliases (alias, text, make_id, years, markets, year_basis,
+            COPY pg_temp.cartrack_stage_make_aliases (new_id, alias, text, make_id, years, markets, year_basis,
                 market_basis, evidence_ids) FROM STDIN (FORMAT BINARY)
             """, snapshot.MakeAliases, WriteMakeAliasAsync, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_visual_compatibility (rule_id, requested_identity_id, asset_identity_id,
+            COPY pg_temp.cartrack_stage_visual_compatibility (new_id, rule_id, requested_identity_id, asset_identity_id,
                 decision, rationale, reviewed_by, reviewed_at, revision, years, markets, year_basis, market_basis,
                 evidence_ids) FROM STDIN (FORMAT BINARY)
             """, snapshot.VisualCompatibility, WriteVisualCompatibilityAsync, cancellationToken);
@@ -307,6 +322,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TEMP TABLE cartrack_stage_evidence (
+                new_id uuid NOT NULL,
                 evidence_id text PRIMARY KEY,
                 source_id text NOT NULL,
                 resolved_source_id text REFERENCES pg_temp.cartrack_stage_sources (source_id),
@@ -317,7 +333,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
             ) ON COMMIT DROP;
             """, cancellationToken);
         await CopyAsync("""
-            COPY pg_temp.cartrack_stage_evidence (evidence_id, source_id, url, retrieved_at, note) FROM STDIN (FORMAT BINARY)
+            COPY pg_temp.cartrack_stage_evidence (new_id, evidence_id, source_id, url, retrieved_at, note) FROM STDIN (FORMAT BINARY)
             """, snapshot.Evidence, WriteEvidenceAsync, cancellationToken);
 
         await db.Database.ExecuteSqlRawAsync("""
@@ -363,6 +379,7 @@ public sealed class PostgresCatalogStaging(CarTrackDbContext db, CatalogImportLe
         {
             cancellationToken.ThrowIfCancellationRequested();
             await importer.StartRowAsync(cancellationToken);
+            await importer.WriteAsync(Guid.CreateVersion7(), NpgsqlDbType.Uuid, cancellationToken);
             await write(importer, row, cancellationToken);
         }
         await importer.CompleteAsync(cancellationToken);

@@ -34,6 +34,7 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
         var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
         await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
         var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
+        var delta = scope.ServiceProvider.GetRequiredService<ICatalogDelta>();
         Assert.True(await lease.TryAcquireAsync(CancellationToken));
         Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
         await using var transaction = await db.Database.BeginTransactionAsync(CancellationToken);
@@ -45,6 +46,12 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
         // The manifest reader admits only the fixed, verified resource names. No untrusted identifiers are interpolated.
         foreach (var resource in manifest.Resources.Values)
             Assert.Equal(resource.RowCount, await ScalarAsync(db, $"SELECT count(*) FROM pg_temp.cartrack_stage_{resource.Name}"));
+
+        var applied = await delta.ApplyCoreAsync("reference-fixture", 10, CancellationToken);
+        foreach (var (resource, counts) in applied.Resources)
+            Assert.Equal(new CatalogChangeCounts(manifest.Resources[resource].RowCount, 0, 0, 0, 0), counts);
+        Assert.Equal(manifest.Resources["models"].RowCount, await db.CatalogModels.LongCountAsync(CancellationToken));
+        Assert.Equal(manifest.Resources["model_year_sources"].RowCount, await db.CatalogModelYearSources.LongCountAsync(CancellationToken));
 
         await transaction.CommitAsync(CancellationToken);
     }
