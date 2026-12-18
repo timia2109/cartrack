@@ -366,5 +366,6 @@
   "newPlate": "Neues Kennzeichen",
   "confirmPreviousTransition": "Wechsel vom vorherigen Zeitraum zu diesem",
   "confirmFollowingTransition": "Wechsel von diesem zum folgenden Zeitraum",
-  "suggestOwnVehicle": "Vorschlag: Eigenes Fahrzeug"
+  "suggestOwnVehicle": "Vorschlag: Eigenes Fahrzeug",
+  "vinCorrectionHint": "Du kannst die FIN ändern oder leeren."
 }

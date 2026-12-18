@@ -517,3 +517,30 @@ test("ends a possession period and adds an odometer reading through the vehicle 
   const request = fetchMock.mock.calls.find(([url,options]) => url === `${route}/ownership-periods/${periodId}/odometer-readings` && options?.method === "POST");
   expect(JSON.parse(request?.[1]?.body as string)).toEqual({ kilometers: 12000, kind: "Return", date: null });
 });
+
+test("corrects two restoration conflicts together and preserves the original operation until success", async () => {
+  const id = "fixture-deleted", assignmentId = "fixture-assignment", route = `/api/v1/recycle-bin/${id}/Vehicle/${id}`;
+  const entry = { vehicleId: id, id, kind: "Vehicle", version: "fixture-version", operationId: "fixture-operation", deletedAt: "2026-12-10T00:00:00Z", expiresAt: "2027-01-09T00:00:00Z", manufacturerName: "Example", modelName: "Raven", nickname: null, date: null, blockedByKind: null, blockedById: null,
+    counts: { vehicles: 1, drivingEvents: 1, plateAssignments: 1 } };
+  const conflict = { code: "restore_conflict", conflicts: [{ kind: "Vehicle", id, code: "duplicate_vin", conflictingId: "fixture-other" }, { kind: "PlateAssignment", id: assignmentId, code: "plate_interval_overlap", conflictingId: "fixture-other-plate" }] };
+  mockSignedIn("en", false, {
+    "/api/v1/recycle-bin?page=1&limit=25": [Response.json({ page: 1, limit: 25, total: 1, entries: [entry] }), Response.json({ page: 1, limit: 25, total: 0, entries: [] })],
+    [route]: [Response.json({ version: entry.version, blockedById: null, records: [{ id, kind: "Vehicle", parentId: null, profile: { vin: "FIKTIV42" } }, { id: assignmentId, kind: "PlateAssignment", parentId: id, profile: { plate: { id: "fixture-plate", countryCode: "DE", displayValue: "ZZ-FX 12" }, validFrom: { year: 2020, month: 1, day: 1 }, validUntil: null, isPrimary: true } }] }, { headers: { ETag: '"fixture-version"' } })],
+    [`${route}/restore`]: [Response.json(conflict, { status: 409 }), Response.json({ restored: true, warnings: [] })],
+  });
+  await renderApp("en", "/recycle-bin");
+  fireEvent.click(await screen.findByRole("button", { name: "Restore" }));
+  const dialog = screen.getByRole("dialog", { name: "Restore" });
+  await waitFor(() => expect((within(dialog).getByRole("button", { name: "Restore" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+  const vin = await within(dialog).findByRole("textbox", { name: "VIN" });
+  expect(within(dialog).getByText("The plate is assigned to another vehicle within this period.")).toBeDefined();
+  fireEvent.change(vin, { target: { value: "" } });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "License plate" }), { target: { value: "ZZ-FX 13" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+  expect(await screen.findByText("Your recycle bin is empty.")).toBeDefined();
+  const writes = fetchMock.mock.calls.filter(([url]) => url === `${route}/restore`);
+  expect(writes).toHaveLength(2);
+  expect(new Headers(writes[1]?.[1]?.headers).get("If-Match")).toBe('"fixture-version"');
+  expect(JSON.parse(writes[1]?.[1]?.body as string)).toMatchObject({ vin: { vin: null }, assignments: [{ id: assignmentId, value: { plate: { countryCode: "DE", displayValue: "ZZ-FX 13" }, validFrom: { year: 2020, month: 1, day: 1 }, isPrimary: true } }] });
+});

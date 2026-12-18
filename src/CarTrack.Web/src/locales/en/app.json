@@ -366,5 +366,6 @@
   "newPlate": "New plate",
   "confirmPreviousTransition": "Transition from the preceding period to this one",
   "confirmFollowingTransition": "Transition from this period to the following one",
-  "suggestOwnVehicle": "Suggested: Own vehicle"
+  "suggestOwnVehicle": "Suggested: Own vehicle",
+  "vinCorrectionHint": "You can correct or clear the VIN."
 }

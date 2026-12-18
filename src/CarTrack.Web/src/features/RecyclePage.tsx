@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ApiError, useApi, useSession } from "../api";
+import { useApi, useSession } from "../api";
 import { EmptyState, ErrorNotice, Loading, PageTitle, Pagination } from "../components/Shared";
 import { formatDate } from "../format";
 import type { HistoricalDate, Page } from "../types";
+import { Modal } from "../components/Modal";
+import { RestorationDialog } from "./RestorationDialog";
 
 export type RecycleEntry = { vehicleId: string; id: string; kind: string; version: string; operationId: string; deletedAt: string; expiresAt: string;
   manufacturerName: string; modelName: string; nickname: string | null; date: HistoricalDate | null; blockedByKind: string | null; blockedById: string | null; counts: Record<string, number> };
@@ -21,11 +23,9 @@ export function RecyclePage() {
   const preview = useQuery({ queryKey: ["purge-preview", route], queryFn: ({ signal }) => api.request<{ counts: Record<string, number> }>(route + "/purge-preview", { signal }), enabled: selected?.mode === "purge" });
   const write = useMutation({ mutationFn: async () => {
     if (!selected) return;
-    if (selected.mode === "purge") await api.request(route + "/purge", { method: "POST", version: preview.data?.version ?? undefined, body: { confirmPermanentDeletion: true } });
-    else await api.request(route + "/restore", { method: "POST", version: `"${selected.entry.version}"`, body: {} });
+    await api.request(route + "/purge", { method: "POST", version: preview.data?.version ?? undefined, body: { confirmPermanentDeletion: true } });
   }, onSuccess: async () => { setSelected(undefined); await queryClient.invalidateQueries(); } });
   const language = i18n.resolvedLanguage ?? "en";
-  const conflict = write.error instanceof ApiError ? write.error.problem.conflicts : undefined;
   const localizedDate = (value: string) => new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(value));
   return <>
     <PageTitle title={t("nav.recycle")}/>
@@ -37,11 +37,12 @@ export function RecyclePage() {
           <button className="btn btn-error btn-outline btn-sm" type="button" disabled={!csrfToken} onClick={() => { write.reset(); setSelected({ entry, mode: "purge" }); }}><Trash2 size={16}/>{t("purge")}</button></div>
       </div></article>)}</div><Pagination data={query.data} onPage={setPage}/>
     </>}
-    {selected && <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4" role="presentation"><section role="dialog" aria-modal="true" aria-label={t(selected.mode === "restore" ? "restore" : "purge")} className="bg-base-100 rounded-box p-5 w-full max-w-lg space-y-4 max-h-[85vh] overflow-y-auto">
-      <h2 className="text-xl font-semibold">{t(selected.mode === "restore" ? "restore" : "purge")}</h2><p>{selected.entry.manufacturerName} {selected.entry.modelName}</p>
-      {selected.mode === "purge" ? <>{preview.isPending ? <Loading/> : preview.isError ? <ErrorNotice error={preview.error}/> : <><p className="text-error font-medium">{t("purgeWarning")}</p><ul>{Object.entries(preview.data.data.counts).filter(([,value]) => value > 0).map(([key,value]) => <li key={key}>{t(`counts.${key}`)}: {value}</li>)}</ul></>}</> : <p>{t("restoreDescription")}</p>}
-      {write.isError && <ErrorNotice error={write.error}/>}{conflict && <ul className="space-y-2">{conflict.map((item,index) => <li key={`${item.id}-${index}`} className="text-sm">{t(`recycleKinds.${item.kind}`)} · {t(`errors.${item.code}`, { defaultValue: t("error") })}</li>)}</ul>}
-      <div className="flex flex-wrap justify-end gap-2"><button className="btn" type="button" onClick={() => setSelected(undefined)} disabled={write.isPending}>{t("cancel")}</button><button type="button" className={`btn ${selected.mode === "purge" ? "btn-error" : "btn-primary"}`} disabled={write.isPending || selected.mode === "purge" && !preview.data?.version} onClick={() => write.mutate()}>{t(selected.mode === "purge" ? "confirmPurge" : "restore")}</button></div>
-    </section></div>}
+    {selected?.mode === "restore" && <RestorationDialog entry={selected.entry} onClose={() => setSelected(undefined)}/>}
+    {selected?.mode === "purge" && <Modal title={t("purge")} onClose={() => setSelected(undefined)} pending={write.isPending}>
+      <div className="space-y-4"><p>{selected.entry.manufacturerName} {selected.entry.modelName}</p>
+      {preview.isPending ? <Loading/> : preview.isError ? <ErrorNotice error={preview.error} retry={() => void preview.refetch()}/> : <><p className="text-error font-medium">{t("purgeWarning")}</p><ul>{Object.entries(preview.data.data.counts).filter(([,value]) => value > 0).map(([key,value]) => <li key={key}>{t(`counts.${key}`)}: {value}</li>)}</ul></>}
+      {write.isError && <ErrorNotice error={write.error} retry={() => { write.reset(); void preview.refetch(); }}/>}
+      <div className="flex flex-wrap justify-end gap-2"><button className="btn" type="button" onClick={() => setSelected(undefined)} disabled={write.isPending}>{t("cancel")}</button><button type="button" className="btn btn-error" disabled={write.isPending || !preview.data?.version || preview.isFetching} onClick={() => write.mutate()}>{t("confirmPurge")}</button></div></div>
+    </Modal>}
   </>;
 }

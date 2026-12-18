@@ -926,3 +926,8 @@ Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsäch
 - Fahrzeugdetail mit paginierten Fahrereignissen und Besitzzeiträumen, Editieren/Anlegen/Löschen aller Historieneinträge, Messstände je Besitzperiode und Beobachtungen je Fahrt. Besitzstatus und geplantes Ende separat, zuletzt sicher bekannter Stand, Warnungen und bestätigte Zeitwechsel. Kennzeichenidentitäten bei unveränderter Eingabe erhalten, Hauptkennzeichen explizit wählbar. Schnellerfassung schlägt bei belegtem Besitz „Eigenes Fahrzeug“ vor, ermöglicht Übergang in beide Richtungen und filtert Facelift-Stände anhand des belegten Identity-Graphen.
 - Bun Typecheck, alle 28 Bun-Tests einschließlich neuem Besitzverkauf-/Messstands-Test, Produktionsbuild bestanden.
 - Commit: `feat: edit driving ownership and plate history in spa`
+
+## 18.12.2026 — Etappe 5, Konfliktkorrekturen im Papierkorb
+- Wiederherstellungsdialog lädt versionierte Gruppendetails und zeigt Konflikte samt betroffenen Datensätzen. FIN kann korrigiert/geleert werden; Kennzeichen, Daten, Hauptkennzeichen, Besitzstatus, Übergänge, Kilometerstand und Überschneidungsbestätigung bleiben korrigierbar. Mehrere Korrekturen werden gemeinsam an die atomare API gesendet und beim nächsten Konflikt im Dialog erhalten. Endgültiges Löschen benötigt separate Vorschau und Bestätigung.
+- Bun Typecheck, alle 29 Bun-Tests einschließlich neuem FIN-/Kennzeichen-Doppelkonflikt mit gemeinsamer Korrekturanfrage und Versionsheader, Produktionsbuild bestanden.
+- Commit: `feat: resolve recycle bin conflicts in spa`
