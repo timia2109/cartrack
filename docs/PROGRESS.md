@@ -849,3 +849,8 @@
 
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
+
+## 18.12.2026 — Etappe 4, privater FIN- und Kennzeichen-Lookup
+- Suche per POST mit privaten Daten im Request-Body. Exakter Treffer einer aktiven eigenen FIN; Kennzeichentreffer nach Land, belegter Identität und Datum in bestätigte, frühere, mögliche und undatierte Zuordnungen gegliedert. Bestätigte Tageswechsel zeigen beide Zuordnungen; Beobachtungen bleiben gesondert mit dem tatsächlichen Fahrdatum. Persönliches Standardland und ISO-Länderliste verfügbar.
+- Release-Build (0 Warnungen, 0 Fehler), alle 299 .NET-Tests inklusive realer Keycloak-/PostgreSQL-Prüfungen und Containerwechsel bestanden. Lookup mit Wechsel, Beobachtung, ungenauem Datum, fremdem Admin-Konto und persönliche Länderpräferenz geprüft.
+- Commit: `feat: add private vehicle lookup and country preference`

@@ -541,6 +541,10 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         var retained = await user.GetFromJsonAsync<JsonElement>(route, CancellationToken);
         Assert.Equal("Blau", retained.GetProperty("color").GetString());
         Assert.Equal("FIKTIV42", retained.GetProperty("vin").GetString());
+        using var vinLookup = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles/lookup", new { vin = "fiktiv 42" }, userCsrf);
+        Assert.Equal(id, (await vinLookup.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("vinVehicle").GetProperty("id").GetGuid());
+        using var otherVin = await WriteVehicleAsync(admin, HttpMethod.Post, "/api/v1/vehicles/lookup", new { vin = "fiktiv 42" }, adminCsrf);
+        Assert.NotEqual(id, (await otherVin.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("vinVehicle").GetProperty("id").GetGuid());
     }
 
     private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,
@@ -780,6 +784,56 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
             Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
         Assert.Single((await user.GetFromJsonAsync<JsonElement>(observations, CancellationToken)).EnumerateArray());
         Assert.Equal(2, (await user.GetFromJsonAsync<JsonElement>(Route(remainingVehicle), CancellationToken)).GetArrayLength());
+        using var sharedDayLookup = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles/lookup",
+            new { plate = "ZZ-ZZ 9999", countryCode = "DE", date = day }, csrf);
+        Assert.Equal(HttpStatusCode.OK, sharedDayLookup.StatusCode);
+        var shared = await sharedDayLookup.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(2, shared.GetProperty("confirmed").GetArrayLength());
+        Assert.All(shared.GetProperty("confirmed").EnumerateArray(), row => Assert.True(row.GetProperty("confirmedTransitionDay").GetBoolean()));
+        Assert.Single(shared.GetProperty("observations").EnumerateArray());
+        using var later = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles/lookup",
+            new { plate = "ZZ-ZZ 9999", countryCode = "DE", date = new { year = 2025, month = 8 } }, csrf);
+        var laterResult = await later.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Single(laterResult.GetProperty("confirmed").EnumerateArray());
+        Assert.Single(laterResult.GetProperty("earlier").EnumerateArray());
+        using var undated = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles/lookup", new { plate = "ZZZZ9999", countryCode = "DE" }, csrf);
+        var uncertain = await undated.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(2, uncertain.GetProperty("undated").GetArrayLength());
+        Assert.All(uncertain.GetProperty("undated").EnumerateArray(), row => Assert.False(row.GetProperty("exactPlateIdentity").GetBoolean()));
+        using var foreign = await WriteVehicleAsync(admin, HttpMethod.Post, "/api/v1/vehicles/lookup", new { plate = "ZZ-ZZ 9999", countryCode = "DE", date = day }, adminCsrf);
+        var foreignResult = await foreign.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Empty(foreignResult.GetProperty("confirmed").EnumerateArray());
+        Assert.Empty(foreignResult.GetProperty("observations").EnumerateArray());
+        // A corrected driving date changes the observation without creating a validity interval.
+        using var corrected = await WriteVehicleAsync(user, HttpMethod.Put, $"/api/v1/vehicles/{remainingVehicle}/driving-events/{eventId}",
+            new { date = new { year = 2025, month = 9 } }, csrf, drive.Headers.ETag!.Tag);
+        Assert.Equal(HttpStatusCode.OK, corrected.StatusCode);
+        using var correctedLookup = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles/lookup", new { plate = "ZZ-ZZ 9999", countryCode = "DE" }, csrf);
+        var observedDate = (await correctedLookup.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("observations")[0].GetProperty("date");
+        Assert.Equal(9, observedDate.GetProperty("month").GetInt32());
+    }
+
+    [Fact]
+    public async Task PlateCountryPreferenceUsesIsoCodesAndRemainsPersonal()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var login = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, login.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, adminLogin.Callback.StatusCode);
+        var csrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var codes = await user.GetFromJsonAsync<string[]>("/api/v1/reference/countries", CancellationToken);
+        Assert.Equal(249, codes!.Length);
+        Assert.Contains("FR", codes);
+        using (var invalid = await WriteVehicleAsync(user, HttpMethod.Put, "/api/v1/me/preferences/plate-country", new { countryCode = "ZZ" }, csrf))
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using (var saved = await WriteVehicleAsync(user, HttpMethod.Put, "/api/v1/me/preferences/plate-country", new { countryCode = "FR" }, csrf))
+            Assert.Equal(HttpStatusCode.NoContent, saved.StatusCode);
+        Assert.Equal("FR", (await GetMeAsync(user)).GetProperty("defaultPlateCountryCode").GetString());
+        Assert.Equal(JsonValueKind.Null, (await GetMeAsync(admin)).GetProperty("defaultPlateCountryCode").ValueKind);
     }
 
     [Fact]

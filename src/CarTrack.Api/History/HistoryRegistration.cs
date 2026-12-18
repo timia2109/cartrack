@@ -22,6 +22,7 @@ internal static class HistoryRegistration
         services.AddSingleton(provider => new HistoryCalendar(provider.GetRequiredService<TimeProvider>(),
             TimeZoneInfo.FindSystemTimeZoneById(provider.GetRequiredService<IOptions<HistoryOptions>>().Value.TimeZone)));
         services.AddScoped<VehicleService>();
+        services.AddScoped<VehicleLookupService>();
         services.AddScoped<DrivingEventService>();
         services.AddScoped<OwnershipService>();
         services.AddScoped<PlateService>();

@@ -76,6 +76,8 @@ app.MapAuthenticationEndpoints();
 app.MapAdminEndpoints();
 app.MapCatalogEndpoints();
 app.MapVehicleEndpoints();
+app.MapVehicleLookupEndpoints();
+app.MapCountryPreferenceEndpoints();
 app.MapDrivingEventEndpoints();
 app.MapOwnershipEndpoints();
 app.MapPlateEndpoints();

@@ -99,6 +99,8 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | GET | /catalog/models/{id} | Modell/Optionen |
 | GET | /me/preferences/vehicle-types | persönliche aktive Katalogtypen mit Einstellungen |
 | PUT | /me/preferences/vehicle-types/{id} | einzelne Typpräferenz aktualisieren (CSRF) |
+| GET | /reference/countries | ISO-Ländercodes |
+| PUT | /me/preferences/plate-country | persönliches Standardland (CSRF) |
 | GET | /vehicles | private Fahrzeuge/Filter |
 | POST | /vehicles | konkretes Fahrzeug |
 | GET/PUT/DELETE | /vehicles/{id} | Detail/Profil vollständig aktualisieren/In den persönlichen Papierkorb verschieben |

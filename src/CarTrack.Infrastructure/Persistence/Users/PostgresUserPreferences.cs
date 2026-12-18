@@ -1,5 +1,6 @@
 using CarTrack.Application.Users;
 using CarTrack.Domain.Users;
+using CarTrack.Domain.Plates;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarTrack.Infrastructure.Persistence.Users;
@@ -24,6 +25,16 @@ internal sealed class PostgresUserPreferences(CarTrackDbContext db) : IUserPrefe
 
         var changed = await db.Users.Where(user => user.Id == userId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.Theme, theme), cancellationToken);
+        return changed == 1;
+    }
+
+    public async Task<bool> SetPlateCountryAsync(Guid userId, string? countryCode, CancellationToken cancellationToken)
+    {
+        if (countryCode is not null && !CountryCodes.IsValid(countryCode))
+            throw new ArgumentOutOfRangeException(nameof(countryCode), "Invalid country code.");
+
+        var changed = await db.Users.Where(user => user.Id == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.DefaultPlateCountryCode, countryCode), cancellationToken);
         return changed == 1;
     }
 }
