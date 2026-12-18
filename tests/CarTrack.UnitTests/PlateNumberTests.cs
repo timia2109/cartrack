@@ -49,6 +49,7 @@ public sealed class PlateNumberTests
     {
         Assert.Throws<ArgumentException>(() => PlateNumber.FromInput("ZZ", "FIKTIV"));
         Assert.Throws<ArgumentException>(() => PlateNumber.FromInput("DE", " - "));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PlateNumber.FromInput("DE", new string('X', 129)));
         Assert.Null(PlateNumber.FromInput("DE", "FIKTIV").CanonicalValue);
     }
 }

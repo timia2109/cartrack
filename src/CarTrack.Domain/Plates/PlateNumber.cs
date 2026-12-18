@@ -21,6 +21,8 @@ public sealed partial record PlateNumber
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(countryCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayValue);
+        if (displayValue.Length > 128)
+            throw new ArgumentOutOfRangeException(nameof(displayValue), "A license plate must have at most 128 characters.");
         var country = countryCode.Trim().ToUpperInvariant();
         if (!CountryCodes.IsValid(country))
             throw new ArgumentException("Invalid ISO country code.", nameof(countryCode));

@@ -2,11 +2,13 @@ using CarTrack.Domain.Users;
 using CarTrack.Domain.Vehicles;
 using CarTrack.Domain.Catalog;
 using CarTrack.Domain.History;
+using CarTrack.Domain.Plates;
 using CarTrack.Infrastructure.Persistence.Authentication;
 using CarTrack.Infrastructure.Persistence.Catalog;
 using CarTrack.Infrastructure.Persistence.Users;
 using CarTrack.Infrastructure.Persistence.Vehicles;
 using CarTrack.Infrastructure.Persistence.History;
+using CarTrack.Infrastructure.Persistence.Plates;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +23,9 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     public DbSet<DrivingEvent> DrivingEvents => Set<DrivingEvent>();
     public DbSet<OwnershipPeriod> OwnershipPeriods => Set<OwnershipPeriod>();
     public DbSet<OdometerReading> OdometerReadings => Set<OdometerReading>();
+    public DbSet<LicensePlate> LicensePlates => Set<LicensePlate>();
+    public DbSet<PlateAssignment> PlateAssignments => Set<PlateAssignment>();
+    public DbSet<PlateObservation> PlateObservations => Set<PlateObservation>();
     public DbSet<UserCatalogVehicleTypePreference> UserCatalogVehicleTypePreferences => Set<UserCatalogVehicleTypePreference>();
     public DbSet<CatalogSource> CatalogSources => Set<CatalogSource>();
     public DbSet<CatalogVehicleType> CatalogVehicleTypes => Set<CatalogVehicleType>();
@@ -54,6 +59,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
         modelBuilder.ApplyConfiguration(new DrivingEventConfiguration());
         modelBuilder.ApplyConfiguration(new OwnershipPeriodConfiguration());
         modelBuilder.ApplyConfiguration(new OdometerReadingConfiguration());
+        PlateConfiguration.Configure(modelBuilder);
         CatalogSyncConfiguration.Configure(modelBuilder);
     }
 }

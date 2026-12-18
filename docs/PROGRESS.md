@@ -837,5 +837,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 67 Unit-Tests einschließlich sieben neuer Fälle bestanden. Persistenz von Kennzeichen, bestätigten Zuordnungen und Beobachtungen folgt.
 - Commit: `feat: normalize private license plate candidates`
 
+## 18.12.2026 — Etappe 4, persistente Kennzeichen und Beobachtungen
+- Migration `AddPlateHistory` ergänzt private Kennzeichenidentitäten, bestätigte Zeiträume und einzelne Beobachtungen an Fahrereignissen. Partielle Eindeutigkeit nur kanonisch belegter Identitäten je Benutzer/Land; mehrere gleiche Suchwerte bleiben zulässig. Eigentümerbezogene Composite-FKs, Versionskennung, Löschvorgang, belegte ursprüngliche Datumspräzision und bestätigter Übergangstag. Korrektur eines Kennzeichens kann dieselbe Zuordnungs-ID erhalten. Eine Beobachtung verweist auf das Fahrereignis und besitzt keine eigene angenommene Gültigkeitsperiode. Eingabelänge für Kennzeichen technisch auf 128 Zeichen begrenzt.
+- Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Erster Testlauf zeigte eine überlagerte Eindeutigkeits-/FK-Verletzung im fiktiven Fremdbeobachtungstest; fiktive Testdaten korrigiert, sodass der Eigentümer-FK unabhängig geprüft wird. Vollständiger Wiederholungslauf mit zusätzlichem API-Slice: alle 298 .NET-Tests inklusive echter Referenzen und Containerwechsel bestanden. PostgreSQL-Tests bestätigen getrennte gleichlautende Suchwerte, kanonische Eindeutigkeit je Benutzer, separate Beobachtungen und Besitzer-FKs.
+- Commit: `feat: persist private plate assignments and observations`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

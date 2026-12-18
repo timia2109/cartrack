@@ -1161,8 +1161,6 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("Id", "UserId");
-
                     b.HasIndex("VehicleId", "UserId", "DeletedAt");
 
                     b.HasIndex("UserId", "DeletedAt", "DateYear", "DateMonth", "DateDay");
@@ -1341,6 +1339,177 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_OwnershipPeriods_Type", "\"Type\" IN ('Ownership', 'Financing', 'Leasing', 'CarSubscription', 'CompanyCar', 'LongTermRental', 'FamilyVehicle', 'LongTermLoan', 'Other')");
 
                             t.HasCheckConstraint("CK_OwnershipPeriods_Until", "CASE\n    WHEN \"UntilYear\" IS NULL THEN \"UntilMonth\" IS NULL AND \"UntilDay\" IS NULL\n    WHEN \"UntilYear\" NOT BETWEEN 1 AND 9999 THEN FALSE\n    WHEN \"UntilMonth\" IS NULL THEN \"UntilDay\" IS NULL\n    WHEN \"UntilMonth\" NOT BETWEEN 1 AND 12 THEN FALSE\n    WHEN \"UntilDay\" IS NULL THEN TRUE\n    ELSE \"UntilDay\" BETWEEN 1 AND EXTRACT(DAY FROM (make_date(\"UntilYear\", \"UntilMonth\", 1) + INTERVAL '1 month - 1 day'))\nEND");
+                        });
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Plates.LicensePlate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CanonicalValue")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("DisplayValue")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NormalizedValue")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CountryCode", "CanonicalValue")
+                        .IsUnique()
+                        .HasFilter("\"CanonicalValue\" IS NOT NULL");
+
+                    b.HasIndex("UserId", "CountryCode", "NormalizedValue");
+
+                    b.ToTable("LicensePlates", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_LicensePlates_Country", "\"CountryCode\" ~ '^[A-Z]{2}$'");
+
+                            t.HasCheckConstraint("CK_LicensePlates_Values", "length(\"DisplayValue\") > 0 AND length(\"NormalizedValue\") > 0 AND length(\"CanonicalValue\") > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Plates.PlateAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletionOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("LicensePlateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TransitionFromAssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("TransitionOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("ValidFromDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ValidFromMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ValidFromYear")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ValidUntilDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ValidUntilMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ValidUntilYear")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LicensePlateId", "UserId");
+
+                    b.HasIndex("TransitionFromAssignmentId", "UserId");
+
+                    b.HasIndex("VehicleId", "UserId");
+
+                    b.HasIndex("UserId", "LicensePlateId", "DeletedAt");
+
+                    b.HasIndex("UserId", "VehicleId", "DeletedAt");
+
+                    b.ToTable("PlateAssignments", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlateAssignments_DateOrder", "(CASE WHEN \"ValidUntilYear\" IS NULL THEN NULL\n    WHEN \"ValidUntilMonth\" IS NULL THEN make_date(\"ValidUntilYear\", 12, 31)\n    WHEN \"ValidUntilDay\" IS NULL THEN (make_date(\"ValidUntilYear\", \"ValidUntilMonth\", 1) + INTERVAL '1 month - 1 day')::date\n    ELSE make_date(\"ValidUntilYear\", \"ValidUntilMonth\", \"ValidUntilDay\") END) >= make_date(\"ValidFromYear\", COALESCE(\"ValidFromMonth\", 1), COALESCE(\"ValidFromDay\", 1))");
+
+                            t.HasCheckConstraint("CK_PlateAssignments_From", "CASE\n    WHEN \"ValidFromYear\" IS NULL THEN \"ValidFromMonth\" IS NULL AND \"ValidFromDay\" IS NULL\n    WHEN \"ValidFromYear\" NOT BETWEEN 1 AND 9999 THEN FALSE\n    WHEN \"ValidFromMonth\" IS NULL THEN \"ValidFromDay\" IS NULL\n    WHEN \"ValidFromMonth\" NOT BETWEEN 1 AND 12 THEN FALSE\n    WHEN \"ValidFromDay\" IS NULL THEN TRUE\n    ELSE \"ValidFromDay\" BETWEEN 1 AND EXTRACT(DAY FROM (make_date(\"ValidFromYear\", \"ValidFromMonth\", 1) + INTERVAL '1 month - 1 day'))\nEND");
+
+                            t.HasCheckConstraint("CK_PlateAssignments_Lifecycle", "\"CreatedAt\" <= \"UpdatedAt\" AND\n((\"DeletedAt\" IS NULL AND \"DeletionOperationId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletionOperationId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\" AND \"DeletedAt\" <= \"UpdatedAt\"))");
+
+                            t.HasCheckConstraint("CK_PlateAssignments_Transition", "(\"TransitionFromAssignmentId\" IS NULL AND \"TransitionOn\" IS NULL) OR\n(\"TransitionFromAssignmentId\" IS NOT NULL AND \"TransitionFromAssignmentId\" <> \"Id\" AND \"TransitionOn\" IS NOT NULL AND\n \"ValidFromMonth\" IS NOT NULL AND \"ValidFromDay\" IS NOT NULL AND\n \"TransitionOn\" = make_date(\"ValidFromYear\", \"ValidFromMonth\", \"ValidFromDay\"))");
+
+                            t.HasCheckConstraint("CK_PlateAssignments_Until", "CASE\n    WHEN \"ValidUntilYear\" IS NULL THEN \"ValidUntilMonth\" IS NULL AND \"ValidUntilDay\" IS NULL\n    WHEN \"ValidUntilYear\" NOT BETWEEN 1 AND 9999 THEN FALSE\n    WHEN \"ValidUntilMonth\" IS NULL THEN \"ValidUntilDay\" IS NULL\n    WHEN \"ValidUntilMonth\" NOT BETWEEN 1 AND 12 THEN FALSE\n    WHEN \"ValidUntilDay\" IS NULL THEN TRUE\n    ELSE \"ValidUntilDay\" BETWEEN 1 AND EXTRACT(DAY FROM (make_date(\"ValidUntilYear\", \"ValidUntilMonth\", 1) + INTERVAL '1 month - 1 day'))\nEND");
+                        });
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Plates.PlateObservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletionOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DrivingEventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LicensePlateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DrivingEventId", "LicensePlateId")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.HasIndex("DrivingEventId", "UserId");
+
+                    b.HasIndex("LicensePlateId", "UserId");
+
+                    b.HasIndex("UserId", "LicensePlateId", "DeletedAt");
+
+                    b.ToTable("PlateObservations", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlateObservations_Lifecycle", "\"CreatedAt\" <= \"UpdatedAt\" AND\n((\"DeletedAt\" IS NULL AND \"DeletionOperationId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletionOperationId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\" AND \"DeletedAt\" <= \"UpdatedAt\"))");
                         });
                 });
 
@@ -1914,6 +2083,55 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TransitionFromPeriodId", "UserId", "VehicleId")
                         .HasPrincipalKey("Id", "UserId", "VehicleId")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Plates.LicensePlate", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Users.CarTrackUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Plates.PlateAssignment", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Plates.LicensePlate", null)
+                        .WithMany()
+                        .HasForeignKey("LicensePlateId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarTrack.Domain.Plates.PlateAssignment", null)
+                        .WithMany()
+                        .HasForeignKey("TransitionFromAssignmentId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("CarTrack.Domain.Vehicles.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Plates.PlateObservation", b =>
+                {
+                    b.HasOne("CarTrack.Domain.History.DrivingEvent", null)
+                        .WithMany()
+                        .HasForeignKey("DrivingEventId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CarTrack.Domain.Plates.LicensePlate", null)
+                        .WithMany()
+                        .HasForeignKey("LicensePlateId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CarTrack.Domain.Users.UserCatalogVehicleTypePreference", b =>
