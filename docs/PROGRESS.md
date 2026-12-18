@@ -713,5 +713,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), ARM64-Single-Image gebaut; alle 246 .NET-Tests inklusive beider echter Referenzarchivtests und Containerwechsel bestanden. Drei neue realitätsnahe Tests prüfen Readiness während Download, manuelle Ausführung bei deaktiviertem Zeitplan sowie Abbruch und HTTP-304-Wiederholung beim Neustart. Status-API und Oberfläche folgen.
 - Commit: `feat: run catalog imports in background`
 
+## 18.12.2026 — Etappe 3, Modulgrenzen der Importorchestrierung
+- Importjob nach `CarTrack.VehicleCatalog` verschoben. Die Katalogpersistenz stellt die gesperrte Datenbankphase und Transaktionen über konkrete Application-Ports bereit; MeterApp implementiert den Snapshot-Provider-Vertrag des Katalogmoduls. Der Host registriert die Implementierungen, Worker und Optionen. Die vorhandene Microsoft-Logging-Abstraktion (10.0.16) wird im Katalogmodul direkt referenziert; keine Versionsänderung der vorhandenen Abhängigkeiten.
+- Im ersten vollständigen Testlauf bestand ein Neustarttest wegen unterschiedlich erzeugter TAR-Dateizeitstempel bei derselben fiktiven Release-ID nicht. Fiktive Archive erhalten jetzt feste Zeitstempel. Locked Restore, Release-Build (0 Warnungen, 0 Fehler) und vollständige Wiederholung mit allen 246 .NET-Tests inklusive echter Referenzen und Containerwechsel erfolgreich.
+- Commit: `refactor: isolate catalog import orchestration`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

@@ -19,6 +19,7 @@ public static class DatabaseConfiguration
 
         services.AddScoped<DatabaseMigrator>();
         services.AddScoped<CatalogImportLease>();
+        services.AddScoped<ICatalogImportSession>(provider => provider.GetRequiredService<CatalogImportLease>());
         services.AddScoped<ICatalogStaging, PostgresCatalogStaging>();
         services.AddScoped<ICatalogDelta, PostgresCatalogDelta>();
         services.AddScoped<ICatalogSyncStateStore, PostgresCatalogSyncStateStore>();

@@ -1,11 +1,13 @@
 using CarTrack.Application.Catalog;
+using CarTrack.Domain.Catalog;
 
 namespace CarTrack.VehicleCatalog.Providers.MeterApp;
 
 public sealed class PreparedMeterAppSnapshot(
-    MeterAppRelease release, string manifestDigest, string archiveDigest, MeterAppArchive archive) : IDisposable
+    MeterAppRelease release, string manifestDigest, string archiveDigest, MeterAppArchive archive) : IPreparedCatalogSnapshot
 {
     public MeterAppRelease Release { get; } = release;
+    public CatalogReleaseMetadata Metadata => Release.ToMetadata();
     public string ManifestDigest { get; } = manifestDigest;
     public string ArchiveDigest { get; } = archiveDigest;
     public CatalogCoreSnapshot ReadCore(CancellationToken cancellationToken) => MeterAppSnapshotReader.ReadCore(archive, cancellationToken);

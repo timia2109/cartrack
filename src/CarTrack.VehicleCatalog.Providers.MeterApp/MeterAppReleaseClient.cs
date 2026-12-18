@@ -24,10 +24,8 @@ public sealed record MeterAppRelease(long Id, string Tag, MeterAppAsset Manifest
 
 public sealed record MeterAppReleaseCheck(MeterAppRelease? Release, string? ETag);
 
-public sealed class MeterAppRateLimitException(DateTimeOffset? retryAt) : Exception("GitHub rate limit reached.")
-{
-    public DateTimeOffset? RetryAt { get; } = retryAt;
-}
+public sealed class MeterAppRateLimitException(DateTimeOffset? retryAt)
+    : CatalogProviderRateLimitException("GitHub rate limit reached.", retryAt);
 
 public sealed class MeterAppReleaseClient : IDisposable
 {

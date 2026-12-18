@@ -517,7 +517,7 @@ public sealed class MeterAppArchiveTests
         {
             using (var tar = new TarWriter(gzip, TarEntryFormat.Gnu, leaveOpen: true))
             {
-                tar.WriteEntry(new GnuTarEntry(TarEntryType.Directory, "csv/"));
+                tar.WriteEntry(CreateTarEntry(TarEntryType.Directory, "csv/"));
                 foreach (var resource in fixture)
                 {
                     if (corruption == "missing" && resource == fixture[^1]) continue;
@@ -528,7 +528,12 @@ public sealed class MeterAppArchiveTests
                 if (corruption == "duplicate") WriteFile(tar, $"csv/{fixture[0].Name}.csv", fixture[0].Bytes);
                 if (corruption == "unexpected") WriteFile(tar, "csv/unlisted.csv", []);
                 if (corruption == "traversal") WriteFile(tar, "../escape.csv", []);
-                if (corruption == "symlink") tar.WriteEntry(new GnuTarEntry(TarEntryType.SymbolicLink, "csv/symlink.csv") { LinkName = "../escape.csv" });
+                if (corruption == "symlink")
+                {
+                    var symlink = CreateTarEntry(TarEntryType.SymbolicLink, "csv/symlink.csv");
+                    symlink.LinkName = "../escape.csv";
+                    tar.WriteEntry(symlink);
+                }
             }
             gzip.Write(new byte[4096]);
         }
@@ -540,8 +545,17 @@ public sealed class MeterAppArchiveTests
     private static void WriteFile(TarWriter tar, string name, byte[] bytes)
     {
         using var data = new MemoryStream(bytes);
-        tar.WriteEntry(new GnuTarEntry(TarEntryType.RegularFile, name) { DataStream = data });
+        var entry = CreateTarEntry(TarEntryType.RegularFile, name);
+        entry.DataStream = data;
+        tar.WriteEntry(entry);
     }
+
+    private static GnuTarEntry CreateTarEntry(TarEntryType type, string name) => new(type, name)
+    {
+        ModificationTime = DateTimeOffset.UnixEpoch,
+        AccessTime = DateTimeOffset.UnixEpoch,
+        ChangeTime = DateTimeOffset.UnixEpoch,
+    };
 
     private sealed record FixtureResource(string Name, string[] Keys, MeterAppField[] Fields, byte[] Bytes);
 

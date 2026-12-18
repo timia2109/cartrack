@@ -26,6 +26,7 @@ internal static class CatalogRegistration
                 "CatalogSync byte limits must be positive.")
             .ValidateOnStart();
 
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<CatalogSyncOptions>>().Value);
         services.AddSingleton(provider => new CatalogSyncSchedule(
             provider.GetRequiredService<IOptions<CatalogSyncOptions>>().Value, provider.GetRequiredService<TimeProvider>()));
 
@@ -47,6 +48,7 @@ internal static class CatalogRegistration
         });
         services.AddScoped(provider => new MeterAppSnapshotLoader(provider.GetRequiredService<MeterAppReleaseClient>(),
             provider.GetRequiredService<IOptions<CatalogSyncOptions>>().Value));
+        services.AddScoped<ICatalogSnapshotProvider, MeterAppCatalogSnapshotProvider>();
         services.AddScoped<CatalogImportJob>();
         services.AddSingleton<CatalogSyncCoordinator>();
         return services;

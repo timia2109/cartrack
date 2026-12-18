@@ -1,10 +1,12 @@
 using System.Data;
+using CarTrack.Application.Catalog;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace CarTrack.Infrastructure.Persistence;
 
-public sealed class CatalogImportLease(CarTrackDbContext db) : IAsyncDisposable
+public sealed class CatalogImportLease(CarTrackDbContext db) : ICatalogImportSession
 {
     private NpgsqlConnection? connection;
     private int backendProcessId;
@@ -96,6 +98,20 @@ public sealed class CatalogImportLease(CarTrackDbContext db) : IAsyncDisposable
             await DisposeAsync();
             throw;
         }
+    }
+
+    public async Task<ICatalogImportTransaction> BeginTransactionAsync(CancellationToken cancellationToken)
+    {
+        EnsureDatabasePhase();
+        return new ImportTransaction(await db.Database.BeginTransactionAsync(cancellationToken));
+    }
+
+    public void ClearTrackedState() => db.ChangeTracker.Clear();
+
+    private sealed class ImportTransaction(IDbContextTransaction transaction) : ICatalogImportTransaction
+    {
+        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
     }
 
     private void EnsureConnection()

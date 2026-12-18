@@ -6,6 +6,7 @@ using CarTrack.Api.Catalog;
 using CarTrack.Application.Catalog;
 using CarTrack.Domain.Catalog;
 using CarTrack.Infrastructure.Persistence;
+using CarTrack.VehicleCatalog;
 using CarTrack.VehicleCatalog.Providers.MeterApp;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;

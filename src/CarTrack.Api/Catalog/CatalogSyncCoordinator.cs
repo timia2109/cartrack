@@ -1,3 +1,5 @@
+using CarTrack.VehicleCatalog;
+
 namespace CarTrack.Api.Catalog;
 
 public sealed class CatalogSyncCoordinator : IDisposable

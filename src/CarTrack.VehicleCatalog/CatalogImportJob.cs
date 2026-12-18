@@ -1,14 +1,9 @@
 using System.Text.Json;
 using CarTrack.Application.Catalog;
 using CarTrack.Domain.Catalog;
-using CarTrack.Infrastructure.Persistence;
-using CarTrack.VehicleCatalog;
-using CarTrack.VehicleCatalog.Providers.MeterApp;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
-using Npgsql;
+using Microsoft.Extensions.Logging;
 
-namespace CarTrack.Api.Catalog;
+namespace CarTrack.VehicleCatalog;
 
 public enum CatalogJobAdmission { Accepted, Busy, Unavailable }
 
@@ -16,21 +11,20 @@ public enum CatalogJobOutcome { Applied, Unchanged, Failed, Busy, NotDue, Cancel
 
 public sealed record CatalogJobResult(CatalogJobOutcome Outcome, DateTimeOffset? NextCheckAt, bool RetryIsLocal = false);
 
-public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease lease, ICatalogSyncStateStore store,
-    ICatalogStaging staging, ICatalogDelta delta, MeterAppReleaseClient releaseClient, MeterAppSnapshotLoader loader,
-    CatalogSyncSchedule schedule, IOptions<CatalogSyncOptions> syncOptions, TimeProvider timeProvider, ILogger<CatalogImportJob> logger)
+public sealed class CatalogImportJob(ICatalogImportSession session, ICatalogSyncStateStore store,
+    ICatalogStaging staging, ICatalogDelta delta, ICatalogSnapshotProvider snapshotProvider,
+    CatalogSyncSchedule schedule, CatalogSyncOptions options, TimeProvider timeProvider, ILogger<CatalogImportJob> logger)
 {
-    private CatalogSyncOptions Options => syncOptions.Value;
-
     public async Task<CatalogJobResult> RunAsync(CatalogSyncTrigger trigger, Action<CatalogJobAdmission>? onAdmission,
         CancellationToken stoppingToken)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-        deadline.CancelAfter(Options.ImportTimeout);
+        deadline.CancelAfter(options.ImportTimeout);
         var cancellationToken = deadline.Token;
-        await using var importLease = lease;
-        var provider = Options.ProviderKey;
+        await using var importLease = session;
+        var provider = options.ProviderKey;
         var databasePhase = false;
+        var databaseOperation = true;
         var notified = false;
         Guid? runId = null;
         Observation? observation = null;
@@ -44,12 +38,12 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
 
         try
         {
-            if (!await lease.TryAcquireAsync(cancellationToken))
+            if (!await session.TryAcquireAsync(cancellationToken))
             {
                 Notify(CatalogJobAdmission.Busy);
                 return LocalRetry(CatalogJobOutcome.Busy);
             }
-            if (!await lease.TryEnterDatabasePhaseAsync(cancellationToken))
+            if (!await session.TryEnterDatabasePhaseAsync(cancellationToken))
             {
                 Notify(CatalogJobAdmission.Busy);
                 return LocalRetry(CatalogJobOutcome.Busy);
@@ -63,7 +57,7 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
             var now = timeProvider.GetUtcNow();
             var run = new CatalogSyncRun(provider, trigger, now);
             runId = run.Id;
-            await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+            await using (var transaction = await session.BeginTransactionAsync(cancellationToken))
             {
                 await store.MarkInterruptedRunsAsync(provider, now, cancellationToken);
                 store.AddRun(run);
@@ -71,28 +65,30 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
                 await transaction.CommitAsync(cancellationToken);
             }
             Notify(CatalogJobAdmission.Accepted);
-            await lease.ExitDatabasePhaseAsync();
+            await session.ExitDatabasePhaseAsync();
             databasePhase = false;
+            databaseOperation = false;
 
-            var check = await releaseClient.CheckLatestAsync(state.ETag, Options.MetadataTimeout, cancellationToken);
-            var observed = check.Release?.ToMetadata();
+            var check = await snapshotProvider.CheckLatestAsync(state.ETag, cancellationToken);
+            var observed = check.Release;
             var checkedAt = timeProvider.GetUtcNow();
             state.Observe(observed, check.ETag, checkedAt);
             observation = new Observation(observed, check.ETag, checkedAt);
             run.ObserveRelease(state.LastSeen!);
 
             using var prepared = state.RequiresImport
-                ? await loader.PrepareAsync(MeterAppRelease.FromMetadata(state.LastSeen!), cancellationToken)
+                ? await snapshotProvider.PrepareAsync(state.LastSeen!, cancellationToken)
                 : null;
 
-            if (!await lease.TryEnterDatabasePhaseAsync(cancellationToken))
+            databaseOperation = true;
+            if (!await session.TryEnterDatabasePhaseAsync(cancellationToken))
             {
                 logger.LogInformation("Catalog database phase deferred because the schema lock is occupied.");
-                return await FinalizeUnsuccessfulAsync(runId, false, observation, CatalogJobOutcome.Busy, null);
+                return await FinalizeUnsuccessfulAsync(runId, false, observation, CatalogJobOutcome.Busy, null, databaseOperation: true);
             }
             databasePhase = true;
 
-            await using var publication = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var publication = await session.BeginTransactionAsync(cancellationToken);
             CatalogJobOutcome outcome;
             if (prepared is null)
             {
@@ -104,9 +100,9 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
             else
             {
                 var staged = await staging.StageAsync(prepared.ReadGraph(cancellationToken), cancellationToken);
-                var applied = await delta.ApplyAsync(provider, Options.MaxRetirementPercent, cancellationToken);
+                var applied = await delta.ApplyAsync(provider, options.MaxRetirementPercent, cancellationToken);
                 var completedAt = CompletionTime(run);
-                state.MarkApplied(prepared.Release.ToMetadata(), prepared.ManifestDigest, prepared.ArchiveDigest,
+                state.MarkApplied(prepared.Metadata, prepared.ManifestDigest, prepared.ArchiveDigest,
                     staged.MissingEvidenceSources, completedAt);
                 state.MarkSuccessfulCheck(completedAt, schedule.AfterSuccess().NextCheckAt!.Value);
                 run.MarkApplied(Summarize(applied, staged), completedAt);
@@ -124,12 +120,12 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
             Notify(CatalogJobAdmission.Unavailable);
             var outcome = stoppingToken.IsCancellationRequested ? CatalogJobOutcome.Cancelled : CatalogJobOutcome.Failed;
             logger.LogWarning("Catalog import ended ({Outcome}, {FailureType}).", outcome, exception.GetType().Name);
-            return await FinalizeUnsuccessfulAsync(runId, databasePhase, observation, outcome, exception);
+            return await FinalizeUnsuccessfulAsync(runId, databasePhase, observation, outcome, exception, databaseOperation);
         }
     }
 
     private async Task<CatalogJobResult> FinalizeUnsuccessfulAsync(Guid? runId, bool databasePhase, Observation? observation,
-        CatalogJobOutcome outcome, Exception? exception)
+        CatalogJobOutcome outcome, Exception? exception, bool databaseOperation)
     {
         if (runId is null)
             return LocalRetry(outcome, exception);
@@ -140,10 +136,10 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
         var cancellationToken = cleanup.Token;
         try
         {
-            db.ChangeTracker.Clear();
-            if (!databasePhase && !await lease.TryEnterDatabasePhaseAsync(cancellationToken))
+            session.ClearTrackedState();
+            if (!databasePhase && !await session.TryEnterDatabasePhaseAsync(cancellationToken))
                 return LocalRetry(outcome, exception);
-            lease.EnsureDatabasePhase();
+            session.EnsureDatabasePhase();
             var run = await store.GetRunForImportAsync(runId.Value, cancellationToken);
             if (run is null)
                 return LocalRetry(outcome, exception);
@@ -153,7 +149,7 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
             if (run.Status != CatalogSyncRunStatus.Running)
                 return new CatalogJobResult(outcome, state.NextCheckAt);
 
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var transaction = await session.BeginTransactionAsync(cancellationToken);
             if (observation is not null)
             {
                 state.Observe(observation.Release, observation.ETag, observation.CheckedAt);
@@ -172,8 +168,8 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
             }
             else
             {
-                ApplySchedule(state, schedule.AfterFailure(ScheduleState(state), (exception as MeterAppRateLimitException)?.RetryAt));
-                run.MarkFailed(Classify(exception), completedAt, SafeFailureDetails(exception));
+                ApplySchedule(state, schedule.AfterFailure(ScheduleState(state), (exception as CatalogProviderRateLimitException)?.RetryAt));
+                run.MarkFailed(Classify(exception, databaseOperation), completedAt, SafeFailureDetails(exception));
             }
             await store.SaveAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -189,8 +185,8 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
     private CatalogJobResult LocalRetry(CatalogJobOutcome outcome, Exception? exception = null) => new(outcome, outcome switch
     {
         CatalogJobOutcome.Cancelled => null,
-        CatalogJobOutcome.Failed => schedule.AfterFailure(CatalogSyncScheduleState.Initial, (exception as MeterAppRateLimitException)?.RetryAt).NextCheckAt,
-        _ => timeProvider.GetUtcNow() + Options.LockRetryDelay,
+        CatalogJobOutcome.Failed => schedule.AfterFailure(CatalogSyncScheduleState.Initial, (exception as CatalogProviderRateLimitException)?.RetryAt).NextCheckAt,
+        _ => timeProvider.GetUtcNow() + options.LockRetryDelay,
     }, RetryIsLocal: true);
 
     private DateTimeOffset CompletionTime(CatalogSyncRun run)
@@ -209,15 +205,15 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
         delta.Resources.Values.Sum(row => row.Retired), delta.Resources.Values.Sum(row => row.Reactivated),
         delta.Resources.Values.Sum(row => row.Unchanged), staging.MissingEvidenceSources);
 
-    private static CatalogSyncFailureCategory Classify(Exception? exception) => exception switch
+    private static CatalogSyncFailureCategory Classify(Exception? exception, bool databaseOperation) => exception switch
     {
         CatalogRetirementLimitExceededException => CatalogSyncFailureCategory.RetirementLimit,
         CatalogIdentityConflictException => CatalogSyncFailureCategory.IdentityConflict,
-        MeterAppRateLimitException => CatalogSyncFailureCategory.RateLimited,
+        CatalogProviderRateLimitException => CatalogSyncFailureCategory.RateLimited,
         TimeoutException or OperationCanceledException => CatalogSyncFailureCategory.Timeout,
         InvalidDataException => CatalogSyncFailureCategory.InvalidSnapshot,
         HttpRequestException => CatalogSyncFailureCategory.Network,
-        NpgsqlException or DbUpdateException => CatalogSyncFailureCategory.Database,
+        _ when databaseOperation => CatalogSyncFailureCategory.Database,
         _ => CatalogSyncFailureCategory.Unexpected,
     };
 
