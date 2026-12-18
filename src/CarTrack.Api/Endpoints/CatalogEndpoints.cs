@@ -13,10 +13,21 @@ internal static class CatalogEndpoints
         endpoints.MapGet("/api/v1/catalog/status", GetStatusAsync)
             .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
 
+        endpoints.MapGet("/api/v1/catalog/models/{id:guid}", GetModelAsync)
+            .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+
         var admin = endpoints.MapGroup("/api/v1/admin/catalog")
             .RequireAuthorization(CarTrackAuthenticationNames.AdminPolicy);
         admin.MapPost("/sync", StartSyncAsync);
         admin.MapGet("/runs", GetRunsAsync);
+    }
+
+    private static async Task<IResult> GetModelAsync(Guid id, HttpContext context, ICatalogModelReader reader,
+        CancellationToken cancellationToken)
+    {
+        var model = await reader.ReadAsync(id, cancellationToken);
+        context.Response.Headers.CacheControl = "no-store";
+        return model is null ? Results.NotFound() : Results.Ok(model);
     }
 
     private static async Task<IResult> GetStatusAsync(HttpContext context, ICatalogSyncStateStore store,

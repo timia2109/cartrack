@@ -738,5 +738,10 @@
 - Lokale Vorschau mit existierender Datenbank und bestätigter Keycloak-Konfiguration neu gestartet. Acht Migrationen vorhanden, `/`, `/health/ready` HTTP 200, anonymer Katalogstatus HTTP 401. Der automatische BackgroundService importierte das tatsächlich von GitHub gelieferte stabile Release v2.165.0: 565.494 Datensätze eingefügt, 27 Evidenz-Quelllücken, keine Fehlerfolge. Nächste automatische Prüfung nach 24 Stunden. Betrieb des vollständigen lokalen Imports damit bestätigt; Such-API und private Fahrzeughistorie folgen.
 - Commit: `chore: record live catalog preview validation`
 
+## 18.12.2026 — Etappe 3, Modell- und Identity-Detailabfrage
+- Zugelassene Nutzer können ein Katalogmodell anhand seiner internen UUID laden. Offizieller Hersteller, Modell, Typ, explizite Modelljahre, verknüpfte Identitäten und ihre belegte Hierarchie werden auf einem konsistenten PostgreSQL-Snapshot gelesen. Generationen/Visuals aus dem belegten Teilgraphen bleiben mit eigener Jahresbasis, Originalbedingungen, Baureihencodes, Parent-ID und direkten Modelljahrbezügen erhalten. Unverbundene Geschwister werden nicht automatisch zugeordnet. Stillgelegte Einträge bleiben lesbar, während die Auswahl aktiver Identitäten die aktiven Bezüge berücksichtigt.
+- Release-Build (0 Warnungen, 0 Fehler), alle 248 .NET-Tests inklusive beider Referenzarchivprüfungen und Containerwechsel bestanden. PostgreSQL-Detailtest prüft Modelljahre, direkte Zuordnung, Generation, Facelift, fehlende Jahresangaben, stillgelegte Optionen und isolierte Geschwister. Realer Keycloak-API-Test erweitert um geschützten Detailabruf nach Erstimport. Persönliche Typfilter-Entscheidung noch ausstehend; Suche und Einstellungen folgen.
+- Commit: `feat: read catalog model identity details`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

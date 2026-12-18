@@ -230,6 +230,8 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         using var adminStatus = await client.GetAsync("/api/v1/admin/status", CancellationToken);
         Assert.Equal(!allowed ? HttpStatusCode.Unauthorized : admin ? HttpStatusCode.OK : HttpStatusCode.Forbidden,
             adminStatus.StatusCode);
+        using var modelDetails = await client.GetAsync($"/api/v1/catalog/models/{Guid.CreateVersion7()}", CancellationToken);
+        Assert.Equal(allowed ? HttpStatusCode.NotFound : HttpStatusCode.Unauthorized, modelDetails.StatusCode);
         using var catalogStatus = await client.GetAsync("/api/v1/catalog/status", CancellationToken);
         Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, catalogStatus.StatusCode);
         using var catalogRuns = await client.GetAsync("/api/v1/admin/catalog/runs", CancellationToken);
@@ -306,6 +308,15 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal("https://github.com/MeterApp/vehicle-db/blob/v1.0.0/DATA-LICENSE.md", applied.GetProperty("licenseUrl").GetString());
         Assert.Equal(1, applied.GetProperty("missingEvidenceSources").GetInt64());
         Assert.False(applied.TryGetProperty("failureCategory", out _));
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            var modelId = await db.CatalogModels.Select(model => model.Id).SingleAsync(CancellationToken);
+            var model = await user.GetFromJsonAsync<JsonElement>($"/api/v1/catalog/models/{modelId}", CancellationToken);
+            Assert.Equal("Fiktiv A", model.GetProperty("model").GetProperty("name").GetString());
+            Assert.Equal(2020, model.GetProperty("modelYears")[0].GetProperty("year").GetInt64());
+            Assert.Equal("Fiktive Identität", model.GetProperty("identities")[0].GetProperty("name").GetString());
+        }
 
         // The next upstream release fails. The previous applied version remains the one presented to users.
         upstream.SetRelease(2, "2.0.0", "Fiktiv B");
