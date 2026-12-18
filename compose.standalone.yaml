@@ -33,6 +33,7 @@ services:
       Authentication__AbsoluteTimeout:
       Authentication__RevalidationInterval:
       App__PublicUrl: ${App__PublicUrl:?Set the public HTTPS origin}
+      App__TimeZone:
       App__TrustedProxies__0:
       App__TrustedNetworks__0:
       Database__MigrationLockTimeout:

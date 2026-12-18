@@ -3,6 +3,7 @@ using CarTrack.Api.Catalog;
 using CarTrack.Api.Endpoints;
 using CarTrack.Api.Errors;
 using CarTrack.Api.Health;
+using CarTrack.Api.History;
 using CarTrack.Application.Authentication;
 using CarTrack.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
@@ -45,6 +46,7 @@ builder.Services.AddOptions<DatabaseOptions>()
     .ValidateOnStart();
 builder.Services.AddCarTrackAuthentication(builder.Configuration);
 builder.Services.AddCarTrackCatalog(builder.Configuration);
+builder.Services.AddCarTrackHistory(builder.Configuration);
 builder.Services.AddHostedService<DatabaseMigrationService>();
 builder.Services.AddHostedService<CatalogSyncBackgroundService>();
 builder.Services.AddHostedService<SessionCleanupService>();

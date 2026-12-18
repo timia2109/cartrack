@@ -753,5 +753,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 249 .NET-Tests inklusive beider Referenzarchivprüfungen, realer Suche und Containerwechsel bestanden. Der PostgreSQL-Detailtest prüft Modelljahr-Lizenz, direkte Identitäts- und Linkbelege, belegte und fehlende Quellenmetadaten. Die reale Keycloak-API-Prüfung bestätigt nullable Quellen beim importierten fiktiven Katalog.
 - Commit: `feat: expose catalog source provenance`
 
+## 18.12.2026 — Etappe 4, fachliche Kalenderbasis
+- Bestätigte Anwendungszeitzone über `App__TimeZone` (Standard `Europe/Berlin`) konfigurierbar; bei ungültiger Zeitzone Startabbruch. `HistoryCalendar` berechnet den aktuellen lokalen Kalendertag aus `TimeProvider` und prüft, ob der frühestmögliche Tag eines ungenauen Datums in der Zukunft liegt. Technische Zeitpunkte bleiben UTC. Alle drei Compose-Vorlagen und Umgebungsbeispiele unterstützen die konfigurierte Zeitzone.
+- Release-Build (0 Warnungen, 0 Fehler), alle 255 .NET-Tests inklusive Referenzarchive und Containerwechsel bestanden. Fünf neue Unit-Fälle für lokale Mitternacht im Sommer/Winter, Schaltjahr, Monats-/Jahresgrenze sowie ungenaue Zukunftsdaten; neuer Starttest für ungültige Zeitzone. Beide Produktions-Compose-Varianten übergaben die fiktive Zeitzone `America/New_York`, lokale Testvorlage `Asia/Tokyo`; Runtime enthält `Europe/Berlin`.
+- Commit: `feat: configure historical calendar time zone`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

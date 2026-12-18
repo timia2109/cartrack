@@ -108,6 +108,7 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 ## Weitere Konfiguration (Namen vorgeschlagen)
 - `ConnectionStrings__CarTrack`
 - `Trash__RetentionDays` (Standard 30 Tage, automatische Bereinigung im bestehenden ASP.NET-Core-Prozess)
+- `App__TimeZone` (fachliche Zeitzone für die private Historie, standardmäßig `Europe/Berlin`; in der lokalen Testvorlage `CARTRACK_TEST_TIME_ZONE`)
 - `Database__MigrationLockTimeout` (Wartezeit auf die Sperre, standardmäßig 60 Sekunden)
 - `Authentication__IdleTimeout` (7 Tage), `Authentication__AbsoluteTimeout` (30 Tage), `Authentication__RevalidationInterval` (15 Minuten)
 - `CatalogSync__LockRetryDelay` (60 Sekunden bis zur erneuten Prüfung bei belegter Sperre, ohne Erhöhung der Fehlerfolge)

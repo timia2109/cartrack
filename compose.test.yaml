@@ -32,6 +32,7 @@ services:
       Authentication__ClientId: ${CARTRACK_TEST_KEYCLOAK_CLIENT_ID:-}
       Authentication__ClientSecret: ${CARTRACK_TEST_KEYCLOAK_CLIENT_SECRET:-}
       App__PublicUrl: ${CARTRACK_TEST_PUBLIC_URL:-http://127.0.0.1:${CARTRACK_TEST_HTTP_PORT:-8080}}
+      App__TimeZone: ${CARTRACK_TEST_TIME_ZONE:-Europe/Berlin}
     ports:
       - "127.0.0.1:${CARTRACK_TEST_HTTP_PORT:-8080}:8080"
     depends_on:

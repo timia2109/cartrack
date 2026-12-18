@@ -36,6 +36,17 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
     }
 
     [Fact]
+    public async Task InvalidHistoryTimeZonePreventsStartup()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString).WithWebHostBuilder(builder => builder
+            .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["App:TimeZone"] = "Invalid/Fixture" })));
+        var failure = Assert.ThrowsAny<Exception>(() => host.CreateClient());
+        Assert.Contains("App__TimeZone", failure.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ProductionRecognizesHttpsOnlyFromAnExplicitlyTrustedProxy()
     {
         var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
