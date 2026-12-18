@@ -103,5 +103,12 @@
     "previous": "Zurück",
     "next": "Weiter",
     "page": "Seite {{page}} von {{total}}"
+  },
+  "theme": {
+    "label": "Design",
+    "System": "System",
+    "Light": "Hell",
+    "Dark": "Dunkel",
+    "saveFailed": "Die Designeinstellung konnte nicht gespeichert werden."
   }
 }

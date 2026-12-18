@@ -13,13 +13,13 @@ const emptyCatalog = {
   lastSuccessfulCheckAt: null, lastCheckedAt: null, missingEvidenceSources: 0, licenseUrl: null,
 };
 
-function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<string, Response[]> = {}) {
+function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<string, Response[]> = {}, theme = "System") {
   fetchMock.mockImplementation(Object.assign(async (input: RequestInfo | URL) => {
     const path = String(input);
     const queued = responses[path]?.shift();
     if (queued) return queued;
     switch (path) {
-      case "/api/v1/me": return Response.json({ id: "fixture", displayName: "Example", language, isAdmin });
+      case "/api/v1/me": return Response.json({ id: "fixture", displayName: "Example", language, theme, isAdmin });
       case "/auth/csrf": return Response.json({ requestToken: "fictional-request-token" });
       case "/api/v1/catalog/status": return Response.json(emptyCatalog);
       case "/api/v1/admin/status": return Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" });
@@ -137,7 +137,7 @@ describe("Session UI", () => {
 
     fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "auto" } });
     await waitFor(() => expect(document.documentElement.lang).toBe(resolveLanguage(navigator.languages)));
-    await waitFor(() => expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("auto"));
+    await waitFor(() => expect((screen.getByRole("combobox", { name: /^(Language|Sprache)$/ }) as HTMLSelectElement).value).toBe("auto"));
     expect(preferenceRequests()).toHaveLength(2);
     expect(JSON.parse(preferenceRequests()[1]![1]?.body as string)).toEqual({ language: null });
   });
@@ -159,6 +159,31 @@ describe("Session UI", () => {
     expect(await screen.findByRole("alert")).toBeDefined();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Erneut versuchen" })));
     expect(await screen.findByRole("link", { name: "Anmelden" })).toBeDefined();
+  });
+});
+
+describe("Theme preference", () => {
+  test("loads the personal theme and switches back to the automatic system theme only after saving", async () => {
+    mockSignedIn("en", false, { "/api/v1/me/preferences/theme": [new Response(null, { status: 204 })] }, "Dark");
+    await renderApp("en");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    const select = screen.getByRole("combobox", { name: "Theme" }) as HTMLSelectElement;
+    await waitFor(() => expect(select.disabled).toBe(false));
+    fireEvent.change(select, { target: { value: "System" } });
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBeUndefined());
+    const request = fetchMock.mock.calls.find(([url]) => url === "/api/v1/me/preferences/theme");
+    expect(request?.[1]?.method).toBe("PATCH");
+    expect(new Headers(request?.[1]?.headers).get("X-CSRF-TOKEN")).toBe("fictional-request-token");
+    expect(JSON.parse(request?.[1]?.body as string)).toEqual({ theme: "System" });
+  });
+
+  test("keeps the previous theme if saving fails", async () => {
+    mockSignedIn("de", false, { "/api/v1/me/preferences/theme": [new Response(null, { status: 400 })] }, "Light");
+    await renderApp();
+    fireEvent.change(screen.getByRole("combobox", { name: "Design" }), { target: { value: "Dark" } });
+    expect(await screen.findByText("Die Designeinstellung konnte nicht gespeichert werden.")).toBeDefined();
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect((screen.getByRole("combobox", { name: "Design" }) as HTMLSelectElement).value).toBe("Light");
   });
 });
 

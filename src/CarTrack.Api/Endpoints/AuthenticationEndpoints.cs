@@ -22,10 +22,11 @@ internal static class AuthenticationEndpoints
         auth.MapPost("/logout", LogoutAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
         endpoints.MapGet("/api/v1/me", GetMe).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
         endpoints.MapPatch("/api/v1/me/preferences", SetLanguageAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+        endpoints.MapPatch("/api/v1/me/preferences/theme", SetThemeAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
     }
 
     private static async Task<IResult> SetLanguageAsync(HttpContext context, ChangeLanguageRequest request,
-        IUserLanguagePreferences preferences, CancellationToken cancellationToken)
+        IUserPreferences preferences, CancellationToken cancellationToken)
     {
         if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
             return Results.Unauthorized();
@@ -36,6 +37,22 @@ internal static class AuthenticationEndpoints
 
         context.Response.Headers.CacheControl = "no-store";
         return await preferences.SetLanguageAsync(user.Id, request.Language, cancellationToken)
+            ? Results.NoContent() : Results.Unauthorized();
+    }
+
+    private static async Task<IResult> SetThemeAsync(HttpContext context, ChangeThemeRequest request,
+        IUserPreferences preferences, CancellationToken cancellationToken)
+    {
+        if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
+            return Results.Unauthorized();
+
+        if (!Enum.GetNames<UserTheme>().Contains(request.Theme, StringComparer.Ordinal) ||
+            !Enum.TryParse<UserTheme>(request.Theme, out var theme))
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest,
+                extensions: new Dictionary<string, object?> { ["code"] = "invalid_theme" });
+
+        context.Response.Headers.CacheControl = "no-store";
+        return await preferences.SetThemeAsync(user.Id, theme, cancellationToken)
             ? Results.NoContent() : Results.Unauthorized();
     }
 
@@ -82,6 +99,12 @@ internal static class AuthenticationEndpoints
         await sessions.EndAsync(sessionId, cancellationToken);
         return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" },
             [CarTrackAuthenticationNames.Cookie, CarTrackAuthenticationNames.Oidc]);
+    }
+
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    private sealed record ChangeThemeRequest
+    {
+        public required string? Theme { get; init; }
     }
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

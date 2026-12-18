@@ -762,5 +762,10 @@
 - Separate Benutzer-/Katalogtyp-Zuordnung mit expliziter Aktivierung bestätigt. Review-Punkte 4 und 9 vollständig übernommen (Löschvorgangs-ID, Erhalt früherer Löschfristen, bewusste Bestätigung besonderer FIN-Formate, überlappender Fahrten und Ersatz manueller Strecken). DECISIONS, REVIEW, PRODUCT und DATA-MODEL aktualisiert. Umsetzung dieser betroffenen Slices folgt; die Antworten ändern keine vorhandenen Daten.
 - Commit: `chore: confirm catalog preferences and history rules`
 
+## 18.12.2026 — Etappe 2/5, persönliche Designeinstellung
+- Die schon vorhandene persönliche Theme-Spalte lässt sich über `PATCH /api/v1/me/preferences/theme` mit System, Light oder Dark aktualisieren. Die API verlangt Benutzerberechtigung und CSRF-Token, prüft die erlaubten Werte und ändert ausschließlich die Designeinstellung des authentifizierten Kontos. Die SPA wendet die bewusste Auswahl an; System nutzt automatisch die CSS-Systemvorauswahl. Bei Abmeldung wird die explizite Darstellungswahl entfernt, ein fehlgeschlagenes Speichern erhält den bisherigen Zustand.
+- Release-Build (0 Warnungen, 0 Fehler), alle 256 .NET-Tests inklusive realer Referenzen und Containerwechsel bestanden. Reale Keycloak-Integration prüft CSRF, ungültigen Wert, getrennte Benutzer, erneute Anmeldung und Zurücksetzen. TypeScript-Typecheck, alle 19 Frontend-Tests (zwei neue Design-Fälle) sowie Bun-Produktionsbuild bestanden.
+- Commit: `feat: persist personal theme preferences`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

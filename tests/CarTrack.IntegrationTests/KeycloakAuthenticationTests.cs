@@ -538,6 +538,48 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(JsonValueKind.Null, (await GetMeAsync(newUserClient)).GetProperty("language").ValueKind);
     }
 
+    [Fact]
+    public async Task ThemePreferenceIsCsrfProtectedAndRemainsPersonalAcrossRelogin()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var userLogin = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, userLogin.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, adminLogin.Callback.StatusCode);
+        Assert.Equal("System", (await GetMeAsync(user)).GetProperty("theme").GetString());
+        var userCsrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        using (var missing = await SetThemeAsync(user, "Dark", null))
+            Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        using (var wrong = await SetThemeAsync(user, "Dark", adminCsrf))
+            Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        using (var invalid = await SetThemeAsync(user, "0", userCsrf))
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using (var changed = await SetThemeAsync(user, "Dark", userCsrf))
+            Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        Assert.Equal("Dark", (await GetMeAsync(user)).GetProperty("theme").GetString());
+        Assert.Equal("System", (await GetMeAsync(admin)).GetProperty("theme").GetString());
+        using var newUser = CreateBrowserClient(host);
+        using var relogin = await LoginAsync(newUser, "basic");
+        Assert.Equal(HttpStatusCode.Redirect, relogin.Callback.StatusCode);
+        Assert.Equal("Dark", (await GetMeAsync(newUser)).GetProperty("theme").GetString());
+        var csrf = (await newUser.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        using (var reset = await SetThemeAsync(newUser, "System", csrf))
+            Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+        Assert.Equal("System", (await GetMeAsync(newUser)).GetProperty("theme").GetString());
+    }
+
+    private static async Task<HttpResponseMessage> SetThemeAsync(HttpClient client, string theme, string? csrf)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, "/api/v1/me/preferences/theme") { Content = JsonContent.Create(new { theme }) };
+        if (csrf is not null)
+            request.Headers.Add("X-CSRF-TOKEN", csrf);
+        return await client.SendAsync(request, CancellationToken);
+    }
+
     private static async Task<HttpResponseMessage> SetLanguageAsync(HttpClient client, string? language, string? csrf)
     {
         using var request = new HttpRequestMessage(HttpMethod.Patch, "/api/v1/me/preferences")

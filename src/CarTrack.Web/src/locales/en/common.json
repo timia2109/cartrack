@@ -103,5 +103,12 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {{page}} of {{total}}"
+  },
+  "theme": {
+    "label": "Theme",
+    "System": "System",
+    "Light": "Light",
+    "Dark": "Dark",
+    "saveFailed": "The theme preference could not be saved."
   }
 }

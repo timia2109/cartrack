@@ -5,7 +5,8 @@ import { CatalogStatusPanel } from "./CatalogStatusPanel";
 import { CatalogImportPanel } from "./CatalogImportPanel";
 import { resolveLanguage, type AppLanguage } from "./i18n";
 
-type CurrentUser = { id: string; displayName: string | null; language: "de" | "en" | null; isAdmin: boolean };
+type UserTheme = "System" | "Light" | "Dark";
+type CurrentUser = { id: string; displayName: string | null; language: "de" | "en" | null; theme: UserTheme; isAdmin: boolean };
 
 type SessionState =
   | { status: "loading" | "anonymous" | "unavailable" }
@@ -21,6 +22,8 @@ export function App() {
   const [csrfError, setCsrfError] = useState(false);
   const [savingLanguage, setSavingLanguage] = useState(false);
   const [languageSaveError, setLanguageSaveError] = useState(false);
+  const [savingTheme, setSavingTheme] = useState(false);
+  const [themeSaveError, setThemeSaveError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [catalogRefresh, setCatalogRefresh] = useState(0);
   const refreshCatalog = useCallback(() => setCatalogRefresh((value) => value + 1), []);
@@ -29,6 +32,13 @@ export function App() {
     document.documentElement.lang = language;
   }, [language]);
 
+  const theme = session.status === "authenticated" ? session.user.theme : "System";
+  useEffect(() => {
+    if (theme === "Light" || theme === "Dark") document.documentElement.dataset.theme = theme.toLowerCase();
+    else delete document.documentElement.dataset.theme;
+    return () => { delete document.documentElement.dataset.theme; };
+  }, [theme]);
+
   useEffect(() => {
     const controller = new AbortController();
     const signal = controller.signal;
@@ -36,6 +46,7 @@ export function App() {
     setCsrfToken(undefined);
     setCsrfError(false);
     setLanguageSaveError(false);
+    setThemeSaveError(false);
 
     async function loadSession() {
       try {
@@ -102,6 +113,31 @@ export function App() {
     }
   }
 
+  async function changeThemePreference(selected: UserTheme) {
+    if (session.status !== "authenticated" || !csrfToken || savingTheme) return;
+    setSavingTheme(true);
+    setThemeSaveError(false);
+    try {
+      const response = await fetch("/api/v1/me/preferences/theme", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken },
+        body: JSON.stringify({ theme: selected }),
+      });
+      if (response.status === 401) {
+        setSession({ status: "anonymous" });
+        setCsrfToken(undefined);
+        return;
+      }
+      if (!response.ok) throw new Error("Could not save theme preference");
+      setSession((current) => current.status === "authenticated" && current.user.id === session.user.id
+        ? { status: "authenticated", user: { ...current.user, theme: selected } } : current);
+    } catch {
+      setThemeSaveError(true);
+    } finally {
+      setSavingTheme(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-base-200 text-base-content font-sans">
       <header className="navbar border-b border-base-300 bg-base-100 px-4 sm:px-8">
@@ -148,6 +184,16 @@ export function App() {
                 <p className="text-base-content/75">{t("setup")}</p>
                 {csrfError && <p role="alert">{t("logoutUnavailable")}</p>}
                 {languageSaveError && <p role="alert">{t("languageSaveFailed")}</p>}
+                <label className="flex flex-wrap items-center gap-3 text-sm font-medium">
+                  <span>{t("theme.label")}</span>
+                  <select className="select select-bordered w-auto" value={theme} disabled={!csrfToken || savingTheme}
+                    onChange={(event) => void changeThemePreference(event.target.value as UserTheme)}>
+                    <option value="System">{t("theme.System")}</option>
+                    <option value="Light">{t("theme.Light")}</option>
+                    <option value="Dark">{t("theme.Dark")}</option>
+                  </select>
+                </label>
+                {themeSaveError && <p role="alert">{t("theme.saveFailed")}</p>}
               </>
             )}
             {(session.status === "unavailable" || csrfError) && (
