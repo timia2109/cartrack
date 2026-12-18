@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useTranslation } from "react-i18next";
 import { ApiError, useApi, useSession } from "../api";
 import { CatalogSearchPanel } from "../CatalogSearchPanel";
+import { belongsToGeneration } from "../catalogIdentity";
 import type { CatalogModelSummary, ModelDetails } from "../CatalogModelDetailsPanel";
 import { HistoryDateFields, parseDate, toDateDraft } from "../components/HistoryDateFields";
 import { ErrorNotice } from "../components/Shared";
@@ -66,7 +67,7 @@ export function VehicleProfileEditor({ vehicle, onClose, onSaved }: { vehicle: V
       {catalog && model.data && <div className="grid sm:grid-cols-3 gap-3">
         <label className="text-sm">{t("catalogYear")}<select className="select select-bordered w-full" value={year} onChange={event => setYear(event.target.value)}><option value="">{t("unknown")}</option>{model.data.modelYears.filter(item => item.isActive || item.id === year).map(item => <option value={item.id} key={item.id}>{item.year}</option>)}</select></label>
         <label className="text-sm">{t("generation")}<select className="select select-bordered w-full" value={generation} onChange={event => { setGeneration(event.target.value); setFacelift(""); }}><option value="">{t("unknown")}</option>{model.data.identities.filter(item => item.kind === "generation" && (item.isAvailableForSelection || item.id === generation)).map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
-        <label className="text-sm">{t("facelift")}<select className="select select-bordered w-full" value={facelift} onChange={event => setFacelift(event.target.value)}><option value="">{t("unknown")}</option>{model.data.identities.filter(item => item.kind === "visual" && (item.isAvailableForSelection || item.id === facelift) && (!generation || item.parentId === generation || item.id === facelift)).map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
+        <label className="text-sm">{t("facelift")}<select className="select select-bordered w-full" value={facelift} onChange={event => setFacelift(event.target.value)}><option value="">{t("unknown")}</option>{model.data.identities.filter(item => item.kind === "visual" && (item.isAvailableForSelection || item.id === facelift) && (!generation || belongsToGeneration(model.data!.identities, item.id, generation) || item.id === facelift)).map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
       </div>}
       <HistoryDateFields label={t("firstRegistration")} value={date} onChange={setDate} today={user.today}/>
       <label className="flex flex-col gap-1 text-sm">{t("notes")}<textarea {...register("notes")} className="textarea textarea-bordered w-full"/></label>

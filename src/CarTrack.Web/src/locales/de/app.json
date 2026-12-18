@@ -285,7 +285,16 @@
     "invalid_vehicle": "Bitte prüfe die Fahrzeugdaten.",
     "vehicle_version_conflict": "Das Fahrzeug wurde zwischenzeitlich geändert. Bitte neu laden.",
     "technical_details_version_conflict": "Das technische Profil wurde geändert. Bitte neu laden.",
-    "invalid_technical_details": "Bitte prüfe die technischen Angaben."
+    "invalid_technical_details": "Bitte prüfe die technischen Angaben.",
+    "plate_required": "Ein Kennzeichen ist erforderlich.",
+    "future_driving_date": "Eine Fahrt darf nicht in der Zukunft liegen.",
+    "future_ownership_date": "Bitte prüfe den Besitzzeitraum.",
+    "future_plate_assignment_date": "Der Beginn der Zuordnung liegt in der Zukunft.",
+    "future_odometer_date": "Der Kilometerstand darf nicht in der Zukunft liegen.",
+    "invalid_driving_event": "Bitte prüfe die Fahrtdaten.",
+    "invalid_ownership_period": "Bitte prüfe die Besitzdaten.",
+    "invalid_odometer_reading": "Bitte prüfe den Kilometerstand.",
+    "invalid_plate_assignment": "Bitte prüfe die Kennzeichenzuordnung."
   },
   "warnings": {
     "registration_before_build_year": "Die Erstzulassung liegt vor dem Baujahr.",
@@ -340,5 +349,22 @@
     "dimensions": "Abmessungen",
     "weight": "Gewicht",
     "body": "Karosserie"
-  }
+  },
+  "editDrive": "Fahrt bearbeiten",
+  "editOwnership": "Besitz bearbeiten",
+  "addReading": "Kilometerstand hinzufügen",
+  "editReading": "Kilometerstand bearbeiten",
+  "odometer": "Kilometerstand (km)",
+  "readingKind": "Art der Ablesung",
+  "odometerHistory": "Kilometerstandshistorie",
+  "latestOdometer": "Letzter bekannter Stand",
+  "addAssignment": "Kennzeichenzuordnung hinzufügen",
+  "editAssignment": "Kennzeichenzuordnung bearbeiten",
+  "addObservation": "Beobachtung hinzufügen",
+  "editObservation": "Beobachtung bearbeiten",
+  "chooseKnownPlate": "Bekanntes Kennzeichen auswählen",
+  "newPlate": "Neues Kennzeichen",
+  "confirmPreviousTransition": "Wechsel vom vorherigen Zeitraum zu diesem",
+  "confirmFollowingTransition": "Wechsel von diesem zum folgenden Zeitraum",
+  "suggestOwnVehicle": "Vorschlag: Eigenes Fahrzeug"
 }

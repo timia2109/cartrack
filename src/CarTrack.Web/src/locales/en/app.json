@@ -285,7 +285,16 @@
     "invalid_vehicle": "Check the vehicle details.",
     "vehicle_version_conflict": "The vehicle changed. Reload it.",
     "technical_details_version_conflict": "The technical profile changed. Reload it.",
-    "invalid_technical_details": "Check the technical details."
+    "invalid_technical_details": "Check the technical details.",
+    "plate_required": "A license plate is required.",
+    "future_driving_date": "A drive cannot be in the future.",
+    "future_ownership_date": "Check the ownership period.",
+    "future_plate_assignment_date": "The assignment start is in the future.",
+    "future_odometer_date": "The odometer reading cannot be in the future.",
+    "invalid_driving_event": "Check the drive details.",
+    "invalid_ownership_period": "Check the ownership details.",
+    "invalid_odometer_reading": "Check the odometer reading.",
+    "invalid_plate_assignment": "Check the plate assignment."
   },
   "warnings": {
     "registration_before_build_year": "First registration predates the build year.",
@@ -340,5 +349,22 @@
     "dimensions": "Dimensions",
     "weight": "Weight",
     "body": "Body"
-  }
+  },
+  "editDrive": "Edit drive",
+  "editOwnership": "Edit ownership",
+  "addReading": "Add odometer reading",
+  "editReading": "Edit odometer reading",
+  "odometer": "Odometer (km)",
+  "readingKind": "Reading kind",
+  "odometerHistory": "Odometer history",
+  "latestOdometer": "Latest known reading",
+  "addAssignment": "Add plate assignment",
+  "editAssignment": "Edit plate assignment",
+  "addObservation": "Add observation",
+  "editObservation": "Edit observation",
+  "chooseKnownPlate": "Select known plate",
+  "newPlate": "New plate",
+  "confirmPreviousTransition": "Transition from the preceding period to this one",
+  "confirmFollowingTransition": "Transition from this period to the following one",
+  "suggestOwnVehicle": "Suggested: Own vehicle"
 }

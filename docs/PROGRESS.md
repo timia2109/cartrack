@@ -921,3 +921,8 @@ Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsäch
 - Fahrzeugdetails können mit eigener Version vollständig ergänzt, bearbeitet und wieder geleert werden. Katalogbezug, Modelljahr/Generation/Facelift, manuelle Eingaben, ISO-Datumspräzision, historische FIN-Bestätigung und technische Kategorien einschließlich Mehrfachenergieträgern. Eingabe von Leistung in kW/PS und Hubraum in cm³/Liter, Anzeige in beiden Einheiten. Unabhängige technische Detailabschnitte. Fahrzeuglöschung mit aktueller Löschvorschau und bestätigtem Papierkorb-Vorgang.
 - Bun Typecheck, alle 27 Bun-Tests einschließlich neuem Profil-/Technikbearbeitungstest mit Versionsheader, unabhängigen Profilen und PS-Umrechnung, Produktionsbuild bestanden.
 - Commit: `feat: edit vehicle and technical profiles in spa`
+
+## 18.12.2026 — Etappe 5, persönliche Historienbearbeitung
+- Fahrzeugdetail mit paginierten Fahrereignissen und Besitzzeiträumen, Editieren/Anlegen/Löschen aller Historieneinträge, Messstände je Besitzperiode und Beobachtungen je Fahrt. Besitzstatus und geplantes Ende separat, zuletzt sicher bekannter Stand, Warnungen und bestätigte Zeitwechsel. Kennzeichenidentitäten bei unveränderter Eingabe erhalten, Hauptkennzeichen explizit wählbar. Schnellerfassung schlägt bei belegtem Besitz „Eigenes Fahrzeug“ vor, ermöglicht Übergang in beide Richtungen und filtert Facelift-Stände anhand des belegten Identity-Graphen.
+- Bun Typecheck, alle 28 Bun-Tests einschließlich neuem Besitzverkauf-/Messstands-Test, Produktionsbuild bestanden.
+- Commit: `feat: edit driving ownership and plate history in spa`

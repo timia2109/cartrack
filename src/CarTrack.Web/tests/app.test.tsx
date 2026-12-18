@@ -406,8 +406,8 @@ describe("Personal vehicle views", () => {
     mockSignedIn("en", false, {
       "/api/v1/vehicles/capture": [Response.json({ vehicleId: car.id, drivingEventId: "fixture-event", ownershipPeriodId: null, warnings: [] }, { status: 201 })],
       [route]: [Response.json({ ...car, version: "fixture-version", notes: null })],
-      [`${route}/driving-events?limit=100`]: [Response.json({ events: [] })],
-      [`${route}/ownership-periods?limit=100`]: [Response.json({ periods: [] })],
+      [`${route}/driving-events?page=1&limit=25`]: [Response.json({ page: 1, limit: 25, total: 0, events: [] })],
+      [`${route}/ownership-periods?page=1&limit=25`]: [Response.json({ page: 1, limit: 25, total: 0, periods: [] })],
       [`${route}/plate-assignments`]: [Response.json([])],
       [`${route}/technical-details`]: [new Response(null, { status: 404 })],
     });
@@ -457,8 +457,8 @@ test("edits vehicle and technical profiles independently using versioned request
   const technical = { version: "technical-version", profile: { powerKw: 73.549875, energySources: [] } };
   mockSignedIn("en", false, {
     [route]: [Response.json(base), Response.json(updated), Response.json(updated), Response.json(updated)],
-    [`${route}/driving-events?limit=100`]: [Response.json({ events: [] }), Response.json({ events: [] }), Response.json({ events: [] })],
-    [`${route}/ownership-periods?limit=100`]: [Response.json({ periods: [] }), Response.json({ periods: [] }), Response.json({ periods: [] })],
+    [`${route}/driving-events?page=1&limit=25`]: [Response.json({ page: 1, limit: 25, total: 0, events: [] }), Response.json({ page: 1, limit: 25, total: 0, events: [] }), Response.json({ page: 1, limit: 25, total: 0, events: [] })],
+    [`${route}/ownership-periods?page=1&limit=25`]: [Response.json({ page: 1, limit: 25, total: 0, periods: [] }), Response.json({ page: 1, limit: 25, total: 0, periods: [] }), Response.json({ page: 1, limit: 25, total: 0, periods: [] })],
     [`${route}/plate-assignments`]: [Response.json([]), Response.json([]), Response.json([])],
     [`${route}/technical-details`]: [new Response(null, { status: 404 }), new Response(null, { status: 404 }), Response.json(technical, { status: 201 }), Response.json(technical)],
   });
@@ -480,4 +480,40 @@ test("edits vehicle and technical profiles independently using versioned request
   const tech = fetchMock.mock.calls.find(([url,options]) => url === `${route}/technical-details` && options?.method === "POST");
   expect(JSON.parse(tech?.[1]?.body as string).powerKw).toBeCloseTo(73.549875);
   expect(JSON.parse(tech?.[1]?.body as string).energySources).toEqual([]);
+});
+
+test("ends a possession period and adds an odometer reading through the vehicle history", async () => {
+  const id = "fixture-owned", route = `/api/v1/vehicles/${id}`, periodId = "fixture-ownership";
+  const vehicle = { id, version: "fixture-version", manufacturerName: "Example", modelName: "Owned", notes: null, warnings: [] };
+  const period = { id: periodId, version: "period-version", from: { year: 2020, month: 6 }, until: null, status: "Current", recordedStatus: "Current", type: "Leasing", otherDescription: null,
+    mileageKm: null, readings: [], warnings: [], transitionFromPeriodId: null, transitionOn: null, hasReversedReadings: false };
+  const ended = { ...period, status: "Ended", recordedStatus: "Ended", version: "period-version-2" };
+  const withReading = { ...ended, readings: [{ id: "fixture-reading", version: "reading-version", kind: "Return", kilometers: 12000, date: null }] };
+  const page = (row: unknown) => Response.json({ page: 1, limit: 25, total: 1, periods: [row] });
+  mockSignedIn("en", false, {
+    [route]: [Response.json(vehicle), Response.json(vehicle), Response.json(vehicle)],
+    [`${route}/ownership-periods?page=1&limit=25`]: [page(period), page(ended), page(withReading)],
+    [`${route}/ownership-periods/${periodId}`]: [Response.json(ended)],
+    [`${route}/ownership-periods/${periodId}/odometer-readings`]: [Response.json({ reading: withReading.readings[0], mileageKm: null, hasReversedReadings: false }, { status: 201 })],
+    [`${route}/driving-events?page=1&limit=25`]: [Response.json({ page: 1, limit: 25, total: 0, events: [] }), Response.json({ page: 1, limit: 25, total: 0, events: [] }), Response.json({ page: 1, limit: 25, total: 0, events: [] })],
+    [`${route}/plate-assignments`]: [Response.json([]), Response.json([]), Response.json([])],
+    [`${route}/technical-details`]: [new Response(null, { status: 404 }), new Response(null, { status: 404 }), new Response(null, { status: 404 })],
+  });
+  await renderApp("en", `/vehicles/${id}`);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit ownership" }));
+  const editor = screen.getByRole("dialog", { name: "Edit ownership" });
+  fireEvent.change(within(editor).getByRole("combobox", { name: "Ownership status" }), { target: { value: "Ended" } });
+  fireEvent.click(within(editor).getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Ended", { selector: "span" })).toBeDefined();
+  const write = fetchMock.mock.calls.find(([url,options]) => url === `${route}/ownership-periods/${periodId}` && options?.method === "PUT");
+  expect(new Headers(write?.[1]?.headers).get("If-Match")).toBe('"period-version"');
+  expect(JSON.parse(write?.[1]?.body as string)).toMatchObject({ status: "Ended", from: { year: 2020, month: 6 }, until: null });
+  fireEvent.click(screen.getByRole("button", { name: "Add odometer reading" }));
+  const reading = screen.getByRole("dialog", { name: "Add odometer reading" });
+  fireEvent.change(within(reading).getByRole("spinbutton", { name: "Odometer (km)" }), { target: { value: "12000" } });
+  fireEvent.change(within(reading).getByRole("combobox", { name: "Reading kind" }), { target: { value: "Return" } });
+  fireEvent.click(within(reading).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url,options]) => url === `${route}/ownership-periods/${periodId}/odometer-readings` && options?.method === "POST")).toBe(true));
+  const request = fetchMock.mock.calls.find(([url,options]) => url === `${route}/ownership-periods/${periodId}/odometer-readings` && options?.method === "POST");
+  expect(JSON.parse(request?.[1]?.body as string)).toEqual({ kilometers: 12000, kind: "Return", date: null });
 });

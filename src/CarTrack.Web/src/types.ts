@@ -29,3 +29,10 @@ export type Statistics = {
 };
 export const ownershipTypes = ["Ownership", "Financing", "Leasing", "CarSubscription", "CompanyCar", "LongTermRental", "FamilyVehicle", "LongTermLoan", "Other"] as const;
 export const usageTypes = ["OwnVehicle", "RentalCar", "CarSharing", "CompanyCar", "PoolVehicle", "PrivateLoan", "TestDrive", "WorkshopReplacement", "DrivingSchool", "Event", "Other"] as const;
+export type DrivingEntry = { id: string; version: string; date: HistoricalDate | null; endDate: HistoricalDate | null; distanceKm: number | null;
+  startOdometerKm: number | null; endOdometerKm: number | null; manualDistanceKm: number | null; usageType: string | null; otherUsageDescription: string | null; notes: string | null; warnings: string[] };
+export type OdometerReading = { id: string; version: string; kind: string; kilometers: number; date: HistoricalDate | null };
+export type OwnershipEntry = { id: string; version: string; from: HistoricalDate | null; until: HistoricalDate | null; status: string; recordedStatus: string;
+  type: string | null; otherDescription: string | null; transitionFromPeriodId: string | null; transitionOn: string | null; mileageKm: number | null; hasReversedReadings: boolean; readings: OdometerReading[]; warnings: string[] };
+export type PlateAssignmentEntry = { id: string; version: string; plate: Plate; validFrom: HistoricalDate; validUntil: HistoricalDate | null; isPrimary: boolean; isActive: boolean; transitionFromAssignmentId: string | null; transitionOn: string | null; warnings: string[] };
+export type PlateObservationEntry = { id: string; version: string; plate: Plate };

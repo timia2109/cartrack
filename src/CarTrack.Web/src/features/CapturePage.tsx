@@ -7,12 +7,14 @@ import { z } from "zod";
 import { CheckCircle, Plus, Search } from "lucide-react";
 import { ApiError, useApi, useSession } from "../api";
 import { CatalogSearchPanel } from "../CatalogSearchPanel";
+import { belongsToGeneration } from "../catalogIdentity";
+import { TransitionChoice } from "./HistoryRecordEditors";
 import type { CatalogModelSummary, ModelDetails } from "../CatalogModelDetailsPanel";
 import { CountrySelect } from "../components/CountrySelect";
 import { emptyDate, fromIsoDate, HistoryDateFields, parseDate, type DateDraft } from "../components/HistoryDateFields";
 import { ErrorNotice, Loading, PageTitle } from "../components/Shared";
-import { formatDate } from "../format";
-import { ownershipTypes, usageTypes, type HistoricalDate, type Plate, type VehicleSummary } from "../types";
+import { dateBounds, formatDate } from "../format";
+import { ownershipTypes, usageTypes, type HistoricalDate, type OwnershipEntry, type Plate, type VehicleSummary } from "../types";
 
 const fields = z.object({ manufacturerName: z.string().trim(), modelName: z.string().trim(), vehicleType: z.string().trim(), vin: z.string(), plate: z.string().max(128),
   modelYear: z.string(), buildYear: z.string(), manualDistanceKm: z.string(), startOdometerKm: z.string(), endOdometerKm: z.string(),
@@ -56,8 +58,8 @@ export function CapturePage({ catalogRefresh }: { catalogRefresh: number }) {
   const [confirmVin, setConfirmVin] = useState(false);
   const [confirmOverlap, setConfirmOverlap] = useState(false);
   const [confirmDistance, setConfirmDistance] = useState(false);
-  const [confirmOwnershipFrom, setConfirmOwnershipFrom] = useState<string>();
-  const [confirmPlateFrom, setConfirmPlateFrom] = useState<string>();
+  const [ownershipTransition, setOwnershipTransition] = useState<"from" | "to" | "">("");
+  const [plateTransition, setPlateTransition] = useState<"from" | "to" | "">("");
   const [validationError, setValidationError] = useState<string>();
   const { register, handleSubmit, watch, setValue, getValues } = useForm<Form>({ defaultValues: {
     manufacturerName: model?.manufacturer ?? "", modelName: model?.name ?? "", vehicleType: model?.vehicleType ?? "", vin: "", plate: "", modelYear: "", buildYear: "",
@@ -65,6 +67,20 @@ export function CapturePage({ catalogRefresh }: { catalogRefresh: number }) {
   }});
   const details = useQuery({ queryKey: ["catalog-model", model?.id], enabled: !!model,
     queryFn: ({ signal }) => api.get<ModelDetails>(`/api/v1/catalog/models/${model!.id}`, signal) });
+  const ownershipHint = useQuery({ queryKey: ["capture-ownership-hint", existing?.id], enabled: !!existing && mode === "driving",
+    queryFn: ({ signal }) => api.get<{ periods: OwnershipEntry[] }>(`/api/v1/vehicles/${existing!.id}/ownership-periods?page=1&limit=100`, signal) });
+  const suggestsOwnVehicle = (() => {
+    try {
+      const start = parseDate(date), end = parseDate(endDate) ?? start;
+      if (!start || !end || !ownershipHint.data) return false;
+      const [earliest] = dateBounds(start), [,latest] = dateBounds(end);
+      const today = parseDate(fromIsoDate(user.today));
+      return ownershipHint.data.periods.some(period => {
+        if (today && start.year === today.year && start.month === today.month && start.day === today.day && latest === earliest && period.status === "Current") return true;
+        return !!period.from && dateBounds(period.from)[1] <= earliest && (period.until ? dateBounds(period.until)[0] >= latest : period.recordedStatus === "Current");
+      });
+    } catch { return false; }
+  })();
   const candidates = useMutation({ mutationFn: async () => {
     const form = getValues();
     return (await api.request<Lookup>("/api/v1/vehicles/lookup", { method: "POST", body: { vin: form.vin || null, plate: form.plate || null, countryCode: country, date: parseDate(date) } })).data;
@@ -82,10 +98,10 @@ export function CapturePage({ catalogRefresh }: { catalogRefresh: number }) {
     setValue("manufacturerName", selected.manufacturer); setValue("modelName", selected.name); setValue("vehicleType", selected.vehicleType);
   }
   function selectExisting(vehicle: VehicleSummary, candidate?: Candidate) {
-    setExisting(vehicle); setModel(undefined); setPlateId(candidate?.plate.id);
+    setExisting(vehicle); setModel(undefined); setPlateId(candidate?.plate.id); setConfirmOverlap(false); setOwnershipTransition(""); setPlateTransition("");
   }
   function changeMode(value: "driving" | "ownership") { setMode(value); setPlateMode(value === "driving" ? "observation" : "assignment"); setValidationError(undefined); }
-  function resetLookup() { setPlateId(undefined); candidates.reset(); }
+  function resetLookup() { setPlateId(undefined); setPlateTransition(""); candidates.reset(); }
   function submit(form: Form) {
     setValidationError(undefined);
     try {
@@ -100,22 +116,22 @@ export function CapturePage({ catalogRefresh }: { catalogRefresh: number }) {
         manualDistanceKm: optionalNumber(parsed.manualDistanceKm), usageType: parsed.usageType || null, otherUsageDescription: parsed.usageType === "Other" ? parsed.otherDescription || null : null, notes: parsed.notes || null,
         confirmOverlap, confirmManualReplacement: confirmDistance } : null;
       const ownership = mode === "ownership" ? { from: start, until: end, status: parsed.ownershipStatus, type: parsed.ownershipType || null,
-        otherDescription: parsed.ownershipType === "Other" ? parsed.otherDescription || null : null, confirmTransitionFromPeriodId: confirmOwnershipFrom ?? null } : null;
+        otherDescription: parsed.ownershipType === "Other" ? parsed.otherDescription || null : null, confirmTransitionFromPeriodId: ownershipTransition === "from" ? failure?.conflictingPeriodId : null, confirmTransitionToPeriodId: ownershipTransition === "to" ? failure?.conflictingPeriodId : null } : null;
       const assignmentStart = plate && plateMode === "assignment" ? parseDate(validFrom) : null;
       if (plate && plateMode === "assignment" && !assignmentStart) throw new Error("plate_assignment_start_required");
-      const assignment = plate && plateMode === "assignment" ? { plate, validFrom: assignmentStart, validUntil: parseDate(validUntil), isPrimary: primary, confirmTransitionFromAssignmentId: confirmPlateFrom ?? null } : null;
+      const assignment = plate && plateMode === "assignment" ? { plate, validFrom: assignmentStart, validUntil: parseDate(validUntil), isPrimary: primary, confirmTransitionFromAssignmentId: plateTransition === "from" ? failure?.conflictingAssignmentId : null, confirmTransitionToAssignmentId: plateTransition === "to" ? failure?.conflictingAssignmentId : null } : null;
       saved.mutate({ existingVehicleId: existing?.id ?? null, newVehicle, driving, ownership, assignment, observation: plateMode === "observation" ? plate : null });
     } catch (error) { setValidationError(error instanceof z.ZodError ? "invalid_vehicle_capture" : error instanceof Error ? error.message : "invalid_vehicle_capture"); }
   }
   const failure = saved.error instanceof ApiError ? saved.error.problem : undefined;
-  function label(name: keyof Form, title: string, type = "text") { return <label className="flex flex-col gap-1 text-sm font-medium">{title}<input {...register(name)} className="input input-bordered w-full" type={type} min={type === "number" ? 0 : undefined} step={type === "number" ? "any" : undefined}/></label>; }
+  function label(name: keyof Form, title: string, type = "text") { return <label className="flex flex-col gap-1 text-sm font-medium">{title}<input {...register(name)} className="input input-bordered w-full" type={type} min={type === "number" ? 0 : undefined} step={type === "number" ? "any" : undefined} readOnly={!!model && ["manufacturerName", "modelName", "vehicleType"].includes(name)}/></label>; }
   function select(name: "usageType" | "ownershipType" | "ownershipStatus", title: string, options: readonly string[], prefix: string, nullable = true) { return <label className="flex flex-col gap-1 text-sm font-medium">{title}<select {...register(name)} className="select select-bordered w-full">{nullable && <option value="">{t("unknown")}</option>}{options.map(value => <option value={value} key={value}>{t(`${prefix}.${value}`)}</option>)}</select></label>; }
   return <>
     <PageTitle title={t("capture")}/>
     <form onSubmit={handleSubmit(submit)} className="space-y-5 max-w-4xl">
       <div className="join" role="group" aria-label={t("captureMode")}><button type="button" aria-pressed={mode === "driving"} className={`join-item btn ${mode === "driving" ? "btn-primary" : "btn-ghost border-base-300"}`} onClick={() => changeMode("driving")}>{t("driving")}</button><button type="button" aria-pressed={mode === "ownership"} className={`join-item btn ${mode === "ownership" ? "btn-primary" : "btn-ghost border-base-300"}`} onClick={() => changeMode("ownership")}>{t("ownership")}</button></div>
       <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5 space-y-4">
-        <h2 className="text-lg font-semibold">{t("captureWhen")}</h2><div className="grid sm:grid-cols-2 gap-3"><HistoryDateFields label={t(mode === "driving" ? "date" : "from")} value={date} onChange={setDate} today={user.today}/><HistoryDateFields label={t(mode === "driving" ? "endDate" : "until")} value={endDate} onChange={setEndDate} today={user.today}/></div>
+        <h2 className="text-lg font-semibold">{t("captureWhen")}</h2><div className="grid sm:grid-cols-2 gap-3"><HistoryDateFields label={t(mode === "driving" ? "date" : "from")} value={date} onChange={value => { setDate(value); setConfirmOverlap(false); setOwnershipTransition(""); candidates.reset(); }} today={user.today}/><HistoryDateFields label={t(mode === "driving" ? "endDate" : "until")} value={endDate} onChange={value => { setEndDate(value); setConfirmOverlap(false); setOwnershipTransition(""); }} today={user.today}/></div>
       </section>
       <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5 space-y-4">
         <h2 className="text-lg font-semibold">{t("identifyVehicle")}</h2>
@@ -136,25 +152,25 @@ export function CapturePage({ catalogRefresh }: { catalogRefresh: number }) {
           {model && details.data && <div className="grid sm:grid-cols-3 gap-3">
             <label className="flex flex-col gap-1 text-sm">{t("catalogYear")}<select className="select select-bordered w-full" value={catalogYear} onChange={event => setCatalogYear(event.target.value)}><option value="">{t("unknown")}</option>{details.data.modelYears.filter(year => year.isActive).map(year => <option value={year.id} key={year.id}>{year.year}</option>)}</select></label>
             <label className="flex flex-col gap-1 text-sm">{t("generation")}<select className="select select-bordered w-full" value={generation} onChange={event => { setGeneration(event.target.value); setFacelift(""); }}><option value="">{t("unknown")}</option>{matchingIdentities.filter(identity => identity.kind === "generation").map(identity => <option value={identity.id} key={identity.id}>{identity.name}</option>)}</select></label>
-            <label className="flex flex-col gap-1 text-sm">{t("facelift")}<select className="select select-bordered w-full" value={facelift} onChange={event => setFacelift(event.target.value)}><option value="">{t("unknown")}</option>{matchingIdentities.filter(identity => identity.kind === "visual" && (!generation || identity.parentId === generation)).map(identity => <option value={identity.id} key={identity.id}>{identity.name}</option>)}</select></label>
+            <label className="flex flex-col gap-1 text-sm">{t("facelift")}<select className="select select-bordered w-full" value={facelift} onChange={event => setFacelift(event.target.value)}><option value="">{t("unknown")}</option>{matchingIdentities.filter(identity => identity.kind === "visual" && (!generation || belongsToGeneration(details.data!.identities, identity.id, generation))).map(identity => <option value={identity.id} key={identity.id}>{identity.name}</option>)}</select></label>
           </div>}
           {historicalVin && <label className="flex gap-2 items-center text-sm"><input className="checkbox checkbox-primary" type="checkbox" checked={confirmVin} onChange={event => setConfirmVin(event.target.checked)}/>{t("confirmHistoricalVin")}</label>}
         </>}
       </section>
       <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5 space-y-4"><h2 className="text-lg font-semibold">{t(mode === "driving" ? "driving" : "ownership")}</h2>
         <div className="grid sm:grid-cols-2 gap-3">{mode === "driving" ? <>{select("usageType", t("usageType"), usageTypes, "usageTypes")}{label("manualDistanceKm", t("manualDistance"), "number")}{label("startOdometerKm", t("startOdometer"), "number")}{label("endOdometerKm", t("endOdometer"), "number")}</> : <>{select("ownershipStatus", t("ownershipStatus"), ["Current", "Ended"], "status", false)}{select("ownershipType", t("ownershipType"), ownershipTypes, "ownershipTypes")}</>}
-          {watch(mode === "driving" ? "usageType" : "ownershipType") === "Other" && label("otherDescription", t("otherDescription"))}{mode === "driving" && <label className="flex flex-col gap-1 text-sm sm:col-span-2">{t("notes")}<textarea {...register("notes")} className="textarea textarea-bordered w-full"/></label>}</div>
+          {mode === "driving" && suggestsOwnVehicle && !watch("usageType") && <button className="btn btn-outline btn-sm self-end" type="button" onClick={() => setValue("usageType", "OwnVehicle")}>{t("suggestOwnVehicle")}</button>}{watch(mode === "driving" ? "usageType" : "ownershipType") === "Other" && label("otherDescription", t("otherDescription"))}{mode === "driving" && <label className="flex flex-col gap-1 text-sm sm:col-span-2">{t("notes")}<textarea {...register("notes")} className="textarea textarea-bordered w-full"/></label>}</div>
       </section>
       {plateValue.trim() && <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5 space-y-3"><h2 className="text-lg font-semibold">{t("plate")}</h2><label className="flex flex-col gap-1 text-sm">{t("plateUsage")}<select className="select select-bordered w-full" value={plateMode} onChange={event => setPlateMode(event.target.value as typeof plateMode)}>{mode === "driving" && <option value="observation">{t("plateObservation")}</option>}<option value="assignment">{t("plateAssignment")}</option><option value="none">{t("omitPlate")}</option></select></label>
-        {plateMode === "assignment" && <><div className="grid sm:grid-cols-2 gap-3"><HistoryDateFields label={t("validFrom")} value={validFrom} onChange={setValidFrom} today={user.today}/><HistoryDateFields label={t("validUntil")} value={validUntil} onChange={setValidUntil} today={user.today}/></div><label className="flex gap-2 items-center"><input type="checkbox" className="checkbox" checked={primary} onChange={event => setPrimary(event.target.checked)}/>{t("mainPlate")}</label></>}
+        {plateMode === "assignment" && <><div className="grid sm:grid-cols-2 gap-3"><HistoryDateFields label={t("validFrom")} value={validFrom} onChange={value => { setValidFrom(value); setPlateTransition(""); }} today={user.today}/><HistoryDateFields label={t("validUntil")} value={validUntil} onChange={value => { setValidUntil(value); setPlateTransition(""); }} today={user.today}/></div><label className="flex gap-2 items-center"><input type="checkbox" className="checkbox" checked={primary} onChange={event => setPrimary(event.target.checked)}/>{t("mainPlate")}</label></>}
       </section>}
       {validationError && <p role="alert" className="alert alert-error">{t(`errors.${validationError}`, { defaultValue: t("error") })}</p>}
       {saved.isError && <ErrorNotice error={saved.error}/>}
       {failure?.existingVehicleId && <button type="button" className="btn btn-outline" onClick={async () => { try { selectExisting(await api.get<VehicleSummary>(`/api/v1/vehicles/${failure.existingVehicleId}`)); saved.reset(); } catch { setValidationError("invalid_vehicle_capture"); } }}>{t("useExistingVehicle")}</button>}
       {failure?.code === "driving_overlap_confirmation_required" && <label className="flex items-center gap-2"><input type="checkbox" className="checkbox" checked={confirmOverlap} onChange={event => setConfirmOverlap(event.target.checked)}/>{t("confirmOverlap")}</label>}
       {failure?.code === "manual_distance_replacement_required" && <label className="flex items-center gap-2"><input type="checkbox" className="checkbox" checked={confirmDistance} onChange={event => setConfirmDistance(event.target.checked)}/>{t("confirmManualReplacement")}</label>}
-      {failure?.code === "ownership_transition_confirmation_required" && failure.conflictingPeriodId && <label className="flex items-center gap-2"><input type="checkbox" className="checkbox" checked={!!confirmOwnershipFrom} onChange={event => setConfirmOwnershipFrom(event.target.checked ? failure.conflictingPeriodId : undefined)}/>{t("confirmTransition")}</label>}
-      {failure?.code === "plate_transition_confirmation_required" && failure.conflictingAssignmentId && <label className="flex items-center gap-2"><input type="checkbox" className="checkbox" checked={!!confirmPlateFrom} onChange={event => setConfirmPlateFrom(event.target.checked ? failure.conflictingAssignmentId : undefined)}/>{t("confirmTransition")}</label>}
+      {failure?.code === "ownership_transition_confirmation_required" && failure.conflictingPeriodId && <TransitionChoice value={ownershipTransition} setValue={setOwnershipTransition}/>}
+      {failure?.code === "plate_transition_confirmation_required" && failure.conflictingAssignmentId && <TransitionChoice value={plateTransition} setValue={setPlateTransition}/>}
       <div className="flex justify-end"><button type="submit" className="btn btn-primary" disabled={!csrfToken || saved.isPending}><Plus size={19}/>{saved.isPending ? t("saving") : t("save")}</button></div>
     </form>
   </>;
