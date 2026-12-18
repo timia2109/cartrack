@@ -120,6 +120,101 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         await AssertContainerBuildStatusAsync(replacementClient);
     }
 
+    [Fact(Skip = "Build the local application image and set CARTRACK_TEST_APP_IMAGE to test native image processing.",
+        SkipUnless = nameof(HasBuiltCarTrackImage))]
+    public async Task ActualContainerProcessesPrivateImagesAndEnforcesOwnershipAndVersions()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var loginHost = CreateHost(connectionString, new TestClock(), developmentHttp: true);
+        using var ownerBrowser = CreateBrowserClient(loginHost, new Uri(KeycloakFixture.DevelopmentPublicUrl));
+        using var otherBrowser = CreateBrowserClient(loginHost, new Uri(KeycloakFixture.DevelopmentPublicUrl));
+        using var ownerLogin = await LoginAsync(ownerBrowser, "basic");
+        using var otherLogin = await LoginAsync(otherBrowser, "administrator");
+        Assert.Equal(HttpStatusCode.Redirect, ownerLogin.Callback.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, otherLogin.Callback.StatusCode);
+        await using var container = CreateApplicationContainer(Environment.GetEnvironmentVariable("CARTRACK_TEST_APP_IMAGE")!,
+            PostgresFixture.GetContainerConnectionString(connectionString));
+        await container.StartAsync(CancellationToken);
+        // Development HTTP uses a separate cookie name from production.
+        static string DevelopmentCookie(HttpResponseMessage callback) => callback.Headers.GetValues("Set-Cookie")
+            .Single(value => value.StartsWith("CarTrack.Dev.Session=", StringComparison.Ordinal)).Split(';')[0];
+        using var owner = CreateContainerClient(container, DevelopmentCookie(ownerLogin.Callback));
+        using var other = CreateContainerClient(container, DevelopmentCookie(otherLogin.Callback));
+        async Task<string> AddCsrfAsync(HttpClient client)
+        {
+            using var csrfResponse = await client.GetAsync("/auth/csrf", CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, csrfResponse.StatusCode);
+            var cookie = csrfResponse.Headers.GetValues("Set-Cookie")
+                .Single(value => value.StartsWith("CarTrack.Dev.Antiforgery=", StringComparison.Ordinal)).Split(';')[0];
+            var session = Assert.Single(client.DefaultRequestHeaders.GetValues("Cookie"));
+            client.DefaultRequestHeaders.Remove("Cookie");
+            client.DefaultRequestHeaders.Add("Cookie", $"{session}; {cookie}");
+            return (await csrfResponse.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("requestToken").GetString()!;
+        }
+        var csrf = await AddCsrfAsync(owner);
+        var otherCsrf = await AddCsrfAsync(other);
+        using var created = await WriteVehicleAsync(owner, HttpMethod.Post, "/api/v1/vehicles",
+            new { manufacturerName = "Example", modelName = "Image fixture" }, csrf);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var vehicleId = (await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("id").GetGuid();
+        var route = $"/api/v1/vehicles/{vehicleId}/images";
+        async Task<HttpResponseMessage> UploadAsync(HttpClient client, string filename, string? token)
+        {
+            var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "VehicleImages", filename), CancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, route + "/upload") { Content = new ByteArrayContent(bytes) };
+            request.Content.Headers.ContentType = new("application/octet-stream");
+            if (token is not null) request.Headers.Add("X-CSRF-TOKEN", token);
+            return await client.SendAsync(request, CancellationToken);
+        }
+        using (var missing = await UploadAsync(owner, "fixture.jpg", null))
+            Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        using (var foreign = await UploadAsync(other, "fixture.jpg", otherCsrf))
+            Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        using (var oversized = await UploadAsync(owner, "oversized.png", csrf))
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, oversized.StatusCode);
+        var images = new List<(Guid Id, string Version)>();
+        foreach (var filename in new[] { "fixture.jpg", "fixture.png", "fixture.webp", "fixture.heic", "orientation-gps.jpg" })
+        {
+            using var uploaded = await UploadAsync(owner, filename, csrf);
+            Assert.Equal(HttpStatusCode.Created, uploaded.StatusCode);
+            var info = await uploaded.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal("Upload", info.GetProperty("source").GetString());
+            if (filename == "orientation-gps.jpg")
+                Assert.True(info.GetProperty("height").GetInt32() > info.GetProperty("width").GetInt32());
+            var imageId = info.GetProperty("id").GetGuid();
+            images.Add((imageId, uploaded.Headers.ETag!.Tag));
+            foreach (var suffix in new[] { "", "?thumbnail=true" })
+            {
+                using var content = await owner.GetAsync($"{route}/{imageId}/content{suffix}", CancellationToken);
+                Assert.Equal(HttpStatusCode.OK, content.StatusCode);
+                Assert.Equal("image/webp", content.Content.Headers.ContentType!.MediaType);
+                Assert.True(content.Headers.CacheControl!.NoStore);
+                var output = await content.Content.ReadAsByteArrayAsync(CancellationToken);
+                Assert.Equal("RIFF", System.Text.Encoding.ASCII.GetString(output, 0, 4));
+                Assert.Equal("WEBP", System.Text.Encoding.ASCII.GetString(output, 8, 4));
+                Assert.DoesNotContain("Exif", System.Text.Encoding.ASCII.GetString(output));
+            }
+            using var readForeign = await other.GetAsync($"{route}/{imageId}/content", CancellationToken);
+            Assert.Equal(HttpStatusCode.NotFound, readForeign.StatusCode);
+        }
+        using (var foreignGallery = await other.GetAsync(route, CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, foreignGallery.StatusCode);
+        var gallery = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
+        Assert.Equal(images[0].Id, gallery.GetProperty("mainImageId").GetGuid());
+        var selected = images[^1];
+        using var primary = await WriteVehicleAsync(owner, HttpMethod.Put, $"{route}/{selected.Id}/primary", new { isPrimary = true }, csrf, selected.Version);
+        Assert.Equal(HttpStatusCode.OK, primary.StatusCode);
+        gallery = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
+        Assert.Equal(selected.Id, gallery.GetProperty("mainImageId").GetGuid());
+        using (var stale = await WriteVehicleAsync(owner, HttpMethod.Delete, $"{route}/{selected.Id}", null, csrf, selected.Version))
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        using (var removed = await WriteVehicleAsync(owner, HttpMethod.Delete, $"{route}/{selected.Id}", null, csrf, primary.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        gallery = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
+        Assert.Equal(images[0].Id, gallery.GetProperty("mainImageId").GetGuid());
+        Assert.Equal(4, gallery.GetProperty("images").GetArrayLength());
+    }
+
     private static async Task AssertContainerBuildStatusAsync(HttpClient client)
     {
         using var response = await client.GetAsync("/api/v1/admin/status", CancellationToken);
@@ -1230,10 +1325,10 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
     }
 
-    private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,
+    private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object? profile,
         string? csrf, string? version = null)
     {
-        using var request = new HttpRequestMessage(method, route) { Content = JsonContent.Create(profile) };
+        using var request = new HttpRequestMessage(method, route) { Content = profile is null ? null : JsonContent.Create(profile) };
         if (csrf is not null)
             request.Headers.Add("X-CSRF-TOKEN", csrf);
         if (version is not null)

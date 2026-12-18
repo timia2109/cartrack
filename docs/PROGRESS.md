@@ -941,3 +941,8 @@ Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsäch
 - Migration 15 legt private Bildzuordnungen mit Eigentümer-FK und WebP-/Thumbnail-Daten sowie deduplizierte öffentliche Bildinhalte an. Öffentliche Zuordnungen behalten eigene vollständige Attribution. Eindeutiger expliziter Hauptbildindex je Fahrzeug. Papierkorb-Vorschau enthält Bildanzahl und Versionen; endgültige Löschung bereinigt gemeinsam genutzte Inhalte erst nach Entfernen der letzten Referenz.
 - Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen, Docker-Build und alle 322 .NET-Tests einschließlich realer PostgreSQL-Prüfungen für Eigentümer-FK, Hauptbildindex und gemeinsame Inhalte bestanden. Bun Typecheck, 29 Tests und Produktionsbuild bestanden.
 - Commit: `feat: persist private and attributed vehicle images`
+
+## 18.12.2026 — Etappe 6, private Bild-API
+- Authentifizierte Galerie mit getrenntem WebP-/Thumbnail-Abruf, ohne HTTP-Cache. Rohbyte-Upload mit Größen-, Zeit-, Kapazitäts- und Parallelitätsgrenzen, CSRF, Fahrzeug-Eigentümerprüfung und finaler Kapazitätskontrolle unter Fahrzeugsperre. Versionsgeschütztes Setzen/Entfernen eines Hauptbildes und Löschen einzelner Bilder. Das zuerst gespeicherte eigene Foto wird ohne explizites Hauptbild bevorzugt.
+- Release-Build (0 Warnungen, 0 Fehler), echtes Application-Image inklusive libvips gebaut. Gezielter echter Keycloak-/PostgreSQL-/Container-Test für JPEG/PNG/WebP/HEIC, EXIF-Orientierung und Metadatenentfernung, Pixelgrenze, fehlendes CSRF, fremden Admin, Hauptbildwechsel und veraltete Löschversion bestanden. Anschließender Gesamtlauf: alle 323 .NET-Tests bestanden.
+- Commit: `feat: expose private vehicle image gallery api`

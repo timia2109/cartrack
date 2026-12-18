@@ -1,5 +1,6 @@
 using CarTrack.Application.Catalog;
 using CarTrack.Application.History;
+using CarTrack.Application.Images;
 using CarTrack.Application.Plates;
 using CarTrack.Application.RecycleBin;
 using CarTrack.Application.Statistics;
@@ -7,6 +8,7 @@ using CarTrack.Application.Users;
 using CarTrack.Application.Vehicles;
 using CarTrack.Infrastructure.Persistence.Catalog;
 using CarTrack.Infrastructure.Persistence.History;
+using CarTrack.Infrastructure.Persistence.Images;
 using CarTrack.Infrastructure.Persistence.Plates;
 using CarTrack.Infrastructure.Persistence.RecycleBin;
 using CarTrack.Infrastructure.Persistence.Statistics;
@@ -39,6 +41,7 @@ public static class DatabaseConfiguration
         services.AddScoped<IUserPreferences, PostgresUserPreferences>();
         services.AddScoped<IUserCatalogTypePreferences, PostgresUserCatalogTypePreferences>();
         services.AddScoped<IVehicleStore, PostgresVehicleStore>();
+        services.AddScoped<IVehicleImageStore, PostgresVehicleImageStore>();
         services.AddScoped<IVehicleLookupStore, PostgresVehicleLookupStore>();
         services.AddScoped<IPrivateVehicleSearch, PostgresPrivateVehicleSearch>();
         services.AddScoped<IRecycleBinStore, PostgresRecycleBinStore>();

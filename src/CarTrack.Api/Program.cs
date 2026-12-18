@@ -6,6 +6,8 @@ using CarTrack.Api.Endpoints;
 using CarTrack.Api.Errors;
 using CarTrack.Api.Health;
 using CarTrack.Api.History;
+using CarTrack.Api.Images;
+using CarTrack.Domain.Images;
 using CarTrack.Api.RecycleBin;
 using CarTrack.Application.Authentication;
 using CarTrack.Infrastructure.Persistence;
@@ -32,6 +34,7 @@ builder.Logging.AddFilter("Npgsql", LogLevel.None);
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<VehicleImageSource>(allowIntegerValues: false));
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<PowertrainType>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<EnergySource>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<TransmissionType>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
@@ -58,6 +61,7 @@ builder.Services.AddOptions<DatabaseOptions>()
 builder.Services.AddCarTrackAuthentication(builder.Configuration);
 builder.Services.AddCarTrackCatalog(builder.Configuration);
 builder.Services.AddCarTrackHistory(builder.Configuration);
+builder.Services.AddCarTrackImages(builder.Configuration);
 builder.Services.AddCarTrackRecycleBin(builder.Configuration);
 builder.Services.AddHostedService<DatabaseMigrationService>();
 builder.Services.AddHostedService<CatalogSyncBackgroundService>();
@@ -89,6 +93,7 @@ app.MapAuthenticationEndpoints();
 app.MapAdminEndpoints();
 app.MapCatalogEndpoints();
 app.MapVehicleEndpoints();
+app.MapVehicleImageEndpoints();
 app.MapVehicleTechnicalDetailsEndpoints();
 app.MapVehicleLookupEndpoints();
 app.MapVehicleCaptureEndpoints();

@@ -10,6 +10,7 @@ public sealed class VehicleImageOptions
     public long MaxInputPixels { get; set; } = 64_000_000;
     public int MaxConcurrentProcessing { get; set; } = 2;
     public TimeSpan ProcessingTimeout { get; set; } = TimeSpan.FromSeconds(15);
+    public TimeSpan UploadTimeout { get; set; } = TimeSpan.FromMinutes(2);
     public string? WikimediaContact { get; set; }
 }
 
