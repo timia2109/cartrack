@@ -787,5 +787,10 @@
 - Bun TypeScript-Typecheck, alle 22 Frontend-Tests (zwei neue Fälle) und Produktionsbuild bestanden. Tests prüfen 300-ms-Verzögerung mit schnellem Folgebegriff, nur die aktuelle Anfrage, Detail-/Beleganzeige sowie Aktualisierung auf leere Trefferliste nach Typ-Abwahl. Private Fahrzeugerfassung und Integration der Suche in die Schnellaufnahme folgen.
 - Commit: `feat: add live catalog search interface`
 
+## 18.12.2026 — Etappe 4, bestätigte Regeln zur Fahrstrecke
+- Domain-Wert `DrivingDistance` berechnet die bekannte Strecke aus plausiblen Start-/Endständen oder aus einer eingegebenen manuellen Distanz. Ein bestätigter Wechsel von der manuellen Distanz zu Tachoständen entfernt die alte Distanz dauerhaft; bei später fehlenden Ständen bleibt die Strecke unbekannt. Rückläufige Tachostände bleiben mit Warnkennzeichen und gegebenenfalls separater manueller Distanz verfügbar. Negative Werte abgewiesen, null und 0 km bleiben verschieden.
+- Release-Build der gesamten Solution (0 Warnungen, 0 Fehler), alle 46 Unit-Tests einschließlich drei neuer Fälle bestanden. Die neue Regel ist unabhängig von Datenbank/Persistenz; die private Fahrereignis-Implementierung folgt.
+- Commit: `feat: enforce manual driving distance replacement rules`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
