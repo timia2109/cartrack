@@ -2,6 +2,8 @@ import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 import de from "./locales/de/common.json";
 import en from "./locales/en/common.json";
+import deApp from "./locales/de/app.json";
+import enApp from "./locales/en/app.json";
 
 export type AppLanguage = "de" | "en";
 
@@ -23,10 +25,10 @@ export async function initializeI18n(language: AppLanguage) {
     fallbackLng: "en",
     supportedLngs: ["de", "en"],
     defaultNS: "common",
-    ns: ["common"],
+    ns: ["common", "app"],
     resources: {
-      de: { common: de },
-      en: { common: en },
+      de: { common: de, app: deApp },
+      en: { common: en, app: enApp },
     },
     interpolation: { escapeValue: false },
   });

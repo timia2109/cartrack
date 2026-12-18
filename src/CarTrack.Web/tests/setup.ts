@@ -6,7 +6,7 @@ const nativeNetworking = Object.fromEntries(
   ["fetch", "Request", "Response", "Headers", "URL", "URLSearchParams", "AbortController", "AbortSignal", "ReadableStream"]
     .map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)!]),
 );
-GlobalRegistrator.register();
+GlobalRegistrator.register({ url: "https://cartrack.example.invalid/" });
 Object.defineProperties(globalThis, nativeNetworking);
 
 const { cleanup } = await import("@testing-library/react");

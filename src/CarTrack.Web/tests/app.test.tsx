@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { App } from "../src/App";
 import { initializeI18n, resolveLanguage } from "../src/i18n";
@@ -13,14 +13,28 @@ const emptyCatalog = {
   lastSuccessfulCheckAt: null, lastCheckedAt: null, missingEvidenceSources: 0, licenseUrl: null,
 };
 
+const emptyStatistics = {
+  totals: { vehicles: 0, drivenVehicles: 0, manufacturers: 0, models: 0, currentVehicles: 0, formerVehicles: 0, drivingEvents: 0,
+    personalDistanceKm: null, knownDistanceEvents: 0, unavailableDistanceEvents: 0, personalDistanceEstimated: false,
+    ownershipMileageKm: null, knownMileagePeriods: 0, unavailableMileagePeriods: 0, ownershipMileageEstimated: false,
+    averageOwnershipDays: null, knownDurationPeriods: 0, totalOwnershipDays: null },
+  distributions: { manufacturers: [], vehicleTypes: [], powertrains: [], energySources: [], transmissions: [] },
+  records: {}, years: [], options: { manufacturers: [], vehicleTypes: [], firstYear: null, lastYear: null },
+};
+
 function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<string, Response[]> = {}, theme = "System") {
   fetchMock.mockImplementation(Object.assign(async (input: RequestInfo | URL) => {
     const path = String(input);
     const queued = responses[path]?.shift();
     if (queued) return queued;
     switch (path) {
-      case "/api/v1/me": return Response.json({ id: "fixture", displayName: "Example", language, theme, isAdmin });
+      case "/api/v1/me": return Response.json({ id: "fixture", displayName: "Example", language, theme, isAdmin, today: "2026-12-18", defaultPlateCountryCode: null });
       case "/auth/csrf": return Response.json({ requestToken: "fictional-request-token" });
+      case "/api/v1/statistics": return Response.json(emptyStatistics);
+      case "/api/v1/history?page=1&limit=5": return Response.json({ page: 1, limit: 5, total: 0, entries: [] });
+      case "/api/v1/reference/countries": return Response.json(["DE", "FR", "US"]);
+      case "/api/v1/garage?current=true&page=1&limit=24": return Response.json({ page: 1, limit: 24, total: 0, vehicles: [] });
+      case "/api/v1/vehicles?page=1&limit=24": return Response.json({ page: 1, limit: 24, total: 0, vehicles: [] });
       case "/api/v1/catalog/status": return Response.json(emptyCatalog);
       case "/api/v1/me/preferences/vehicle-types": return Response.json([]);
       case "/api/v1/admin/status": return Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" });
@@ -30,7 +44,8 @@ function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<
   }, { preconnect: globalThis.fetch.preconnect }));
 }
 
-async function renderApp(language: "de" | "en" = "de") {
+async function renderApp(language: "de" | "en" = "de", path = "/") {
+  window.history.replaceState({}, "", path);
   const i18n = await initializeI18n(language);
   await act(async () => {
     render(
@@ -106,7 +121,7 @@ describe("Catalog vehicle type preferences", () => {
       [path]: [Response.json([{ id: "fixture-motorcycle", externalId: 1, name: "Motorcycle", enabled: true }])],
       [`${path}/fixture-motorcycle`]: [new Response(null, { status: 204 })],
     });
-    await renderApp();
+    await renderApp("de", "/settings");
     const checkbox = await screen.findByRole("checkbox", { name: "Motorrad" }) as HTMLInputElement;
     expect(checkbox.checked).toBe(true);
     await waitFor(() => expect(checkbox.disabled).toBe(false));
@@ -132,7 +147,7 @@ describe("Catalog search UI", () => {
         evidence: [{ id: "fixture-evidence", externalSourceId: "fixture-missing", url: "https://example.invalid/evidence", hasSourceMetadata: false, source: null }],
       })],
     });
-    await renderApp("en");
+    await renderApp("en", "/settings");
     const search = screen.getByRole("searchbox", { name: "Manufacturer or model" });
     fireEvent.change(search, { target: { value: "ra" } });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
@@ -155,7 +170,7 @@ describe("Catalog search UI", () => {
       [`${typesPath}/fixture-type`]: [new Response(null, { status: 204 })],
       [firstSearch]: [Response.json({ page: 1, limit: 25, total: 1, models: [model] }), Response.json({ page: 1, limit: 25, total: 0, models: [] })],
     });
-    await renderApp("en");
+    await renderApp("en", "/settings");
     fireEvent.change(screen.getByRole("searchbox", { name: "Manufacturer or model" }), { target: { value: "raven" } });
     expect(await screen.findByText("Fiktiv Raven")).toBeDefined();
     fireEvent.click(screen.getByRole("checkbox", { name: "Passenger car" }));
@@ -231,7 +246,7 @@ describe("Session UI", () => {
 describe("Theme preference", () => {
   test("loads the personal theme and switches back to the automatic system theme only after saving", async () => {
     mockSignedIn("en", false, { "/api/v1/me/preferences/theme": [new Response(null, { status: 204 })] }, "Dark");
-    await renderApp("en");
+    await renderApp("en", "/settings");
     expect(document.documentElement.dataset.theme).toBe("dark");
     const select = screen.getByRole("combobox", { name: "Theme" }) as HTMLSelectElement;
     await waitFor(() => expect(select.disabled).toBe(false));
@@ -245,7 +260,7 @@ describe("Theme preference", () => {
 
   test("keeps the previous theme if saving fails", async () => {
     mockSignedIn("de", false, { "/api/v1/me/preferences/theme": [new Response(null, { status: 400 })] }, "Light");
-    await renderApp();
+    await renderApp("de", "/settings");
     fireEvent.change(screen.getByRole("combobox", { name: "Design" }), { target: { value: "Dark" } });
     expect(await screen.findByText("Die Designeinstellung konnte nicht gespeichert werden.")).toBeDefined();
     expect(document.documentElement.dataset.theme).toBe("light");
@@ -257,7 +272,7 @@ describe("Admin status", () => {
   test("displays localized build and database status to administrators", async () => {
     const commit = "0123456789abcdef0123456789abcdef01234567";
     mockSignedIn("de", true, { "/api/v1/admin/status": [Response.json({ version: "0.2.3", commit, databaseStatus: "Healthy" })] });
-    await renderApp();
+    await renderApp("de", "/admin");
     expect(await screen.findByRole("heading", { name: "Systemstatus" })).toBeDefined();
     expect(await screen.findByText("0.2.3")).toBeDefined();
     expect(screen.getByText(commit)).toBeDefined();
@@ -268,7 +283,7 @@ describe("Admin status", () => {
 
   test("does not request admin status for ordinary users", async () => {
     mockSignedIn("de");
-    await renderApp();
+    await renderApp("de", "/admin");
     await waitFor(() => expect((screen.getByRole("button", { name: "Abmelden" }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByRole("heading", { name: "Systemstatus" })).toBeNull();
     expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/v1/admin/"))).toBe(false);
@@ -280,7 +295,7 @@ describe("Admin status", () => {
       Response.json({ version: "0.1.0", commit: null, databaseStatus: "Unhealthy" }),
       Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" }),
     ] });
-    await renderApp();
+    await renderApp("de", "/admin");
     expect(await screen.findByText("System status is currently unavailable.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Not ready")).toBeDefined();
@@ -293,7 +308,7 @@ describe("Admin status", () => {
     mockSignedIn("de", true, { "/api/v1/admin/status": [
       Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" }), new Response(null, { status: 403 }),
     ] });
-    await renderApp();
+    await renderApp("de", "/admin");
     expect(await screen.findByText("Bereit")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Systemstatus" })).toBeNull());
@@ -320,7 +335,7 @@ describe("Catalog import administration", () => {
         ...emptyCatalog, available: true, version: "v1.0.0", missingEvidenceSources: 1,
       })],
     });
-    await renderApp();
+    await renderApp("de", "/admin");
     expect(await screen.findByText("Noch keine Importläufe.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Import starten" }));
     expect(await screen.findByText("Der Import wurde angenommen.")).toBeDefined();
@@ -340,12 +355,73 @@ describe("Catalog import administration", () => {
       [sync]: [new Response(null, { status: 409 })],
       "/api/v1/admin/catalog/runs?page=2&limit=25": [Response.json({ page: 2, limit: 25, total: 26, runs: [run] })],
     });
-    await renderApp();
+    await renderApp("de", "/admin");
     expect(await screen.findByText("Models: 11 of 100 missing (limit 10%).")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Start import" }));
     expect(await screen.findByText("An import is already running or the database is busy.")).toBeDefined();
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));
     expect(await screen.findByText("Applied v1.0.0")).toBeDefined();
     expect(screen.getByText("Page 2 of 2")).toBeDefined();
+  });
+});
+
+describe("Personal vehicle views", () => {
+  const car = { id: "fixture-car", manufacturerName: "Example", modelName: "Raven", nickname: "Test car", vehicleType: "Passenger Car", buildYear: 2020,
+    plate: { id: "fixture-plate", countryCode: "DE", displayValue: "ZZ-FX 12", isPrimary: true, confirmedForToday: true } };
+  test("shows garage cards, switches ownership filters, and keeps route while collapsing navigation", async () => {
+    mockSignedIn("en", false, {
+      "/api/v1/garage?current=true&page=1&limit=24": [Response.json({ page: 1, limit: 24, total: 1, vehicles: [{ ...car, current: true, periods: [{ id: "period", from: { year: 2020, month: 6 }, until: null, current: true, type: "Leasing", otherDescription: null }] }] })],
+      "/api/v1/garage?current=false&page=1&limit=24": [Response.json({ page: 1, limit: 24, total: 0, vehicles: [] })],
+    });
+    await renderApp("en", "/garage");
+    expect(await screen.findByRole("heading", { name: "Example Raven" })).toBeDefined();
+    expect(screen.getByText("ZZ-FX 12")).toBeDefined();
+    expect(screen.getByText(/June 2020/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeDefined();
+    expect(window.location.pathname).toBe("/garage");
+    fireEvent.click(screen.getByRole("button", { name: "Former" }));
+    expect(await screen.findByText("No former vehicles in your garage.")).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "Example Raven" })).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Main navigation" })).queryByRole("link", { name: "Administration" })).toBeNull();
+  });
+
+  test("performs the debounced local global search using the POST body", async () => {
+    mockSignedIn("en", false, { "/api/v1/search": [Response.json({ private: { page: 1, limit: 6, total: 1, vehicles: [car] }, catalog: { page: 1, limit: 6, total: 0, models: [] } })] });
+    await renderApp("en");
+    const search = screen.getByRole("searchbox", { name: "Global search" });
+    fireEvent.change(search, { target: { value: "ZZ-FX 12" } });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 150)); });
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/v1/search")).toBe(false);
+    expect(await screen.findByRole("button", { name: /Example Raven/ })).toBeDefined();
+    const request = fetchMock.mock.calls.find(([url]) => url === "/api/v1/search");
+    expect(request?.[1]?.method).toBe("POST");
+    expect(JSON.parse(request?.[1]?.body as string)).toMatchObject({ text: "ZZ-FX 12" });
+    expect(new Headers(request?.[1]?.headers).get("X-CSRF-TOKEN")).toBe("fictional-request-token");
+    expect(window.location.search).toBe("");
+  });
+
+  test("captures a manual vehicle and undated drive atomically with known zero distance", async () => {
+    const route = `/api/v1/vehicles/${car.id}`;
+    mockSignedIn("en", false, {
+      "/api/v1/vehicles/capture": [Response.json({ vehicleId: car.id, drivingEventId: "fixture-event", ownershipPeriodId: null, warnings: [] }, { status: 201 })],
+      [route]: [Response.json({ ...car, version: "fixture-version", notes: null })],
+      [`${route}/driving-events?limit=100`]: [Response.json({ events: [] })],
+      [`${route}/ownership-periods?limit=100`]: [Response.json({ periods: [] })],
+      [`${route}/plate-assignments`]: [Response.json([])],
+      [`${route}/technical-details`]: [new Response(null, { status: 404 })],
+    });
+    await renderApp("en", "/capture");
+    fireEvent.change(screen.getByRole("textbox", { name: "Manufacturer" }), { target: { value: "Example" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Model" }), { target: { value: "Raven" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Date Year" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Manual distance (km)" }), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(window.location.pathname).toBe(`/vehicles/${car.id}`));
+    const request = fetchMock.mock.calls.find(([url]) => url === "/api/v1/vehicles/capture");
+    const body = JSON.parse(request?.[1]?.body as string);
+    expect(body.newVehicle).toMatchObject({ manufacturerName: "Example", modelName: "Raven" });
+    expect(body.driving).toMatchObject({ date: null, manualDistanceKm: 0 });
+    expect(body.ownership).toBeNull();
   });
 });

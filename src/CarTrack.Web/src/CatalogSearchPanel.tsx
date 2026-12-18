@@ -5,7 +5,7 @@ import { CatalogModelDetailsPanel, type CatalogModelSummary } from "./CatalogMod
 type SearchPage = { page: number; limit: number; total: number; models: CatalogModelSummary[] };
 type SearchState = { status: "idle" | "loading" | "unavailable" | "forbidden" | "invalid" } | { status: "ready"; data: SearchPage };
 
-export function CatalogSearchPanel({ refreshKey }: { refreshKey: number }) {
+export function CatalogSearchPanel({ refreshKey, onSelectModel }: { refreshKey: number; onSelectModel?: (model: CatalogModelSummary) => void }) {
   const { t } = useTranslation("common");
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("");
@@ -113,7 +113,7 @@ export function CatalogSearchPanel({ refreshKey }: { refreshKey: number }) {
                     <span className="font-medium">{model.manufacturer} {model.name}</span>
                     <span className="text-sm text-base-content/75">{model.vehicleType}</span>
                   </button>
-                  {!manufacturer && <button type="button" className="btn btn-ghost btn-sm" onClick={() => filterManufacturer(model)}>{t("catalogSearch.filterMake")}</button>}
+                  <div className="flex items-center gap-2">{!manufacturer && <button type="button" className="btn btn-ghost btn-sm" onClick={() => filterManufacturer(model)}>{t("catalogSearch.filterMake")}</button>}{onSelectModel && <button type="button" className="btn btn-outline btn-sm" onClick={() => onSelectModel(model)}>{t("catalogSearch.selectModel")}</button>}</div>
                 </li>
               ))}
             </ul>

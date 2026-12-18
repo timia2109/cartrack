@@ -6,7 +6,7 @@ export type CatalogModelSummary = {
 };
 
 type Source = { id: string; externalId: string; name: string; url: string; license: string; licenseUrl: string | null; isActive: boolean };
-type ModelDetails = {
+export type ModelDetails = {
   model: CatalogModelSummary;
   modelYears: { id: string; year: number; isActive: boolean; sources: { source: Source; isActive: boolean }[] }[];
   identities: { id: string; kind: string; name: string; parentId: string | null; isActive: boolean; isAvailableForSelection: boolean;

@@ -157,6 +157,7 @@
       "catalog-year": "Katalogjahr",
       "model-year": "Modelljahr",
       "production-year": "Produktionsjahr"
-    }
+    },
+    "selectModel": "Modell auswählen"
   }
 }
