@@ -426,6 +426,39 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         var bus = preferences.EnumerateArray().Single(type => type.GetProperty("externalId").GetInt64() == 5).GetProperty("id").GetGuid();
         var initial = await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/search?q=fiktiv%20modell", CancellationToken);
         Assert.Equal(4, initial.GetProperty("total").GetInt64());
+        using var personal = await WriteVehicleAsync(user, HttpMethod.Post, "/api/v1/vehicles/capture", new
+        {
+            newVehicle = new { manufacturerName = "Fiktiver Hersteller", modelName = "Fiktives Modell", vin = "FIKTIV 123", confirmHistoricalVin = true, nickname = "Beispiel" },
+            driving = new { }, observation = new { countryCode = "DE", displayValue = "ZZ-FX 45" },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, personal.StatusCode);
+        var personalId = (await personal.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("vehicleId").GetGuid();
+        const string globalRoute = "/api/v1/search";
+        using (var noCsrf = await WriteVehicleAsync(user, HttpMethod.Post, globalRoute, new { text = "fiktiv" }, null))
+            Assert.Equal(HttpStatusCode.BadRequest, noCsrf.StatusCode);
+        using (var global = await WriteVehicleAsync(user, HttpMethod.Post, globalRoute, new { text = "fiktiv modell" }, csrf))
+        {
+            Assert.Equal(HttpStatusCode.OK, global.StatusCode);
+            var results = await global.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal(4, results.GetProperty("catalog").GetProperty("total").GetInt64());
+            Assert.Equal(1, results.GetProperty("private").GetProperty("total").GetInt64());
+        }
+        foreach (var query in new[] { "fiktiv 123", "zz fx45", "beispiel" })
+        {
+            using var found = await WriteVehicleAsync(user, HttpMethod.Post, globalRoute, new { text = query }, csrf);
+            Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+            var results = await found.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal(personalId, results.GetProperty("private").GetProperty("vehicles")[0].GetProperty("id").GetGuid());
+        }
+        using (var wildcard = await WriteVehicleAsync(user, HttpMethod.Post, globalRoute, new { text = "%" }, csrf))
+            Assert.Equal(0, (await wildcard.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("private").GetProperty("total").GetInt64());
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        using (var foreign = await WriteVehicleAsync(admin, HttpMethod.Post, globalRoute, new { text = "fiktiv modell" }, adminCsrf))
+        {
+            var results = await foreign.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal(4, results.GetProperty("catalog").GetProperty("total").GetInt64());
+            Assert.Equal(0, results.GetProperty("private").GetProperty("total").GetInt64());
+        }
         using (var missing = await SetCatalogTypeAsync(user, motorcycle, false, null))
             Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
         using (var toggled = await SetCatalogTypeAsync(user, motorcycle, false, csrf))
@@ -449,6 +482,12 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         }
         var empty = await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/search?q=modell", CancellationToken);
         Assert.Equal(0, empty.GetProperty("total").GetInt64());
+        using (var global = await WriteVehicleAsync(user, HttpMethod.Post, globalRoute, new { text = "modell" }, csrf))
+        {
+            var results = await global.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal(0, results.GetProperty("catalog").GetProperty("total").GetInt64());
+            Assert.Equal(1, results.GetProperty("private").GetProperty("total").GetInt64());
+        }
         Assert.Equal(4, (await admin.GetFromJsonAsync<JsonElement>("/api/v1/catalog/search?q=modell", CancellationToken)).GetProperty("total").GetInt64());
         using var invalidPage = await user.GetAsync("/api/v1/catalog/search?page=0", CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, invalidPage.StatusCode);

@@ -112,6 +112,7 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | GET/POST/PUT/DELETE | /vehicles/{id}/ownership-periods/{periodId}/odometer-readings[/{readingId}] | Kilometerstände verwalten |
 | GET/POST/PUT/DELETE | /vehicles/{id}/plate-assignments[/{assignmentId}] | bestätigte Zuordnung verwalten |
 | GET/POST/PUT/DELETE | /vehicles/{id}/driving-events/{eventId}/plate-observations[/{observationId}] | einzelne Beobachtungen verwalten |
+| POST | /search | globale lokale Suche mit privaten und öffentlichen Treffern |
 | GET | /history | Zeitleiste mit optionalem Filter nach Nutzungsart |
 | GET | /garage | Besitzstatus und optionaler Filter nach Besitztyp |
 | GET | /catalog/status | Datenstand/Importzustand ohne sensible Interna |

@@ -36,6 +36,7 @@ public static class DatabaseConfiguration
         services.AddScoped<IUserCatalogTypePreferences, PostgresUserCatalogTypePreferences>();
         services.AddScoped<IVehicleStore, PostgresVehicleStore>();
         services.AddScoped<IVehicleLookupStore, PostgresVehicleLookupStore>();
+        services.AddScoped<IPrivateVehicleSearch, PostgresPrivateVehicleSearch>();
         services.AddScoped<IVehicleTechnicalDetailsStore, PostgresVehicleTechnicalDetailsStore>();
         services.AddScoped<IVehicleHistoryLock, PostgresVehicleHistoryLock>();
         services.AddScoped<IHistoryOverviewStore, PostgresHistoryOverviewStore>();
