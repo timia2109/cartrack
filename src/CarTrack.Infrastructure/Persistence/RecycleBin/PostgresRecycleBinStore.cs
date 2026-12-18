@@ -1,5 +1,7 @@
 using System.Data;
 using CarTrack.Application.RecycleBin;
+using CarTrack.Domain.Plates;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarTrack.Infrastructure.Persistence.RecycleBin;
@@ -65,6 +67,9 @@ internal sealed class PostgresRecycleBinStore(CarTrackDbContext db) : IRecycleBi
 
     private static IQueryable<T> Track<T>(IQueryable<T> query, bool tracked) where T : class => tracked ? query : query.AsNoTracking();
 
+    public async Task<IReadOnlyList<LicensePlate>> ReadPlatesAsync(Guid userId, Guid[] plateIds, CancellationToken cancellationToken) =>
+        await db.LicensePlates.AsNoTracking().Where(plate => plate.UserId == userId && plateIds.Contains(plate.Id)).ToArrayAsync(cancellationToken);
+
     public async Task SaveAsync(CancellationToken cancellationToken)
     {
         try
@@ -72,6 +77,11 @@ internal sealed class PostgresRecycleBinStore(CarTrackDbContext db) : IRecycleBi
             await db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
+        {
+            throw new RecycleVersionConflictException();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "IX_Vehicles_UserId_Vin" or "IX_OdometerReadings_OwnershipPeriodId_Kind" or "IX_PlateObservations_DrivingEventId_LicensePlateId" })
         {
             throw new RecycleVersionConflictException();
         }

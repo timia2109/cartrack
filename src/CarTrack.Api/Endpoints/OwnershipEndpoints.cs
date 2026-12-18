@@ -198,7 +198,7 @@ internal static class OwnershipEndpoints
     }
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-    private sealed record OdometerInput
+    internal sealed record OdometerInput
     {
         public required decimal Kilometers { get; init; }
         public required string Kind { get; init; }

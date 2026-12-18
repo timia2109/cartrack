@@ -849,6 +849,114 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
             Assert.Equal(HttpStatusCode.NotFound, technical.StatusCode);
         using var reused = await WriteVehicleAsync(user, HttpMethod.Post, capture, new { newVehicle = profile, ownership, assignment }, csrf);
         Assert.Equal(HttpStatusCode.Created, reused.StatusCode);
+        var rootRoute = $"/api/v1/recycle-bin/{id}/Vehicle/{id}";
+        var eventRoute = $"/api/v1/recycle-bin/{id}/DrivingEvent/{eventId}";
+        using var rootDetails = await user.GetAsync(rootRoute, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, rootDetails.StatusCode);
+        var rootVersion = rootDetails.Headers.ETag!.Tag;
+        var records = (await rootDetails.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("records");
+        var assignmentId = records.EnumerateArray().Single(record => record.GetProperty("kind").GetString() == "PlateAssignment").GetProperty("id").GetGuid();
+        Assert.DoesNotContain(records.EnumerateArray(), record => record.GetProperty("id").GetGuid() == eventId);
+        using (var foreignDetails = await admin.GetAsync(rootRoute, CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, foreignDetails.StatusCode);
+        using var eventDetails = await user.GetAsync(eventRoute, CancellationToken);
+        var eventVersion = eventDetails.Headers.ETag!.Tag;
+        using (var blocked = await WriteVehicleAsync(user, HttpMethod.Post, eventRoute + "/restore", new { }, csrf, eventVersion))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+            Assert.Equal("restore_parent_first", (await blocked.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("conflicts")[0].GetProperty("code").GetString());
+        }
+        using (var conflict = await WriteVehicleAsync(user, HttpMethod.Post, rootRoute + "/restore", new { }, csrf, rootVersion))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+            var codes = (await conflict.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("conflicts").EnumerateArray()
+                .Select(row => row.GetProperty("code").GetString()).ToArray();
+            Assert.Contains("duplicate_vin", codes);
+            Assert.Contains("plate_interval_overlap", codes);
+        }
+        var correctedVin = new { vin = (string?)null };
+        using (var partial = await WriteVehicleAsync(user, HttpMethod.Post, rootRoute + "/restore", new { vin = correctedVin }, csrf, rootVersion))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, partial.StatusCode);
+            Assert.Equal("plate_interval_overlap", (await partial.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("conflicts")[0].GetProperty("code").GetString());
+        }
+        using (var unchanged = await user.GetAsync(rootRoute, CancellationToken))
+        {
+            Assert.Equal(rootVersion, unchanged.Headers.ETag!.Tag);
+            Assert.Equal("FIKTIV123", (await unchanged.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("records")[0].GetProperty("profile").GetProperty("vin").GetString());
+        }
+        using (var restored = await WriteVehicleAsync(user, HttpMethod.Post, rootRoute + "/restore", new
+        {
+            vin = correctedVin,
+            assignments = new[] { new { id = assignmentId, value = new { plate = new { countryCode = "DE", displayValue = "ZZ-FX 47" }, assignment.validFrom } } },
+        }, csrf, rootVersion))
+            Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+        var restoredVehicle = await user.GetFromJsonAsync<JsonElement>(route, CancellationToken);
+        Assert.Equal(JsonValueKind.Null, restoredVehicle.GetProperty("vin").ValueKind);
+        var restoredAssignments = await user.GetFromJsonAsync<JsonElement>($"{route}/plate-assignments", CancellationToken);
+        Assert.Equal("ZZ-FX 47", restoredAssignments.EnumerateArray().Single().GetProperty("plate").GetProperty("displayValue").GetString());
+        bin = await user.GetFromJsonAsync<JsonElement>("/api/v1/recycle-bin", CancellationToken);
+        Assert.Equal(1, bin.GetProperty("total").GetInt64());
+        Assert.Equal(operation, bin.GetProperty("entries")[0].GetProperty("operationId").GetGuid());
+        Assert.Equal(JsonValueKind.Null, bin.GetProperty("entries")[0].GetProperty("blockedById").ValueKind);
+        using (var restoredEvent = await WriteVehicleAsync(user, HttpMethod.Post, eventRoute + "/restore", new { }, csrf, eventVersion))
+            Assert.Equal(HttpStatusCode.OK, restoredEvent.StatusCode);
+        var restoredObservations = await user.GetFromJsonAsync<JsonElement>($"{route}/driving-events/{eventId}/plate-observations", CancellationToken);
+        Assert.Equal(observationId, restoredObservations.EnumerateArray().Single().GetProperty("id").GetGuid());
+        Assert.Equal(0, (await user.GetFromJsonAsync<JsonElement>("/api/v1/recycle-bin", CancellationToken)).GetProperty("total").GetInt64());
+    }
+
+    [Fact]
+    public async Task RestorationRetainsConfirmedOwnershipTransitionsAndPreviouslyConfirmedDrivingOverlapWithinGroup()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var login = await LoginAsync(user, "basic");
+        var csrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        const string capture = "/api/v1/vehicles/capture";
+        using var vehicle = await WriteVehicleAsync(user, HttpMethod.Post, capture, new
+        {
+            newVehicle = new { manufacturerName = "Example", modelName = "Fixture" },
+            ownership = new { status = "Ended", type = "Leasing", from = new { year = 2020, month = 1, day = 1 }, until = new { year = 2021, month = 1, day = 1 } },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, vehicle.StatusCode);
+        var created = await vehicle.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var id = created.GetProperty("vehicleId").GetGuid();
+        var priorId = created.GetProperty("ownershipPeriodId").GetGuid();
+        var route = $"/api/v1/vehicles/{id}";
+        using var next = await WriteVehicleAsync(user, HttpMethod.Post, capture, new
+        {
+            existingVehicleId = id,
+            ownership = new { status = "Current", type = "Ownership", from = new { year = 2021, month = 1, day = 1 }, confirmTransitionFromPeriodId = priorId },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, next.StatusCode);
+        var currentId = (await next.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("ownershipPeriodId").GetGuid();
+        using var reading = await WriteVehicleAsync(user, HttpMethod.Post, $"{route}/ownership-periods/{priorId}/odometer-readings",
+            new { kilometers = 10, kind = "Takeover" }, csrf);
+        Assert.Equal(HttpStatusCode.Created, reading.StatusCode);
+        var readingId = (await reading.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("reading").GetProperty("id").GetGuid();
+        for (var index = 0; index < 2; index++)
+        {
+            using var drive = await WriteVehicleAsync(user, HttpMethod.Post, capture, new
+            {
+                existingVehicleId = id, driving = new { date = new { year = 2022, month = 6, day = 1 }, confirmOverlap = index == 1 },
+            }, csrf);
+            Assert.Equal(HttpStatusCode.Created, drive.StatusCode);
+        }
+        using var preview = await user.GetAsync($"{route}/deletion-preview", CancellationToken);
+        using (var deleted = await WriteVehicleAsync(user, HttpMethod.Delete, route, new { }, csrf, preview.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        var recycle = $"/api/v1/recycle-bin/{id}/Vehicle/{id}";
+        using var details = await user.GetAsync(recycle, CancellationToken);
+        using (var restore = await WriteVehicleAsync(user, HttpMethod.Post, recycle + "/restore", new { }, csrf, details.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.OK, restore.StatusCode);
+        var current = await user.GetFromJsonAsync<JsonElement>($"{route}/ownership-periods/{currentId}", CancellationToken);
+        Assert.Equal(priorId, current.GetProperty("transitionFromPeriodId").GetGuid());
+        Assert.Equal("Current", current.GetProperty("status").GetString());
+        var prior = await user.GetFromJsonAsync<JsonElement>($"{route}/ownership-periods/{priorId}", CancellationToken);
+        Assert.Equal(readingId, prior.GetProperty("readings")[0].GetProperty("id").GetGuid());
+        Assert.Equal(2, (await user.GetFromJsonAsync<JsonElement>($"{route}/driving-events", CancellationToken)).GetProperty("total").GetInt64());
     }
 
     private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,

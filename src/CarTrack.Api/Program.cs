@@ -94,6 +94,7 @@ app.MapVehicleCaptureEndpoints();
 app.MapHistoryOverviewEndpoints();
 app.MapGlobalSearchEndpoints();
 app.MapRecycleBinEndpoints();
+app.MapRecycleRestorationEndpoints();
 app.MapCountryPreferenceEndpoints();
 app.MapDrivingEventEndpoints();
 app.MapOwnershipEndpoints();
