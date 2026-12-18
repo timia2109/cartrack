@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Application.Authentication;
+using CarTrack.Application.History;
 using CarTrack.Application.Users;
 using CarTrack.Domain.Users;
 using CarTrack.Infrastructure.Persistence.Authentication;
@@ -56,7 +57,7 @@ internal static class AuthenticationEndpoints
             ? Results.NoContent() : Results.Unauthorized();
     }
 
-    private static IResult GetMe(HttpContext context, IOptions<CarTrackSessionOptions> options)
+    private static IResult GetMe(HttpContext context, IOptions<CarTrackSessionOptions> options, HistoryCalendar calendar)
     {
         if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
             return Results.Unauthorized();
@@ -69,6 +70,7 @@ internal static class AuthenticationEndpoints
             user.Language,
             Theme = user.Theme.ToString(),
             user.DefaultPlateCountryCode,
+            Today = calendar.Today,
             IsAdmin = context.User.IsInRole(options.Value.AdminRole),
         });
     }

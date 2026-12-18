@@ -51,6 +51,8 @@ export function App() {
     setCsrfError(false);
     setLanguageSaveError(false);
     setThemeSaveError(false);
+    setSavingLanguage(false);
+    setSavingTheme(false);
 
     async function loadSession() {
       try {
@@ -83,6 +85,29 @@ export function App() {
     return () => controller.abort();
   }, [attempt]);
 
+  useEffect(() => {
+    if (!activeUserId) return;
+    let controller: AbortController | undefined;
+    async function checkAccount() {
+      controller?.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+      try {
+        const response = await fetch("/api/v1/me", { signal, cache: "no-store", headers: { "X-CarTrack-User": activeUserId! } });
+        if (signal.aborted || activeIdRef.current !== activeUserId) return;
+        if (response.status === 401) { expireSession(); return; }
+        if (!response.ok) return;
+        const user = await response.json() as CurrentUser;
+        if (signal.aborted || activeIdRef.current !== activeUserId) return;
+        if (user.id !== activeUserId) { expireSession(); return; }
+        setSession(current => current.status === "authenticated" && current.user.id === user.id ?
+          { status: "authenticated", user: { ...current.user, isAdmin: user.isAdmin, today: user.today } } : current);
+      } catch { /* The existing UI remains usable while a transient availability check fails. */ }
+    }
+    window.addEventListener("focus", checkAccount);
+    return () => { controller?.abort(); window.removeEventListener("focus", checkAccount); };
+  }, [activeUserId, expireSession]);
+
   async function changeLanguagePreference(selected: AppLanguage | "auto") {
     const preference = selected === "auto" ? null : selected;
     const displayLanguage = preference ?? resolveLanguage(navigator.languages);
@@ -97,12 +122,12 @@ export function App() {
     try {
       const response = await fetch("/api/v1/me/preferences", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken },
+        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken, "X-CarTrack-User": session.user.id },
         body: JSON.stringify({ language: preference }),
       });
+      if (activeIdRef.current !== session.user.id) return;
       if (response.status === 401) {
-        setSession({ status: "anonymous" });
-        setCsrfToken(undefined);
+        expireSession();
         return;
       }
       if (!response.ok) throw new Error("Could not save language preference");
@@ -111,9 +136,9 @@ export function App() {
         ? { status: "authenticated", user: { ...current.user, language: preference } } : current);
       await i18n.changeLanguage(displayLanguage);
     } catch {
-      setLanguageSaveError(true);
+      if (activeIdRef.current === session.user.id) setLanguageSaveError(true);
     } finally {
-      setSavingLanguage(false);
+      if (activeIdRef.current === session.user.id) setSavingLanguage(false);
     }
   }
 
@@ -124,21 +149,21 @@ export function App() {
     try {
       const response = await fetch("/api/v1/me/preferences/theme", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken },
+        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken, "X-CarTrack-User": session.user.id },
         body: JSON.stringify({ theme: selected }),
       });
+      if (activeIdRef.current !== session.user.id) return;
       if (response.status === 401) {
-        setSession({ status: "anonymous" });
-        setCsrfToken(undefined);
+        expireSession();
         return;
       }
       if (!response.ok) throw new Error("Could not save theme preference");
       setSession((current) => current.status === "authenticated" && current.user.id === session.user.id
         ? { status: "authenticated", user: { ...current.user, theme: selected } } : current);
     } catch {
-      setThemeSaveError(true);
+      if (activeIdRef.current === session.user.id) setThemeSaveError(true);
     } finally {
-      setSavingTheme(false);
+      if (activeIdRef.current === session.user.id) setSavingTheme(false);
     }
   }
 

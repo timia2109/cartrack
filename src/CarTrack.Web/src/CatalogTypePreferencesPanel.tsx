@@ -1,3 +1,4 @@
+import { useSessionFetch } from "./api";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -6,6 +7,7 @@ type PreferencesState = { status: "loading" | "unavailable" | "forbidden" } | { 
 
 export function CatalogTypePreferencesPanel({ csrfToken, refreshKey, onChanged }: { csrfToken?: string; refreshKey: number; onChanged: () => void }) {
   const { t } = useTranslation("common");
+  const sessionFetch = useSessionFetch();
   const [state, setState] = useState<PreferencesState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
@@ -22,7 +24,7 @@ export function CatalogTypePreferencesPanel({ csrfToken, refreshKey, onChanged }
 
     async function loadTypes() {
       try {
-        const response = await fetch("/api/v1/me/preferences/vehicle-types", { signal, cache: "no-store" });
+        const response = await sessionFetch("/api/v1/me/preferences/vehicle-types", { signal, cache: "no-store" });
         if (signal.aborted) return;
         if (response.status === 401 || response.status === 403) {
           setState({ status: "forbidden" });
@@ -38,7 +40,7 @@ export function CatalogTypePreferencesPanel({ csrfToken, refreshKey, onChanged }
 
     void loadTypes();
     return () => controller.abort();
-  }, [attempt, refreshKey]);
+  }, [attempt, refreshKey, sessionFetch]);
 
   async function changeType(id: string, enabled: boolean) {
     const signal = controllerRef.current?.signal;
@@ -46,7 +48,7 @@ export function CatalogTypePreferencesPanel({ csrfToken, refreshKey, onChanged }
     setPending((current) => new Set([...current, id]));
     setSaveError(false);
     try {
-      const response = await fetch(`/api/v1/me/preferences/vehicle-types/${id}`, {
+      const response = await sessionFetch(`/api/v1/me/preferences/vehicle-types/${id}`, {
         method: "PUT", headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken },
         body: JSON.stringify({ enabled }), signal,
       });

@@ -1,3 +1,4 @@
+import { useSessionFetch } from "./api";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -26,6 +27,7 @@ function SafeSourceLink({ url, label }: { url: string; label: string }) {
 
 export function CatalogModelDetailsPanel({ modelId, onClose }: { modelId: string; onClose: () => void }) {
   const { t } = useTranslation("common");
+  const sessionFetch = useSessionFetch();
   const [state, setState] = useState<DetailState>({ status: "loading" });
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function CatalogModelDetailsPanel({ modelId, onClose }: { modelId: string
     setState({ status: "loading" });
     async function load() {
       try {
-        const response = await fetch(`/api/v1/catalog/models/${encodeURIComponent(modelId)}`, { signal, cache: "no-store" });
+        const response = await sessionFetch(`/api/v1/catalog/models/${encodeURIComponent(modelId)}`, { signal, cache: "no-store" });
         if (signal.aborted) return;
         if (response.status === 401 || response.status === 403) {
           setState({ status: "forbidden" });
@@ -49,7 +51,7 @@ export function CatalogModelDetailsPanel({ modelId, onClose }: { modelId: string
     }
     void load();
     return () => controller.abort();
-  }, [modelId]);
+  }, [modelId, sessionFetch]);
 
   if (state.status === "forbidden") return null;
 

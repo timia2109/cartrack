@@ -1,3 +1,4 @@
+import { useSessionFetch } from "./api";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CatalogModelDetailsPanel, type CatalogModelSummary } from "./CatalogModelDetailsPanel";
@@ -7,6 +8,7 @@ type SearchState = { status: "idle" | "loading" | "unavailable" | "forbidden" | 
 
 export function CatalogSearchPanel({ refreshKey, onSelectModel }: { refreshKey: number; onSelectModel?: (model: CatalogModelSummary) => void }) {
   const { t } = useTranslation("common");
+  const sessionFetch = useSessionFetch();
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("");
   const [manufacturer, setManufacturer] = useState<{ id: string; name: string }>();
@@ -34,7 +36,7 @@ export function CatalogSearchPanel({ refreshKey, onSelectModel }: { refreshKey: 
 
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/v1/catalog/search?${params}`, { signal, cache: "no-store" });
+        const response = await sessionFetch(`/api/v1/catalog/search?${params}`, { signal, cache: "no-store" });
         if (signal.aborted) return;
         if (response.status === 401 || response.status === 403) {
           setState({ status: "forbidden" });
@@ -56,7 +58,7 @@ export function CatalogSearchPanel({ refreshKey, onSelectModel }: { refreshKey: 
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, year, manufacturer, page, refreshKey, attempt]);
+  }, [query, year, manufacturer, page, refreshKey, attempt, sessionFetch]);
 
   function updateQuery(value: string) {
     setQuery(value);

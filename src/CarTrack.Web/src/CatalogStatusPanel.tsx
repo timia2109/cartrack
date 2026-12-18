@@ -1,3 +1,4 @@
+import { useSessionFetch } from "./api";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -18,6 +19,7 @@ type StatusState =
 
 export function CatalogStatusPanel({ refreshKey = 0 }: { refreshKey?: number }) {
   const { t, i18n } = useTranslation("common");
+  const sessionFetch = useSessionFetch();
   const [state, setState] = useState<StatusState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const language = i18n.resolvedLanguage ?? "en";
@@ -32,7 +34,7 @@ export function CatalogStatusPanel({ refreshKey = 0 }: { refreshKey?: number }) 
 
     async function loadStatus() {
       try {
-        const response = await fetch("/api/v1/catalog/status", { signal, cache: "no-store" });
+        const response = await sessionFetch("/api/v1/catalog/status", { signal, cache: "no-store" });
         if (signal.aborted) return;
         if (response.status === 401 || response.status === 403) {
           setState({ status: "forbidden" });
@@ -48,7 +50,7 @@ export function CatalogStatusPanel({ refreshKey = 0 }: { refreshKey?: number }) 
 
     void loadStatus();
     return () => controller.abort();
-  }, [attempt, refreshKey]);
+  }, [attempt, refreshKey, sessionFetch]);
 
   if (state.status === "forbidden") return null;
 

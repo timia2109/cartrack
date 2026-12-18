@@ -1,3 +1,4 @@
+import { useSessionFetch } from "./api";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -29,6 +30,7 @@ type StartFeedback = "accepted" | "busy" | "unavailable";
 
 export function CatalogImportPanel({ csrfToken, onCatalogChanged }: { csrfToken?: string; onCatalogChanged: () => void }) {
   const { t, i18n } = useTranslation("common");
+  const sessionFetch = useSessionFetch();
   const [history, setHistory] = useState<HistoryState>({ status: "loading" });
   const [accessDenied, setAccessDenied] = useState(false);
   const [page, setPage] = useState(1);
@@ -50,7 +52,7 @@ export function CatalogImportPanel({ csrfToken, onCatalogChanged }: { csrfToken?
 
     async function loadHistory() {
       try {
-        const response = await fetch(`/api/v1/admin/catalog/runs?page=${page}&limit=25`, { signal, cache: "no-store" });
+        const response = await sessionFetch(`/api/v1/admin/catalog/runs?page=${page}&limit=25`, { signal, cache: "no-store" });
         if (signal.aborted) return;
         if (response.status === 401 || response.status === 403) {
           setAccessDenied(true);
@@ -80,14 +82,14 @@ export function CatalogImportPanel({ csrfToken, onCatalogChanged }: { csrfToken?
       controller.abort();
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [page, attempt, onCatalogChanged, accessDenied]);
+  }, [page, attempt, onCatalogChanged, accessDenied, sessionFetch]);
 
   async function startImport() {
     if (!csrfToken || starting) return;
     setStarting(true);
     setFeedback(undefined);
     try {
-      const response = await fetch("/api/v1/admin/catalog/sync", {
+      const response = await sessionFetch("/api/v1/admin/catalog/sync", {
         method: "POST", headers: { "X-CSRF-TOKEN": csrfToken },
       });
       if (response.status === 401 || response.status === 403) {

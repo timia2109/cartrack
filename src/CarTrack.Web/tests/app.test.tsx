@@ -425,3 +425,25 @@ describe("Personal vehicle views", () => {
     expect(body.ownership).toBeNull();
   });
 });
+
+test("discards private cached data when the browser session changes account", async () => {
+  const oldUser = { id: "old-fixture", displayName: "First", language: "en", theme: "System", isAdmin: false, today: "2026-12-18" };
+  const newUser = { ...oldUser, id: "new-fixture", displayName: "Second" };
+  let account = oldUser;
+  fetchMock.mockImplementation(Object.assign(async (input: RequestInfo | URL, options?: RequestInit) => {
+    const path = String(input);
+    const expected = new Headers(options?.headers).get("X-CarTrack-User");
+    if (path === "/api/v1/me") return expected && expected !== account.id ? Response.json({ code: "session_changed" }, { status: 401 }) : Response.json(account);
+    if (path === "/auth/csrf") return Response.json({ requestToken: "fictional-token" });
+    if (expected !== account.id) return Response.json({ code: "session_changed" }, { status: 401 });
+    if (path === "/api/v1/vehicles?page=1&limit=24") return Response.json({ page: 1, limit: 24, total: 1,
+      vehicles: [{ id: `${account.id}-car`, manufacturerName: account.displayName, modelName: "Private fixture" }] });
+    throw new Error("Unexpected request");
+  }, { preconnect: globalThis.fetch.preconnect }));
+  await renderApp("en", "/vehicles");
+  expect(await screen.findByRole("heading", { name: "First Private fixture" })).toBeDefined();
+  account = newUser;
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(await screen.findByRole("heading", { name: "Second Private fixture" })).toBeDefined();
+  expect(screen.queryByRole("heading", { name: "First Private fixture" })).toBeNull();
+});

@@ -1202,6 +1202,34 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(280m, remaining.GetProperty("personalDistanceKm").GetDecimal());
     }
 
+    [Fact]
+    public async Task ExpectedAccountHeaderPreventsStaleBrowserStateFromAccessingAnotherAccount()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        await using var host = CreateHost(connectionString, clock);
+        using var user = CreateBrowserClient(host);
+        using var other = CreateBrowserClient(host);
+        using var login = await LoginAsync(user, "basic");
+        using var otherLogin = await LoginAsync(other, "administrator");
+        var me = await GetMeAsync(user);
+        var otherMe = await GetMeAsync(other);
+        var id = me.GetProperty("id").GetGuid();
+        var otherId = otherMe.GetProperty("id").GetGuid();
+        Assert.NotEqual(id, otherId);
+        Assert.Equal(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).DateTime).ToString("yyyy-MM-dd"),
+            me.GetProperty("today").GetString());
+        using var stale = new HttpRequestMessage(HttpMethod.Get, "/api/v1/vehicles");
+        stale.Headers.Add("X-CarTrack-User", id.ToString("D"));
+        using var blocked = await other.SendAsync(stale, CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, blocked.StatusCode);
+        Assert.Equal("session_changed", (await blocked.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("code").GetString());
+        using var correct = new HttpRequestMessage(HttpMethod.Get, "/api/v1/vehicles");
+        correct.Headers.Add("X-CarTrack-User", otherId.ToString("D"));
+        using var accepted = await other.SendAsync(correct, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+    }
+
     private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,
         string? csrf, string? version = null)
     {

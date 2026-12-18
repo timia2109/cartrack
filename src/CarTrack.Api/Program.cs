@@ -82,6 +82,7 @@ app.Use(async (context, next) =>
 });
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<ExpectedAccountMiddleware>();
 app.UseAntiforgery();
 app.UseMiddleware<ApiAntiforgeryMiddleware>();
 app.MapAuthenticationEndpoints();

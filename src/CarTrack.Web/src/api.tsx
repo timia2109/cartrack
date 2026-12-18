@@ -29,11 +29,11 @@ export function useSession() {
 }
 
 export function useApi() {
-  const { csrfToken, onExpired } = useSession();
+  const { csrfToken, onExpired, user } = useSession();
   return useMemo(() => {
     async function request<T>(path: string, options: Options = {}): Promise<ApiResult<T>> {
       const method = options.method ?? "GET";
-      const headers = new Headers();
+      const headers = new Headers({ "X-CarTrack-User": user.id });
       if (method !== "GET") {
         if (!csrfToken) throw new ApiError(400, { code: "csrf_unavailable" });
         headers.set("X-CSRF-TOKEN", csrfToken);
@@ -54,5 +54,16 @@ export function useApi() {
       return (await request<T>(path, { signal })).data;
     }
     return { request, get };
-  }, [csrfToken, onExpired]);
+  }, [csrfToken, onExpired, user.id]);
+}
+
+export function useSessionFetch() {
+  const { user, onExpired } = useSession();
+  return useMemo(() => async (path: string, options: RequestInit = {}) => {
+    const headers = new Headers(options.headers);
+    headers.set("X-CarTrack-User", user.id);
+    const response = await fetch(path, { ...options, headers, credentials: "same-origin" });
+    if (response.status === 401) onExpired();
+    return response;
+  }, [user.id, onExpired]);
 }
