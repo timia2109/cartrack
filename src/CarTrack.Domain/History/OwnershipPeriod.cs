@@ -62,6 +62,15 @@ public sealed class OwnershipPeriod : IRecyclableHistoryEntry
         Touch(now);
     }
 
+    public void ClearTransitionReference(DateTimeOffset now)
+    {
+        if (TransitionFromPeriodId is null)
+            return;
+        TransitionFromPeriodId = null;
+        TransitionOn = null;
+        Touch(now);
+    }
+
     public void Delete(Guid operationId, DateTimeOffset now)
     {
         EnsureActive();

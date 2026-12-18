@@ -959,6 +959,149 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         Assert.Equal(2, (await user.GetFromJsonAsync<JsonElement>($"{route}/driving-events", CancellationToken)).GetProperty("total").GetInt64());
     }
 
+    [Fact]
+    public async Task PermanentDeletionRequiresConfirmationAndPreservesSharedPlateAndSuccessor()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CreateHost(connectionString, new TestClock());
+        using var user = CreateBrowserClient(host);
+        using var admin = CreateBrowserClient(host);
+        using var userLogin = await LoginAsync(user, "basic");
+        using var adminLogin = await LoginAsync(admin, "administrator");
+        var csrf = (await user.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        var adminCsrf = (await admin.GetFromJsonAsync<JsonElement>("/auth/csrf", CancellationToken)).GetProperty("requestToken").GetString();
+        const string capture = "/api/v1/vehicles/capture";
+        var profile = new { manufacturerName = "Example", modelName = "Fixture" };
+        var plate = new { countryCode = "DE", displayValue = "ZZ-FX 48" };
+        var transition = new { year = 2021, month = 1, day = 1 };
+        using var first = await WriteVehicleAsync(user, HttpMethod.Post, capture, new
+        {
+            newVehicle = profile, driving = new { }, assignment = new { plate, validFrom = new { year = 2020, month = 1, day = 1 }, validUntil = transition },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var firstResult = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var firstId = firstResult.GetProperty("vehicleId").GetGuid();
+        var earlierAssignment = firstResult.GetProperty("plateAssignmentId").GetGuid();
+        var firstRoute = $"/api/v1/vehicles/{firstId}";
+        using var second = await WriteVehicleAsync(user, HttpMethod.Post, capture, new
+        {
+            newVehicle = profile, driving = new { }, assignment = new { plate, validFrom = transition, confirmTransitionFromAssignmentId = earlierAssignment },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var secondId = (await second.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("vehicleId").GetGuid();
+        using var orphan = await WriteVehicleAsync(user, HttpMethod.Post, firstRoute + "/plate-assignments", new
+        {
+            plate = new { countryCode = "DE", displayValue = "ZZ-FX 49" }, validFrom = new { year = 2020, month = 1, day = 1 },
+        }, csrf);
+        Assert.Equal(HttpStatusCode.Created, orphan.StatusCode);
+        using var technical = await WriteVehicleAsync(user, HttpMethod.Post, firstRoute + "/technical-details", new { powerKw = 120 }, csrf);
+        Assert.Equal(HttpStatusCode.Created, technical.StatusCode);
+        var eventId = firstResult.GetProperty("drivingEventId").GetGuid();
+        using var eventPreview = await user.GetAsync($"{firstRoute}/deletion-preview?kind=DrivingEvent&id={eventId}", CancellationToken);
+        using (var deletedEvent = await WriteVehicleAsync(user, HttpMethod.Delete, $"{firstRoute}/driving-events/{eventId}", new { }, csrf, eventPreview.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.NoContent, deletedEvent.StatusCode);
+        using var preview = await user.GetAsync(firstRoute + "/deletion-preview", CancellationToken);
+        using (var deleted = await WriteVehicleAsync(user, HttpMethod.Delete, firstRoute, new { }, csrf, preview.Headers.ETag!.Tag))
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        var recycle = $"/api/v1/recycle-bin/{firstId}/Vehicle/{firstId}";
+        using var purgePreview = await user.GetAsync(recycle + "/purge-preview", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, purgePreview.StatusCode);
+        var counts = (await purgePreview.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("counts");
+        Assert.Equal(1, counts.GetProperty("drivingEvents").GetInt32());
+        Assert.Equal(2, counts.GetProperty("plateAssignments").GetInt32());
+        Assert.Equal(1, counts.GetProperty("technicalProfiles").GetInt32());
+        var version = purgePreview.Headers.ETag!.Tag;
+        using (var noConfirmation = await WriteVehicleAsync(user, HttpMethod.Post, recycle + "/purge", new { confirmPermanentDeletion = false }, csrf, version))
+            Assert.Equal(HttpStatusCode.BadRequest, noConfirmation.StatusCode);
+        using (var foreign = await WriteVehicleAsync(admin, HttpMethod.Post, recycle + "/purge", new { confirmPermanentDeletion = true }, adminCsrf, version))
+            Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        using (var removed = await WriteVehicleAsync(user, HttpMethod.Post, recycle + "/purge", new { confirmPermanentDeletion = true }, csrf, version))
+            Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        using (var gone = await user.GetAsync(recycle, CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        Assert.Equal(secondId, (await db.Vehicles.SingleAsync(CancellationToken)).Id);
+        Assert.Empty(await db.VehicleTechnicalDetails.ToArrayAsync(CancellationToken));
+        Assert.Equal(secondId, (await db.DrivingEvents.SingleAsync(CancellationToken)).VehicleId);
+        var remaining = await db.PlateAssignments.SingleAsync(CancellationToken);
+        Assert.Equal(secondId, remaining.VehicleId);
+        Assert.Null(remaining.TransitionFromAssignmentId);
+        Assert.Equal("ZZ-FX 48", (await db.LicensePlates.SingleAsync(CancellationToken)).DisplayValue);
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(10)]
+    public async Task StartupCleanupExpiresIndependentChildrenAndGroupsAtRetentionBoundary(int retentionDays)
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        WebApplicationFactory<Program> CreateRetentionHost() => retentionDays == 30 ? CreateHost(connectionString, clock) :
+            CreateHost(connectionString, clock).WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["RecycleBin:RetentionDays"] = retentionDays.ToString(System.Globalization.CultureInfo.InvariantCulture) })));
+        var now = clock.GetUtcNow();
+        Guid oldRootId, retainedRootId, retainedChildId, activeRootId, nonExpiredId;
+        await using (var setup = CreateRetentionHost())
+        {
+            using var client = setup.CreateClient();
+            await using var scope = setup.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            var born = now.AddDays(-50);
+            var user = CarTrack.Domain.Users.CarTrackUser.Create("https://example.invalid/fixture", "retention-fixture", null, born);
+            var profile = new CarTrack.Domain.Vehicles.VehicleProfile { ManufacturerName = "Example", ModelName = "Fixture" };
+            var old = CarTrack.Domain.Vehicles.Vehicle.Create(user.Id, profile, born);
+            var oldEvent = CarTrack.Domain.History.DrivingEvent.Create(user.Id, old.Id, new(), born);
+            var oldGroup = Guid.CreateVersion7();
+            old.Delete(oldGroup, now.AddDays(-retentionDays));
+            oldEvent.Delete(oldGroup, now.AddDays(-retentionDays));
+            oldRootId = old.Id;
+            var retained = CarTrack.Domain.Vehicles.Vehicle.Create(user.Id, profile, born);
+            retainedRootId = retained.Id;
+            var early = CarTrack.Domain.History.DrivingEvent.Create(user.Id, retained.Id, new(), born);
+            early.Delete(Guid.CreateVersion7(), now.AddDays(-retentionDays - 1));
+            var retainedChild = CarTrack.Domain.History.DrivingEvent.Create(user.Id, retained.Id, new(), born);
+            retainedChildId = retainedChild.Id;
+            var recentGroup = Guid.CreateVersion7();
+            retained.Delete(recentGroup, now.AddDays(-5));
+            retainedChild.Delete(recentGroup, now.AddDays(-5));
+            var active = CarTrack.Domain.Vehicles.Vehicle.Create(user.Id, profile, born);
+            activeRootId = active.Id;
+            var expired = CarTrack.Domain.History.DrivingEvent.Create(user.Id, active.Id, new(), born);
+            expired.Delete(Guid.CreateVersion7(), now.AddDays(-retentionDays));
+            var notExpired = CarTrack.Domain.History.DrivingEvent.Create(user.Id, active.Id, new(), born);
+            nonExpiredId = notExpired.Id;
+            notExpired.Delete(Guid.CreateVersion7(), now.AddDays(-retentionDays + 1));
+            db.AddRange(user, old, oldEvent, retained, early, retainedChild, active, expired, notExpired);
+            await db.SaveChangesAsync(CancellationToken);
+            var purge = scope.ServiceProvider.GetRequiredService<CarTrack.Application.RecycleBin.IRecyclePurgeStore>();
+            Assert.Equal(3, (await purge.ReadExpiredAsync(now.AddDays(-retentionDays), 100, CancellationToken)).Count);
+        }
+        await using var first = CreateRetentionHost();
+        await using var second = CreateRetentionHost();
+        using var firstClient = first.CreateClient();
+        using var secondClient = second.CreateClient();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        while (true)
+        {
+            await using var scope = second.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            var vehicles = await db.Vehicles.AsNoTracking().ToArrayAsync(timeout.Token);
+            var events = await db.DrivingEvents.AsNoTracking().ToArrayAsync(timeout.Token);
+            if (vehicles.Length == 2 && events.Length == 2)
+            {
+                Assert.DoesNotContain(vehicles, row => row.Id == oldRootId);
+                Assert.Contains(vehicles, row => row.Id == retainedRootId && row.DeletedAt.HasValue);
+                Assert.Contains(vehicles, row => row.Id == activeRootId && row.DeletedAt is null);
+                Assert.Contains(events, row => row.Id == retainedChildId);
+                Assert.Contains(events, row => row.Id == nonExpiredId);
+                break;
+            }
+            await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token);
+        }
+    }
+
     private static async Task<HttpResponseMessage> WriteVehicleAsync(HttpClient client, HttpMethod method, string route, object profile,
         string? csrf, string? version = null)
     {

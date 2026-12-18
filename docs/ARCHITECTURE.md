@@ -109,6 +109,8 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | GET | /recycle-bin | persönliche Löschgruppen und Aufbewahrungsfrist |
 | GET | /recycle-bin/{vehicleId}/{kind}/{id} | wiederherstellbare Gruppendetails und Version |
 | POST | /recycle-bin/{vehicleId}/{kind}/{id}/restore | komplette Gruppe atomar mit optionalen Korrekturen wiederherstellen |
+| GET | /recycle-bin/{vehicleId}/{kind}/{id}/purge-preview | Vorschau für die endgültige Löschung |
+| POST | /recycle-bin/{vehicleId}/{kind}/{id}/purge | endgültige Löschung mit Bestätigung und ETag |
 | POST | /vehicles/capture | atomare Schnellaufnahme mit Fahrt oder Besitz und optionalem Kennzeichen |
 | POST | /vehicles/lookup | Suche nach FIN/Kennzeichen + Datum |
 | GET/POST/PUT/DELETE | /vehicles/{id}/driving-events[/{eventId}] | Ereignis verwalten |

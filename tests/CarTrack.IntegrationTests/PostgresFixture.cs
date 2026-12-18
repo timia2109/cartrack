@@ -48,7 +48,8 @@ public sealed class PostgresFixture : IAsyncLifetime
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        var bootstrap = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = databaseName };
+        // Every test owns a different database. A separate idle bootstrap pool for each one would outlive the host.
+        var bootstrap = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = databaseName, Pooling = false };
         await using (var connection = new NpgsqlConnection(bootstrap.ConnectionString))
         {
             await connection.OpenAsync(cancellationToken);
@@ -60,6 +61,10 @@ public sealed class PostgresFixture : IAsyncLifetime
         {
             Username = "cartrack_test",
             Password = appPassword,
+            Pooling = true,
+            MinPoolSize = 0,
+            ConnectionIdleLifetime = 5,
+            ConnectionPruningInterval = 2,
         }.ConnectionString;
     }
 

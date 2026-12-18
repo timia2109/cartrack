@@ -69,6 +69,15 @@ public sealed class PlateAssignment : IRecyclableHistoryEntry
         Touch(now);
     }
 
+    public void ClearTransitionReference(DateTimeOffset now)
+    {
+        if (TransitionFromAssignmentId is null)
+            return;
+        TransitionFromAssignmentId = null;
+        TransitionOn = null;
+        Touch(now);
+    }
+
     public void Delete(Guid operationId, DateTimeOffset now)
     {
         EnsureActive();

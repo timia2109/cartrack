@@ -18,6 +18,8 @@ internal static class RecycleBinRegistration
         services.AddSingleton(provider => new RecycleBinPolicy(provider.GetRequiredService<IOptions<RecycleBinOptions>>().Value.RetentionDays));
         services.AddScoped<RecycleBinService>();
         services.AddScoped<RecycleRestorationService>();
+        services.AddScoped<RecyclePurgeService>();
+        services.AddHostedService<RecycleCleanupService>();
         return services;
     }
 }

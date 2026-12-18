@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using CarTrack.Application.History;
 using CarTrack.Application.Plates;
 using CarTrack.Domain.History;
@@ -66,7 +64,7 @@ public sealed class RecycleBinService(IRecycleBinStore store, IVehicleHistoryLoc
                 return new RecycleBinEntry(graph.Vehicle.Id, node.Entry.Id, node.Kind, node.Entry.Version, node.Entry.DeletionOperationId!.Value,
                     node.Entry.DeletedAt!.Value, node.Entry.DeletedAt.Value.AddDays(policy.RetentionDays), graph.Vehicle.ManufacturerName,
                     graph.Vehicle.ModelName, graph.Vehicle.Nickname, node.Date, blocked?.Kind, blocked?.Entry.Id,
-                    Count(selected, node.Kind == RecycleKind.Vehicle && graph.TechnicalDetails is not null));
+                    RecyclePreview.Count(selected, node.Kind == RecycleKind.Vehicle && graph.TechnicalDetails is not null));
             })).OrderByDescending(entry => entry.DeletedAt).ThenByDescending(entry => entry.Id).ToArray();
         return new RecycleBinPage(entries.Skip(offset).Take(limit).ToArray(), entries.Length);
     }
@@ -74,19 +72,5 @@ public sealed class RecycleBinService(IRecycleBinStore store, IVehicleHistoryLoc
     private static IReadOnlyList<RecycleNode> ActiveTree(RecycleGraph graph, RecycleNode root) => graph.Tree(root)
         .Where(node => node.Entry.DeletedAt is null).ToArray();
 
-    private static DeletionPreview BuildPreview(RecycleGraph graph, RecycleNode root)
-    {
-        var nodes = ActiveTree(graph, root);
-        var versionParts = nodes.OrderBy(node => node.Entry.Id).Select(node => $"{node.Entry.Id:D}/{node.Entry.Version:D}").ToList();
-        var hasTechnical = root.Kind == RecycleKind.Vehicle && graph.TechnicalDetails is not null;
-        if (hasTechnical)
-            versionParts.Add($"technical/{graph.TechnicalDetails!.Version:D}");
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('|', versionParts)));
-        return new DeletionPreview(graph.Vehicle.Id, root.Entry.Id, root.Kind, new Guid(hash.AsSpan(0, 16)), Count(nodes, hasTechnical));
-    }
-
-    private static RecycleCounts Count(IReadOnlyCollection<RecycleNode> nodes, bool hasTechnical) => new(
-        nodes.Count(node => node.Kind == RecycleKind.Vehicle), nodes.Count(node => node.Kind == RecycleKind.DrivingEvent),
-        nodes.Count(node => node.Kind == RecycleKind.OwnershipPeriod), nodes.Count(node => node.Kind == RecycleKind.OdometerReading),
-        nodes.Count(node => node.Kind == RecycleKind.PlateAssignment), nodes.Count(node => node.Kind == RecycleKind.PlateObservation), hasTechnical ? 1 : 0);
+    private static DeletionPreview BuildPreview(RecycleGraph graph, RecycleNode root) => RecyclePreview.Build(graph, root, ActiveTree(graph, root));
 }
