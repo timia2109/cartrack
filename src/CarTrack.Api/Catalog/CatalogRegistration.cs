@@ -48,6 +48,7 @@ internal static class CatalogRegistration
         services.AddScoped(provider => new MeterAppSnapshotLoader(provider.GetRequiredService<MeterAppReleaseClient>(),
             provider.GetRequiredService<IOptions<CatalogSyncOptions>>().Value));
         services.AddScoped<CatalogImportJob>();
+        services.AddSingleton<CatalogSyncCoordinator>();
         return services;
     }
 

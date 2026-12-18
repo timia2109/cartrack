@@ -14,7 +14,7 @@ public enum CatalogJobAdmission { Accepted, Busy, Unavailable }
 
 public enum CatalogJobOutcome { Applied, Unchanged, Failed, Busy, NotDue, Cancelled }
 
-public sealed record CatalogJobResult(CatalogJobOutcome Outcome, DateTimeOffset? NextCheckAt);
+public sealed record CatalogJobResult(CatalogJobOutcome Outcome, DateTimeOffset? NextCheckAt, bool RetryIsLocal = false);
 
 public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease lease, ICatalogSyncStateStore store,
     ICatalogStaging staging, ICatalogDelta delta, MeterAppReleaseClient releaseClient, MeterAppSnapshotLoader loader,
@@ -191,7 +191,7 @@ public sealed class CatalogImportJob(CarTrackDbContext db, CatalogImportLease le
         CatalogJobOutcome.Cancelled => null,
         CatalogJobOutcome.Failed => schedule.AfterFailure(CatalogSyncScheduleState.Initial, (exception as MeterAppRateLimitException)?.RetryAt).NextCheckAt,
         _ => timeProvider.GetUtcNow() + Options.LockRetryDelay,
-    });
+    }, RetryIsLocal: true);
 
     private DateTimeOffset CompletionTime(CatalogSyncRun run)
     {

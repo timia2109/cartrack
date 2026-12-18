@@ -708,5 +708,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 243 .NET-Tests inklusive beider echter Referenzarchivtests und Containerwechsel bestanden. Fünf neue durchgängige Jobtests mit fiktivem GitHub und echter PostgreSQL-Datenbank prüfen Erstimport, HTTP 304 ohne erneuten Download, Retry einer fehlgeschlagenen Version trotz HTTP 304, ausgetauschtes Asset, parallele Importe, Schemasperre während Download, Abbruch und Rate-Limit-Backoff. Der Job ist in DI registriert; automatischer BackgroundService und API-Routen folgen.
 - Commit: `feat: execute transactional catalog import jobs`
 
+## 18.12.2026 — Etappe 3, integrierter BackgroundService
+- Der Host startet den Katalogdienst nach den Datenbankmigrationen. Automatische Fälligkeit folgt persistiertem Providerzustand, lokale Wiederholzeiten überbrücken temporäre Fehler ohne Datenbankzugriff. Manuelle Anforderungen wecken denselben Worker auch bei deaktiviertem automatischem Abgleich. Pro Lauf eigener DI-Scope; lokale Koordination und PostgreSQL-Sperre verhindern parallele Importe. Fälligkeit nach Erwerb der Sperren erneut geprüft.
+- Release-Build (0 Warnungen, 0 Fehler), ARM64-Single-Image gebaut; alle 246 .NET-Tests inklusive beider echter Referenzarchivtests und Containerwechsel bestanden. Drei neue realitätsnahe Tests prüfen Readiness während Download, manuelle Ausführung bei deaktiviertem Zeitplan sowie Abbruch und HTTP-304-Wiederholung beim Neustart. Status-API und Oberfläche folgen.
+- Commit: `feat: run catalog imports in background`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

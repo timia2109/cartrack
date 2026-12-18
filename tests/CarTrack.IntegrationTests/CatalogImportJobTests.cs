@@ -10,7 +10,9 @@ using CarTrack.VehicleCatalog.Providers.MeterApp;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 using Xunit;
 
@@ -205,12 +207,123 @@ public sealed class CatalogImportJobTests(PostgresFixture postgres) : IClassFixt
         Assert.Contains((await ReadRunsAsync(host)).Runs, run => run.FailureCategory == CatalogSyncFailureCategory.RateLimited);
     }
 
-    private static WebApplicationFactory<Program> CreateHost(string connectionString, TestClock clock, FixtureGitHub upstream) =>
-        CarTrackTestHost.Create(connectionString).WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+    [Fact]
+    public async Task AutomaticBackgroundImportStartsAfterMigrationsWithoutBlockingApplicationReadiness()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        var upstream = new FixtureGitHub();
+        upstream.SetRelease(1, "1.0.0", "Fiktiv A");
+        var pause = upstream.PauseNextArchive();
+        await using var host = CreateWorkerHost(connectionString, clock, upstream, enabled: true);
+        using var browser = host.CreateClient();
+        try
         {
-            services.AddSingleton<TimeProvider>(clock);
-            services.AddHttpClient("MeterAppGitHub").ConfigurePrimaryHttpMessageHandler(() => upstream);
+            await pause.Entered.Task.WaitAsync(CancellationToken);
+            using var ready = await browser.GetAsync("/health/ready", CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, ready.StatusCode);
+            Assert.Null((await ReadStateAsync(host)).LastApplied);
+            Assert.Equal(CatalogSyncRunStatus.Running, Assert.Single((await ReadRunsAsync(host)).Runs).Status);
+        }
+        finally
+        {
+            pause.Continue.TrySetResult();
+        }
+        await WaitForAppliedAsync(host);
+        Assert.Equal("Fiktiv A", (await ReadModelAsync(host)).Name);
+        Assert.Equal(CatalogSyncTrigger.Scheduled, Assert.Single((await ReadRunsAsync(host)).Runs).Trigger);
+        Assert.Equal(1, upstream.ArchiveDownloads);
+    }
+
+    [Fact]
+    public async Task ManualRequestStartsThroughTheBackgroundWorkerEvenWhenAutomaticChecksAreDisabled()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        var upstream = new FixtureGitHub();
+        upstream.SetRelease(1, "1.0.0", "Fiktiv A");
+        var pause = upstream.PauseNextArchive();
+        await using var host = CreateWorkerHost(connectionString, clock, upstream, enabled: false);
+        using var browser = host.CreateClient();
+        Assert.Equal(0, upstream.MetadataRequests);
+        var coordinator = host.Services.GetRequiredService<CatalogSyncCoordinator>();
+        var admission = coordinator.TryRequest();
+        Assert.NotNull(admission);
+        try
+        {
+            Assert.Equal(CatalogJobAdmission.Accepted, await admission.WaitAsync(CancellationToken));
+            await pause.Entered.Task.WaitAsync(CancellationToken);
+            Assert.Null(coordinator.TryRequest());
+        }
+        finally
+        {
+            pause.Continue.TrySetResult();
+        }
+        await WaitForAppliedAsync(host);
+        Assert.Equal(CatalogSyncTrigger.Manual, Assert.Single((await ReadRunsAsync(host)).Runs).Trigger);
+        Assert.Equal(1, upstream.ArchiveDownloads);
+    }
+
+    [Fact]
+    public async Task StoppingTheBackgroundWorkerCancelsDownloadAndRestartRetriesThePendingRelease()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        var clock = new TestClock();
+        var upstream = new FixtureGitHub();
+        upstream.SetRelease(1, "1.0.0", "Fiktiv A");
+        var pause = upstream.PauseNextArchive();
+        await using (var host = CreateWorkerHost(connectionString, clock, upstream, enabled: true))
+        {
+            using var browser = host.CreateClient();
+            await pause.Entered.Task.WaitAsync(CancellationToken);
+            // Host disposal cancels the paused HTTP request; the job closes its run with the independent cleanup token.
+        }
+
+        var retryUpstream = new FixtureGitHub();
+        retryUpstream.SetRelease(1, "1.0.0", "Fiktiv A");
+        await using var restarted = CreateWorkerHost(connectionString, clock, retryUpstream, enabled: true);
+        using var retryBrowser = restarted.CreateClient();
+        await WaitForAppliedAsync(restarted);
+        var history = await ReadRunsAsync(restarted);
+        Assert.Contains(history.Runs, row => row.Status == CatalogSyncRunStatus.Cancelled);
+        Assert.Contains(history.Runs, row => row.Status == CatalogSyncRunStatus.Applied);
+        Assert.Equal(1, retryUpstream.NotModifiedResponses);
+        Assert.Equal(1, retryUpstream.ArchiveDownloads);
+    }
+
+    private static WebApplicationFactory<Program> CreateHost(string connectionString, TestClock clock, FixtureGitHub upstream) =>
+        CreateWorkerHost(connectionString, clock, upstream, enabled: true).WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            var worker = services.Single(descriptor => descriptor.ServiceType == typeof(IHostedService) &&
+                descriptor.ImplementationType == typeof(CatalogSyncBackgroundService));
+            services.Remove(worker);
         }));
+
+    private static WebApplicationFactory<Program> CreateWorkerHost(string connectionString, TestClock clock, FixtureGitHub upstream, bool enabled) =>
+        CarTrackTestHost.Create(connectionString).WithWebHostBuilder(builder => builder
+            .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["CatalogSync:Enabled"] = enabled ? "true" : "false",
+            }))
+            .ConfigureServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(clock);
+                services.AddHttpClient("MeterAppGitHub").ConfigurePrimaryHttpMessageHandler(() => upstream);
+            }));
+
+    private static async Task WaitForAppliedAsync(WebApplicationFactory<Program> host)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        while (true)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var state = await scope.ServiceProvider.GetRequiredService<ICatalogSyncStateStore>().ReadAsync(Provider, timeout.Token);
+            if (state?.LastApplied is not null)
+                return;
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+        }
+    }
 
     private static async Task<CatalogJobResult> RunAsync(WebApplicationFactory<Program> host, CatalogSyncTrigger trigger,
         Action<CatalogJobAdmission>? admission = null, CancellationToken? cancellationToken = null)
@@ -244,9 +357,9 @@ public sealed class CatalogImportJobTests(PostgresFixture postgres) : IClassFixt
         public void Advance(TimeSpan amount) => now += amount;
     }
 
-    private sealed record ArchivePause(TaskCompletionSource Entered, TaskCompletionSource Continue);
+    internal sealed record ArchivePause(TaskCompletionSource Entered, TaskCompletionSource Continue);
 
-    private sealed class FixtureGitHub : HttpMessageHandler
+    internal sealed class FixtureGitHub : HttpMessageHandler
     {
         private byte[] manifest = [];
         private byte[] archive = [];

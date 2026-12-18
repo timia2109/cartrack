@@ -46,6 +46,7 @@ builder.Services.AddOptions<DatabaseOptions>()
 builder.Services.AddCarTrackAuthentication(builder.Configuration);
 builder.Services.AddCarTrackCatalog(builder.Configuration);
 builder.Services.AddHostedService<DatabaseMigrationService>();
+builder.Services.AddHostedService<CatalogSyncBackgroundService>();
 builder.Services.AddHostedService<SessionCleanupService>();
 builder.Services.AddHealthChecks().AddCheck<DatabaseReadinessCheck>("database", tags: ["ready"]);
 

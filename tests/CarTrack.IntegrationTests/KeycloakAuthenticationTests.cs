@@ -139,6 +139,7 @@ public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, Keyclo
         .WithImagePullPolicy(PullPolicy.Never)
         .WithNetwork(postgres.Network)
         .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+        .WithEnvironment("CatalogSync__Enabled", "false")
         .WithEnvironment("ConnectionStrings__CarTrack", connectionString)
         .WithEnvironment("Authentication__Authority", keycloak.Authority)
         .WithEnvironment("Authentication__ClientId", KeycloakFixture.ClientId)
