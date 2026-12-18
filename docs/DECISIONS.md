@@ -115,6 +115,8 @@ Stand 17.12.2026. Nutzerentscheidungen verbindlich; Vorschläge erst nach Freiga
 - 17.12.2026 – Betreiber hat den vertraulichen Client für die lokale Vorschau in seinem vorhandenen Keycloak eingerichtet und die tatsächliche Anmeldung nach Konfiguration des expliziten Audience-Mappers bestätigt. Issuer und Secret bleiben in lokaler Konfiguration.
 - 18.12.2026 – Typisierte Provider- und externe Schlüsselspalten in jeder dauerhaften Katalogtabelle bestätigt. Eindeutige Indizes auf Provider und belegtem Schlüssel ermöglichen direkte Fremdschlüssel und einfache lokale Delta-Abgleiche. Jede fachliche Entität behält eine separate interne UUIDv7.
 - 18.12.2026 – Evidenzbelege mit in `sources` fehlender externer Quell-ID importieren. Original-Quell-ID, URL und Beleg bleiben erhalten; die aufgelöste Referenz ist nullable. Fehlende Quellen-/Lizenzmetadaten werden sichtbar gekennzeichnet, ohne eine Lizenz oder Quelle zu ergänzen. Unauflösbare Evidenz-IDs in anderen Graphressourcen sind weiterhin ein Importfehler.
+- 18.12.2026 – Nutzer delegiert die konkrete API-Routengestaltung an Codex. Die vereinbarten fachlichen Regeln, Berechtigungen und Sicherheitsanforderungen bleiben verbindlich; Routennamen und ihre technische Umsetzung werden im Repository dokumentiert.
+- 18.12.2026 – Bei belegter Import- oder Schemasperre erfolgt der bestätigte kurze Retry standardmäßig nach 60 Sekunden, konfigurierbar über `CatalogSync__LockRetryDelay`. Die Fehlerfolge erhöht sich dadurch nicht.
 
 ## Besprochene technische Vorschläge (vor betroffener Umsetzung bestätigen, nicht alle sofort)
 
@@ -124,7 +126,7 @@ Konkrete Endpunkte sind Vorschläge.
 
 ### Vor fachlichem Datenmodell/UX
 
-- Konkrete API-Routen und Übermittlung der bestätigten Versionskennung vor der jeweiligen Umsetzung bestätigen.
+- Übermittlung der bestätigten Versionskennung im Rahmen der delegierten API-Gestaltung dokumentieren; weitere fachliche und sicherheitsrelevante offene Entscheidungen weiterhin bestätigen.
 - Bildbibliothek einschließlich HEIC-Unterstützung sowie konkrete Lizenz- und Attributionsregeln klären. Keine PWA/offline Browser-Synchronisation ohne ausdrücklichen Auftrag.
 
 ### Vor Release

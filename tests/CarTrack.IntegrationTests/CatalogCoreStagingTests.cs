@@ -15,6 +15,8 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
     private const long MakeId = 5290000000L;
     private const long ModelId = 5280000000L;
     public static bool HasReferenceSnapshot => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CARTRACK_TEST_METERAPP_SNAPSHOT"));
+    public static bool HasReferencePair => HasReferenceSnapshot &&
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CARTRACK_TEST_METERAPP_PREVIOUS_SNAPSHOT"));
 
     [Fact(Skip = "Set CARTRACK_TEST_METERAPP_SNAPSHOT to a directory with a verified MeterApp manifest and CSV archive.",
         SkipUnless = nameof(HasReferenceSnapshot))]
@@ -47,13 +49,68 @@ public sealed class CatalogCoreStagingTests(PostgresFixture postgres) : IClassFi
         foreach (var resource in manifest.Resources.Values)
             Assert.Equal(resource.RowCount, await ScalarAsync(db, $"SELECT count(*) FROM pg_temp.cartrack_stage_{resource.Name}"));
 
-        var applied = await delta.ApplyCoreAsync("reference-fixture", 10, CancellationToken);
+        var applied = await delta.ApplyAsync("reference-fixture", 10, CancellationToken);
+        Assert.Equal(16, applied.Resources.Count);
         foreach (var (resource, counts) in applied.Resources)
             Assert.Equal(new CatalogChangeCounts(manifest.Resources[resource].RowCount, 0, 0, 0, 0), counts);
         Assert.Equal(manifest.Resources["models"].RowCount, await db.CatalogModels.LongCountAsync(CancellationToken));
         Assert.Equal(manifest.Resources["model_year_sources"].RowCount, await db.CatalogModelYearSources.LongCountAsync(CancellationToken));
+        Assert.Equal(manifest.Resources["evidence"].RowCount, await db.CatalogEvidence.LongCountAsync(CancellationToken));
+        Assert.Equal(result.MissingEvidenceSources, await db.CatalogEvidence.LongCountAsync(row => row.SourceId == null, CancellationToken));
 
         await transaction.CommitAsync(CancellationToken);
+    }
+
+    [Fact(Skip = "Set both CARTRACK_TEST_METERAPP_PREVIOUS_SNAPSHOT and CARTRACK_TEST_METERAPP_SNAPSHOT to verified consecutive releases.",
+        SkipUnless = nameof(HasReferencePair))]
+    public async Task VerifiedConsecutiveReferenceReleasesApplyLocalDeltasAndPreserveModelIds()
+    {
+        var previousDirectory = Environment.GetEnvironmentVariable("CARTRACK_TEST_METERAPP_PREVIOUS_SNAPSHOT")!;
+        var currentDirectory = Environment.GetEnvironmentVariable("CARTRACK_TEST_METERAPP_SNAPSHOT")!;
+        var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+        await using var lease = scope.ServiceProvider.GetRequiredService<CatalogImportLease>();
+        var staging = scope.ServiceProvider.GetRequiredService<ICatalogStaging>();
+        var delta = scope.ServiceProvider.GetRequiredService<ICatalogDelta>();
+        Assert.True(await lease.TryAcquireAsync(CancellationToken));
+        Assert.True(await lease.TryEnterDatabasePhaseAsync(CancellationToken));
+
+        async Task<(MeterAppManifest Manifest, CatalogDeltaResult Delta)> ApplyReferenceAsync(string directory)
+        {
+            await using var manifestFile = File.OpenRead(Path.Combine(directory, "datapackage.json"));
+            var manifest = await MeterAppManifest.ReadAsync(manifestFile, CancellationToken);
+            await using var archiveFile = File.OpenRead(Path.Combine(directory, "vehicle-db.csv.tar.gz"));
+            using var archive = await MeterAppArchive.ExtractAsync(archiveFile, manifest, 2_000_000_000, CancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(CancellationToken);
+            await staging.StageAsync(MeterAppSnapshotReader.ReadGraph(archive, CancellationToken), CancellationToken);
+            var result = await delta.ApplyAsync("reference-fixture", 10, CancellationToken);
+            await transaction.CommitAsync(CancellationToken);
+            return (manifest, result);
+        }
+
+        var previous = await ApplyReferenceAsync(previousDirectory);
+        var previousModels = await db.CatalogModels.AsNoTracking().ToDictionaryAsync(row => (row.ExternalModelId, row.ExternalVehicleTypeId), CancellationToken);
+        var current = await ApplyReferenceAsync(currentDirectory);
+        var currentModels = await db.CatalogModels.AsNoTracking().ToDictionaryAsync(row => (row.ExternalModelId, row.ExternalVehicleTypeId), CancellationToken);
+        foreach (var (resource, counts) in current.Delta.Resources)
+            Assert.Equal(current.Manifest.Resources[resource].RowCount, counts.Inserted + counts.Updated + counts.Reactivated + counts.Unchanged);
+        foreach (var (key, previousModel) in previousModels)
+            Assert.Equal(previousModel.Id, currentModels[key].Id);
+
+        if (previous.Manifest.Version == "2.154.0" && current.Manifest.Version == "2.155.0")
+        {
+            Assert.Equal(new CatalogChangeCounts(4, 2, 0, 0, 51806), current.Delta.Resources["models"]);
+            Assert.Equal(21L, current.Delta.Resources["model_years"].Inserted);
+            Assert.Equal(21L, current.Delta.Resources["model_year_markets"].Inserted);
+            Assert.Equal(21L, current.Delta.Resources["model_year_sources"].Inserted);
+        }
+
+        var repeated = await ApplyReferenceAsync(currentDirectory);
+        foreach (var (resource, counts) in repeated.Delta.Resources)
+            Assert.Equal(new CatalogChangeCounts(0, 0, 0, 0, repeated.Manifest.Resources[resource].RowCount), counts);
     }
 
     [Fact]

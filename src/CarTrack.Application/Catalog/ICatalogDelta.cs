@@ -3,6 +3,7 @@ namespace CarTrack.Application.Catalog;
 public interface ICatalogDelta
 {
     // Called after staging, within the same import lease and transaction.
+    Task<CatalogDeltaResult> ApplyAsync(string provider, decimal retirementLimitPercent, CancellationToken cancellationToken);
     Task<CatalogDeltaResult> ApplyCoreAsync(string provider, decimal retirementLimitPercent, CancellationToken cancellationToken);
 }
 

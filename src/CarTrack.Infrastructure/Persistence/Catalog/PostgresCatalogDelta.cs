@@ -53,6 +53,122 @@ public sealed class PostgresCatalogDelta(CarTrackDbContext db, CatalogImportLeas
             """),
     ];
 
+    private static readonly string ConditionHashFields = $"{CanonicalJson("s.years")}, {CanonicalJson("s.markets")}, s.year_basis, s.market_basis, {CanonicalJson("s.evidence_ids")}";
+
+    private static readonly MergeTable[] GraphTables =
+    [
+        new("model_year_markets", "CatalogModelYearMarkets", ["Year", "ExternalModelId", "ExternalVehicleTypeId", "Market"], ["ModelYearId"],
+            """
+            s.year AS "Year", s.model_id AS "ExternalModelId", s.vehicle_type_id AS "ExternalVehicleTypeId", s.market AS "Market",
+            model_year."Id" AS "ModelYearId"
+            """, "s.year, s.model_id, s.vehicle_type_id, s.market", """
+            JOIN public."CatalogModelYears" model_year ON model_year."Provider" = @provider AND model_year."Year" = s.year
+                AND model_year."ExternalModelId" = s.model_id AND model_year."ExternalVehicleTypeId" = s.vehicle_type_id
+            """),
+        new("market_reviewed_makes", "CatalogReviewedMakes", ["ExternalMakeId"], ["ManufacturerId", "YearFrom", "YearTo", "ReviewedAt"],
+            """
+            s.make_id AS "ExternalMakeId", make."Id" AS "ManufacturerId", s.year_from AS "YearFrom", s.year_to AS "YearTo", s.reviewed_at AS "ReviewedAt"
+            """, "s.year_from, s.year_to, s.reviewed_at", """
+            JOIN public."CatalogManufacturers" make ON make."Provider" = @provider AND make."ExternalId" = s.make_id
+            """),
+        new("market_line_names", "CatalogMarketLines", ["ExternalMakeId", "Line", "ModelName"], ["ManufacturerId"],
+            """
+            s.make_id AS "ExternalMakeId", s.line AS "Line", s.model_name AS "ModelName", make."Id" AS "ManufacturerId"
+            """, "s.make_id, s.line, s.model_name", """
+            JOIN public."CatalogManufacturers" make ON make."Provider" = @provider AND make."ExternalId" = s.make_id
+            """),
+        new("market_offers", "CatalogMarketOffers", ["ExternalOfferId"], ["ExternalMakeId", "ManufacturerId", "YearFrom", "YearTo", "Markets", "ModelNames"],
+            """
+            s.offer_id AS "ExternalOfferId", s.make_id AS "ExternalMakeId", make."Id" AS "ManufacturerId", s.year_from AS "YearFrom",
+            s.year_to AS "YearTo", s.markets AS "Markets", s.model_names AS "ModelNames"
+            """, $"s.make_id, s.year_from, s.year_to, {CanonicalJson("s.markets")}, {CanonicalJson("s.model_names")}", """
+            JOIN public."CatalogManufacturers" make ON make."Provider" = @provider AND make."ExternalId" = s.make_id
+            """),
+        new("evidence", "CatalogEvidence", ["ExternalEvidenceId"], ["ExternalSourceId", "SourceId", "Url", "RetrievedAt", "Note"],
+            """
+            s.evidence_id AS "ExternalEvidenceId", s.source_id AS "ExternalSourceId", source."Id" AS "SourceId",
+            s.url AS "Url", s.retrieved_at AS "RetrievedAt", s.note AS "Note"
+            """, "s.source_id, s.url, s.retrieved_at, s.note", """
+            LEFT JOIN public."CatalogSources" source ON source."Provider" = @provider AND source."ExternalId" = s.source_id
+            """, AdditionalChange: "t.\"SourceId\" IS DISTINCT FROM n.\"SourceId\""),
+        new("identities", "CatalogIdentities", ["ExternalIdentityId"],
+            ["Kind", "ExternalMakeId", "ManufacturerId", "ExternalVehicleTypeId", "VehicleTypeId", "Name", "ExternalParentId", "ParentId",
+                "BodyStyle", "AppearanceRevision", "Names", "Codes", "Specification", "ExteriorDifferences", "Years", "Markets", "YearBasis", "MarketBasis", "EvidenceIds"],
+            """
+            s.identity_id AS "ExternalIdentityId", s.kind AS "Kind", s.make_id AS "ExternalMakeId", make."Id" AS "ManufacturerId",
+            s.vehicle_type_id AS "ExternalVehicleTypeId", vehicle_type."Id" AS "VehicleTypeId", s.name AS "Name", s.parent_id AS "ExternalParentId",
+            COALESCE(parent."Id", parent_stage.new_id) AS "ParentId", s.body_style AS "BodyStyle", s.appearance_revision AS "AppearanceRevision",
+            s.names AS "Names", s.codes AS "Codes", s.specification AS "Specification", s.exterior_differences AS "ExteriorDifferences",
+            s.years AS "Years", s.markets AS "Markets", s.year_basis AS "YearBasis", s.market_basis AS "MarketBasis", s.evidence_ids AS "EvidenceIds"
+            """, $"s.kind, s.make_id, s.vehicle_type_id, s.name, s.parent_id, s.body_style, s.appearance_revision, {CanonicalJson("s.names")}, {CanonicalJson("s.codes")}, {CanonicalJson("s.specification")}, {CanonicalJson("s.exterior_differences")}, {ConditionHashFields}", """
+            JOIN public."CatalogManufacturers" make ON make."Provider" = @provider AND make."ExternalId" = s.make_id
+            JOIN public."CatalogVehicleTypes" vehicle_type ON vehicle_type."Provider" = @provider AND vehicle_type."ExternalId" = s.vehicle_type_id
+            LEFT JOIN pg_temp.cartrack_stage_identities parent_stage ON parent_stage.identity_id = NULLIF(s.parent_id, '')
+            LEFT JOIN public."CatalogIdentities" parent ON parent."Provider" = @provider AND parent."ExternalIdentityId" = parent_stage.identity_id
+            """),
+        new("identity_links", "CatalogIdentityLinks", ["ExternalIdentityId", "Year", "ExternalModelId", "ExternalVehicleTypeId", "Relation"],
+            ["IdentityId", "ExternalMakeId", "ModelYearId", "EvidenceIds"],
+            """
+            s.identity_id AS "ExternalIdentityId", s.year AS "Year", s.model_id AS "ExternalModelId", s.vehicle_type_id AS "ExternalVehicleTypeId",
+            s.relation AS "Relation", identity."Id" AS "IdentityId", s.make_id AS "ExternalMakeId", model_year."Id" AS "ModelYearId", s.evidence_ids AS "EvidenceIds"
+            """, $"s.make_id, {CanonicalJson("s.evidence_ids")}", """
+            JOIN public."CatalogIdentities" identity ON identity."Provider" = @provider AND identity."ExternalIdentityId" = s.identity_id
+            JOIN public."CatalogModelYears" model_year ON model_year."Provider" = @provider AND model_year."Year" = s.year
+                AND model_year."ExternalModelId" = s.model_id AND model_year."ExternalVehicleTypeId" = s.vehicle_type_id
+            """),
+        new("identity_aliases", "CatalogIdentityAliases", ["ExternalAliasId"],
+            ["Text", "ExternalIdentityId", "IdentityId", "Kind", "Years", "Markets", "YearBasis", "MarketBasis", "EvidenceIds"],
+            """
+            s.alias AS "ExternalAliasId", s.text AS "Text", s.identity_id AS "ExternalIdentityId", identity."Id" AS "IdentityId", s.kind AS "Kind",
+            s.years AS "Years", s.markets AS "Markets", s.year_basis AS "YearBasis", s.market_basis AS "MarketBasis", s.evidence_ids AS "EvidenceIds"
+            """, $"s.text, s.identity_id, s.kind, {ConditionHashFields}", """
+            JOIN public."CatalogIdentities" identity ON identity."Provider" = @provider AND identity."ExternalIdentityId" = s.identity_id
+            """),
+        new("make_aliases", "CatalogMakeAliases", ["ExternalAliasId"],
+            ["Text", "ExternalMakeId", "ManufacturerId", "Years", "Markets", "YearBasis", "MarketBasis", "EvidenceIds"],
+            """
+            s.alias AS "ExternalAliasId", s.text AS "Text", s.make_id AS "ExternalMakeId", make."Id" AS "ManufacturerId",
+            s.years AS "Years", s.markets AS "Markets", s.year_basis AS "YearBasis", s.market_basis AS "MarketBasis", s.evidence_ids AS "EvidenceIds"
+            """, $"s.text, s.make_id, {ConditionHashFields}", """
+            JOIN public."CatalogManufacturers" make ON make."Provider" = @provider AND make."ExternalId" = s.make_id
+            """),
+        new("visual_compatibility", "CatalogVisualCompatibility", ["ExternalRuleId"],
+            ["ExternalRequestedIdentityId", "RequestedIdentityId", "ExternalAssetIdentityId", "AssetIdentityId", "Decision", "Rationale",
+                "ReviewedBy", "ReviewedAt", "Revision", "Years", "Markets", "YearBasis", "MarketBasis", "EvidenceIds"],
+            """
+            s.rule_id AS "ExternalRuleId", s.requested_identity_id AS "ExternalRequestedIdentityId", requested."Id" AS "RequestedIdentityId",
+            s.asset_identity_id AS "ExternalAssetIdentityId", asset."Id" AS "AssetIdentityId", s.decision AS "Decision", s.rationale AS "Rationale",
+            s.reviewed_by AS "ReviewedBy", s.reviewed_at AS "ReviewedAt", s.revision AS "Revision", s.years AS "Years", s.markets AS "Markets",
+            s.year_basis AS "YearBasis", s.market_basis AS "MarketBasis", s.evidence_ids AS "EvidenceIds"
+            """, $"s.requested_identity_id, s.asset_identity_id, s.decision, s.rationale, s.reviewed_by, s.reviewed_at, s.revision, {ConditionHashFields}", """
+            JOIN public."CatalogIdentities" requested ON requested."Provider" = @provider AND requested."ExternalIdentityId" = s.requested_identity_id
+            JOIN public."CatalogIdentities" asset ON asset."Provider" = @provider AND asset."ExternalIdentityId" = s.asset_identity_id
+            """),
+    ];
+
+    public async Task<CatalogDeltaResult> ApplyAsync(string provider, decimal retirementLimitPercent, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(provider);
+        lease.EnsureDatabasePhase();
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Catalog delta requires an active import transaction.");
+
+        await using var conflictingIdentities = Command("""
+            SELECT EXISTS (
+                SELECT 1 FROM pg_temp.cartrack_stage_identities s
+                JOIN public."CatalogIdentities" previous ON previous."Provider" = @provider AND previous."ExternalIdentityId" = s.identity_id
+                WHERE previous."ExternalMakeId" <> s.make_id OR previous."ExternalVehicleTypeId" <> s.vehicle_type_id OR previous."Kind" <> s.kind)
+            """, provider);
+        if (await conflictingIdentities.ExecuteScalarAsync(cancellationToken) is true)
+            throw new CatalogIdentityConflictException("identities");
+
+        var core = await ApplyCoreAsync(provider, retirementLimitPercent, cancellationToken);
+        var counts = new Dictionary<string, CatalogChangeCounts>(core.Resources, StringComparer.Ordinal);
+        foreach (var table in GraphTables)
+            counts.Add(table.Resource, await MergeAsync(table, provider, cancellationToken));
+        return new CatalogDeltaResult(counts.AsReadOnly());
+    }
+
     public async Task<CatalogDeltaResult> ApplyCoreAsync(string provider, decimal retirementLimitPercent, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(provider);
@@ -121,7 +237,8 @@ public sealed class PostgresCatalogDelta(CarTrackDbContext db, CatalogImportLeas
         var target = $"public.{Quote(table.Target)}";
         var keys = new[] { "Provider" }.Concat(table.Keys).ToArray();
         var match = string.Join(" AND ", keys.Select(key => $"t.{Quote(key)} = n.{Quote(key)}"));
-        const string changed = "t.\"ContentHash\" IS DISTINCT FROM n.\"ContentHash\"";
+        var changed = "(t.\"ContentHash\" IS DISTINCT FROM n.\"ContentHash\"" +
+            (table.AdditionalChange is null ? ")" : $" OR {table.AdditionalChange})");
 
         await ExecuteAsync($"""
             CREATE TEMP TABLE cartrack_merge_{table.Resource} ON COMMIT DROP AS
@@ -195,6 +312,9 @@ public sealed class PostgresCatalogDelta(CarTrackDbContext db, CatalogImportLeas
     // Only application-defined identifiers are used to construct SQL. All provider values are parameters.
     private static string Quote(string identifier) => $"\"{identifier}\"";
 
+    // Keep SQL NULL and empty CSV cells distinct; normalize JSON structure without changing array order.
+    private static string CanonicalJson(string field) => $"CASE WHEN {field} = '' THEN '' ELSE {field}::jsonb::text END";
+
     private sealed record MergeTable(string Resource, string Target, string[] Keys, string[] Fields, string Projection,
-        string HashFields, string Joins = "");
+        string HashFields, string Joins = "", string? AdditionalChange = null);
 }
