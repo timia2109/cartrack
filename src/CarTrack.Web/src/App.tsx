@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AdminStatusPanel } from "./AdminStatusPanel";
 import { CatalogStatusPanel } from "./CatalogStatusPanel";
 import { CatalogImportPanel } from "./CatalogImportPanel";
+import { CatalogTypePreferencesPanel } from "./CatalogTypePreferencesPanel";
 import { resolveLanguage, type AppLanguage } from "./i18n";
 
 type UserTheme = "System" | "Light" | "Dark";
@@ -204,7 +205,12 @@ export function App() {
             )}
           </div>
         </section>
-        {session.status === "authenticated" && <CatalogStatusPanel key={`catalog-${session.user.id}`} refreshKey={catalogRefresh} />}
+        {session.status === "authenticated" && (
+          <>
+            <CatalogStatusPanel key={`catalog-${session.user.id}`} refreshKey={catalogRefresh} />
+            <CatalogTypePreferencesPanel key={`types-${session.user.id}`} csrfToken={csrfToken} />
+          </>
+        )}
         {session.status === "authenticated" && session.user.isAdmin && (
           <>
             <AdminStatusPanel key={`admin-${session.user.id}`} />

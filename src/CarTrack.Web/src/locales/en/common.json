@@ -110,5 +110,23 @@
     "Light": "Light",
     "Dark": "Dark",
     "saveFailed": "The theme preference could not be saved."
+  },
+  "catalogTypes": {
+    "title": "Vehicle types for catalog search",
+    "loading": "Loading vehicle types …",
+    "unavailable": "Vehicle type preferences are currently unavailable.",
+    "empty": "Vehicle types become available after the first catalog import.",
+    "noneSelected": "You have no vehicle types selected for catalog search.",
+    "saveFailed": "The preference could not be saved.",
+    "refresh": "Reload vehicle types",
+    "names": {
+      "1": "Motorcycle",
+      "2": "Passenger car",
+      "3": "Truck",
+      "5": "Bus",
+      "7": "Multipurpose passenger vehicle (MPV)",
+      "10001": "Auto rickshaw",
+      "10002": "Other vehicle"
+    }
   }
 }

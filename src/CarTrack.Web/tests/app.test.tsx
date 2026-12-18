@@ -22,6 +22,7 @@ function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<
       case "/api/v1/me": return Response.json({ id: "fixture", displayName: "Example", language, theme, isAdmin });
       case "/auth/csrf": return Response.json({ requestToken: "fictional-request-token" });
       case "/api/v1/catalog/status": return Response.json(emptyCatalog);
+      case "/api/v1/me/preferences/vehicle-types": return Response.json([]);
       case "/api/v1/admin/status": return Response.json({ version: "0.1.0", commit: null, databaseStatus: "Healthy" });
       case "/api/v1/admin/catalog/runs?page=1&limit=25": return Response.json({ page: 1, limit: 25, total: 0, runs: [] });
       default: throw new Error(`Unexpected request: ${path}`);
@@ -95,6 +96,27 @@ describe("Catalog status", () => {
     expect(screen.getByText("Bei 27 Belegen fehlen Quellenmetadaten.")).toBeDefined();
     expect(screen.getByRole("link", { name: "Originalquellen und Lizenzen (v2.200.0)" }).getAttribute("href")).toBe(licenseUrl);
     expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/v1/admin/"))).toBe(false);
+  });
+});
+
+describe("Catalog vehicle type preferences", () => {
+  test("saves an explicit deselection with CSRF and shows an empty search selection", async () => {
+    const path = "/api/v1/me/preferences/vehicle-types";
+    mockSignedIn("de", false, {
+      [path]: [Response.json([{ id: "fixture-motorcycle", externalId: 1, name: "Motorcycle", enabled: true }])],
+      [`${path}/fixture-motorcycle`]: [new Response(null, { status: 204 })],
+    });
+    await renderApp();
+    const checkbox = await screen.findByRole("checkbox", { name: "Motorrad" }) as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    await waitFor(() => expect(checkbox.disabled).toBe(false));
+    fireEvent.click(checkbox);
+    expect(await screen.findByText("Du hast keine Fahrzeugtypen für die Katalogsuche ausgewählt.")).toBeDefined();
+    expect(checkbox.checked).toBe(false);
+    const request = fetchMock.mock.calls.find(([url]) => url === `${path}/fixture-motorcycle`);
+    expect(request?.[1]?.method).toBe("PUT");
+    expect(new Headers(request?.[1]?.headers).get("X-CSRF-TOKEN")).toBe("fictional-request-token");
+    expect(JSON.parse(request?.[1]?.body as string)).toEqual({ enabled: false });
   });
 });
 

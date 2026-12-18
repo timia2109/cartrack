@@ -777,5 +777,10 @@
 - Release-Build (0 Warnungen, 0 Fehler), alle 259 .NET-Tests inklusive echter Referenzen, realer Suche und Containerwechsel bestanden. Reale Keycloak-API-Prüfung mit sieben fiktiven Typen, Standardauswahl vier, individueller De-/Aktivierung, unveränderter Auswahl eines zweiten Kontos mit Adminrolle, explizit leeren Ergebnissen, CSRF, fehlenden Typen und ungültiger Pagination. Zugriffsprüfungen in der bestehenden Rollentheorie ergänzt.
 - Commit: `feat: expose personalized catalog search`
 
+## 18.12.2026 — Etappe 5, persönliche Fahrzeugtyp-Auswahl in der SPA
+- Angemeldete Nutzer können jeden angebotenen Katalogtyp einzeln aktivieren oder deaktivieren. Die Anzeige lädt die persönliche Auswahl, speichert ausschließlich den betroffenen Typ mit CSRF, zeigt Fehler ohne Verlust bisheriger Einstellungen und macht eine bewusst leere Auswahl sichtbar. Bei fehlendem Katalog bzw. entzogenen Berechtigungen entsprechende Anzeigezustände. Automatische Abbruchsignale sichern Kontowechsel und Neuladen ab. Bekannte Typen sind auf Deutsch und Englisch benannt.
+- Bun TypeScript-Typecheck, alle 20 Frontend-Tests (ein neuer Komponententest zur expliziten Deaktivierung und CSRF) und Produktionsbuild bestanden. Die Katalogsuche in der SPA folgt.
+- Commit: `feat: add personal catalog type controls`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.

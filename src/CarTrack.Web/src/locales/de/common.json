@@ -110,5 +110,23 @@
     "Light": "Hell",
     "Dark": "Dunkel",
     "saveFailed": "Die Designeinstellung konnte nicht gespeichert werden."
+  },
+  "catalogTypes": {
+    "title": "Fahrzeugtypen für die Katalogsuche",
+    "loading": "Fahrzeugtypen werden geladen …",
+    "unavailable": "Die Fahrzeugtypauswahl ist momentan nicht verfügbar.",
+    "empty": "Fahrzeugtypen sind nach dem ersten Katalogimport verfügbar.",
+    "noneSelected": "Du hast keine Fahrzeugtypen für die Katalogsuche ausgewählt.",
+    "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
+    "refresh": "Fahrzeugtypen erneut laden",
+    "names": {
+      "1": "Motorrad",
+      "2": "Pkw",
+      "3": "Lkw",
+      "5": "Bus",
+      "7": "Mehrzweckfahrzeug (MPV)",
+      "10001": "Autorikscha",
+      "10002": "Sonstige Fahrzeuge"
+    }
   }
 }
