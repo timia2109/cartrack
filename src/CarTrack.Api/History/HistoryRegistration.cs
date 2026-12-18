@@ -1,4 +1,5 @@
 using CarTrack.Application.History;
+using CarTrack.Application.Plates;
 using CarTrack.Application.Vehicles;
 using Microsoft.Extensions.Options;
 
@@ -23,6 +24,7 @@ internal static class HistoryRegistration
         services.AddScoped<VehicleService>();
         services.AddScoped<DrivingEventService>();
         services.AddScoped<OwnershipService>();
+        services.AddScoped<PlateService>();
         return services;
     }
 }
