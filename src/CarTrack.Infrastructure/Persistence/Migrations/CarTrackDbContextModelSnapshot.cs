@@ -1162,6 +1162,132 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                     b.ToTable("UserCatalogVehicleTypePreferences", "public");
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Vehicles.Vehicle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("BuildYear")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("CatalogFaceliftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CatalogGenerationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CatalogModelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CatalogModelYearId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Color")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletionOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FaceliftName")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("FirstRegistrationDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FirstRegistrationMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FirstRegistrationYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("GenerationName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Hsn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ManufacturerName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ModelName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ModelYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nickname")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SeriesCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Trim")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Tsn")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("VehicleType")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Vin")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "UserId");
+
+                    b.HasIndex("CatalogFaceliftId");
+
+                    b.HasIndex("CatalogGenerationId");
+
+                    b.HasIndex("CatalogModelId");
+
+                    b.HasIndex("CatalogModelYearId", "CatalogModelId");
+
+                    b.HasIndex("UserId", "DeletedAt");
+
+                    b.HasIndex("UserId", "Vin")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL AND \"Vin\" IS NOT NULL");
+
+                    b.ToTable("Vehicles", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_Vehicles_CatalogOptions", "\"CatalogModelId\" IS NOT NULL OR (\"CatalogModelYearId\" IS NULL AND \"CatalogGenerationId\" IS NULL AND \"CatalogFaceliftId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Vehicles_FirstRegistration", "CASE\n    WHEN \"FirstRegistrationYear\" IS NULL THEN \"FirstRegistrationMonth\" IS NULL AND \"FirstRegistrationDay\" IS NULL\n    WHEN \"FirstRegistrationYear\" NOT BETWEEN 1 AND 9999 THEN FALSE\n    WHEN \"FirstRegistrationMonth\" IS NULL THEN \"FirstRegistrationDay\" IS NULL\n    WHEN \"FirstRegistrationMonth\" NOT BETWEEN 1 AND 12 THEN FALSE\n    WHEN \"FirstRegistrationDay\" IS NULL THEN TRUE\n    ELSE \"FirstRegistrationDay\" BETWEEN 1 AND EXTRACT(DAY FROM (make_date(\"FirstRegistrationYear\", \"FirstRegistrationMonth\", 1) + INTERVAL '1 month - 1 day'))\nEND");
+
+                            t.HasCheckConstraint("CK_Vehicles_Lifecycle", "\"CreatedAt\" <= \"UpdatedAt\" AND\n((\"DeletedAt\" IS NULL AND \"DeletionOperationId\" IS NULL) OR\n (\"DeletedAt\" IS NOT NULL AND \"DeletionOperationId\" IS NOT NULL AND \"DeletedAt\" >= \"CreatedAt\" AND \"DeletedAt\" <= \"UpdatedAt\"))");
+
+                            t.HasCheckConstraint("CK_Vehicles_Names", "length(btrim(\"ManufacturerName\")) > 0 AND length(btrim(\"ModelName\")) > 0");
+
+                            t.HasCheckConstraint("CK_Vehicles_Vin", "\"Vin\" IS NULL OR length(\"Vin\") > 0");
+
+                            t.HasCheckConstraint("CK_Vehicles_Years", "\"ModelYear\" BETWEEN 1 AND 9999 AND \"BuildYear\" BETWEEN 1 AND 9999");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Infrastructure.Persistence.Authentication.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1517,6 +1643,36 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Vehicles.Vehicle", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("CatalogFaceliftId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("CatalogGenerationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogModel", null)
+                        .WithMany()
+                        .HasForeignKey("CatalogModelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CarTrack.Domain.Users.CarTrackUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarTrack.Domain.Catalog.CatalogModelYear", null)
+                        .WithMany()
+                        .HasForeignKey("CatalogModelYearId", "CatalogModelId")
+                        .HasPrincipalKey("Id", "ModelId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CarTrack.Infrastructure.Persistence.Authentication.UserSession", b =>

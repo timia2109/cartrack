@@ -1,8 +1,10 @@
 using CarTrack.Domain.Users;
+using CarTrack.Domain.Vehicles;
 using CarTrack.Domain.Catalog;
 using CarTrack.Infrastructure.Persistence.Authentication;
 using CarTrack.Infrastructure.Persistence.Catalog;
 using CarTrack.Infrastructure.Persistence.Users;
+using CarTrack.Infrastructure.Persistence.Vehicles;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +15,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
 {
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<CarTrackUser> Users => Set<CarTrackUser>();
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
     public DbSet<UserCatalogVehicleTypePreference> UserCatalogVehicleTypePreferences => Set<UserCatalogVehicleTypePreference>();
     public DbSet<CatalogSource> CatalogSources => Set<CatalogSource>();
     public DbSet<CatalogVehicleType> CatalogVehicleTypes => Set<CatalogVehicleType>();
@@ -42,6 +45,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
         modelBuilder.ApplyConfiguration(new UserCatalogVehicleTypePreferenceConfiguration());
         modelBuilder.ApplyConfiguration(new UserSessionConfiguration());
         CatalogConfiguration.Configure(modelBuilder);
+        modelBuilder.ApplyConfiguration(new VehicleConfiguration());
         CatalogSyncConfiguration.Configure(modelBuilder);
     }
 }

@@ -798,5 +798,10 @@
 - Nutzer bestätigt getrennte nullable Jahr-, Monat- und Tag-Spalten pro historischem Datumsfeld. DECISIONS und DATA-MODEL ergänzt; private Fahrzeugpersistenz folgt.
 - Commit: `chore: record catalog search preview and date storage decision`
 
+## 18.12.2026 — Etappe 4, privates Fahrzeugprofil und Datenbankregeln
+- Migration `AddPrivateVehicles` ergänzt `Vehicles` in `public`. UUIDv7 für Fahrzeug und Versionskennung, lokale User-FK und zusammengesetzte Eigentümerreferenz für künftige Kindobjekte. Pflichtnamen, optionale Profildaten und Katalogreferenzen, historische Erstzulassung in drei geprüften Spalten, normalisierte VIN mit bestätigtem historischem Format, Löschzeitpunkt und gemeinsame Löschvorgangs-ID. Partielle Eindeutigkeit aktiver VINs je Konto erlaubt Wiederverwendung nach Papierkorb. Restriktive Katalog-FKs schützen die privaten Daten; zusammengesetzte Modelljahr-FK verhindert eine fremde Modellzuordnung. EF-Concurrency-Token ermöglicht Konflikterkennung bei Bearbeitungen.
+- Release-Build (0 Warnungen, 0 Fehler), EF-Modell ohne offene Änderungen; neues ARM64-Gesamtimage gebaut. Alle 269 .NET-Tests inklusive wahrer Referenzarchive und Containerwechsel bestanden. Vier neue Domain-Fälle und drei echte PostgreSQL-Tests prüfen minimale manuelle Profile, historische VIN-Bestätigung, Löschvorgang, Datumskomponenten/Schaltjahr, getrennte VINs je Benutzer, Wiederverwendung/Restore-Konflikt, optimistische Paralleländerung und Modelljahr-FK. Private API und die Kindobjekte folgen.
+- Commit: `feat: persist private vehicle profiles`
+
 ## Arbeitsprotokoll (von Codex fortführen)
 Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsächlich ausgeführte Checks und Ergebnis, Commit-Subject, Blocker, nächster Schritt. Commit-Hash im Nutzerbericht nach Commit; nicht den eigenen Hash im selben Commit erzwingen. Kein Erfolg ohne Verifikation.
