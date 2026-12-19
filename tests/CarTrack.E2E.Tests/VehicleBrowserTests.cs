@@ -129,6 +129,72 @@ public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<
         Assert.Equal(0, await adminPage.GetByText("Example Chromium fixture", new() { Exact = true }).CountAsync());
     }
 
+    [Fact]
+    public async Task ResponsiveViewsFollowSystemThemeAndAllowPersonalOverride()
+    {
+        await using var host = await fixture.StartHostAsync(TestContext.Current.CancellationToken);
+        await using var context = await fixture.OpenBrowserAsync(false);
+        var page = await context.NewPageAsync();
+        page.SetDefaultTimeout(15_000);
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
+        await LoginAsync(page, "basic");
+        await page.GotoAsync(fixture.Origin + "/settings");
+        var theme = page.GetByRole(AriaRole.Combobox, new() { Name = "Theme", Exact = true });
+        await Expect(theme).ToHaveValueAsync("System");
+
+        foreach (var (name, width, height) in new[] { ("desktop", 1440, 900), ("tablet", 820, 1180), ("mobile", 390, 844) })
+        {
+            await page.SetViewportSizeAsync(width, height);
+            foreach (var dark in new[] { false, true })
+            {
+                await page.EmulateMediaAsync(new() { ColorScheme = dark ? ColorScheme.Dark : ColorScheme.Light });
+                await AssertPaletteAsync(page, dark);
+                await AssertNoHorizontalOverflowAsync(page);
+                await ScreenshotAsync(page, $"settings-{name}-{(dark ? "dark" : "light")}");
+            }
+        }
+        await theme.SelectOptionAsync("Light");
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", "light");
+        await AssertPaletteAsync(page, false);
+        await page.ReloadAsync();
+        await Expect(theme).ToHaveValueAsync("Light");
+        await AssertPaletteAsync(page, false);
+        await theme.SelectOptionAsync("System");
+        await Expect(page.Locator("html")).Not.ToHaveAttributeAsync("data-theme", "light");
+        await AssertPaletteAsync(page, true);
+
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Mobile navigation", Exact = true })
+            .GetByRole(AriaRole.Link, new() { Name = "Record", Exact = true }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Textbox, new() { Name = "Manufacturer", Exact = true })).ToBeVisibleAsync();
+        await AssertNoHorizontalOverflowAsync(page);
+    }
+
+    private static async Task AssertPaletteAsync(IPage page, bool dark)
+    {
+        var background = dark ? "#171b21" : "#f3f5f8";
+        await page.WaitForFunctionAsync("color => getComputedStyle(document.documentElement).getPropertyValue('--color-base-200').trim() === color", background);
+        // Check the actual theme color pair's WCAG relative luminance contrast.
+        var contrast = await page.EvaluateAsync<double>("""
+            () => {
+              const style = getComputedStyle(document.documentElement);
+              const luminance = name => {
+                const value = style.getPropertyValue(name).trim().slice(1);
+                const hex = value.length === 3 ? [...value].map(c => c + c).join('') : value;
+                const channels = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+                    .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+                return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+              };
+              const ratio = (foreground, background) => {
+                const pair = [luminance(foreground), luminance(background)];
+                return (Math.max(...pair) + 0.05) / (Math.min(...pair) + 0.05);
+              };
+              return Math.min(ratio('--color-base-content', '--color-base-200'),
+                  ratio('--color-base-content', '--color-base-100'), ratio('--color-primary-content', '--color-primary'));
+            }
+            """);
+        Assert.True(contrast >= 4.5, $"Text contrast was {contrast:F2}.");
+    }
+
     private async Task LoginAsync(IPage page, string username)
     {
         await page.GotoAsync(fixture.Origin);
@@ -153,6 +219,6 @@ public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<
     {
         if (Environment.GetEnvironmentVariable("CARTRACK_E2E_SCREENSHOTS") is not { Length: > 0 } directory) return;
         Directory.CreateDirectory(directory);
-        await page.ScreenshotAsync(new() { Path = Path.Combine(directory, name + ".png"), FullPage = true });
+        await page.ScreenshotAsync(new() { Path = Path.Combine(directory, name + ".png"), FullPage = true, Animations = ScreenshotAnimations.Disabled });
     }
 }
