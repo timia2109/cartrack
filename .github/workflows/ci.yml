@@ -67,9 +67,9 @@ jobs:
           CARTRACK_TEST_APP_IMAGE: cartrack-validation:arm64
           CARTRACK_TEST_APP_COMMIT: ${{ github.sha }}
         run: |
-          dotnet restore tests/CarTrack.IntegrationTests --locked-mode
-          dotnet build tests/CarTrack.IntegrationTests --no-restore -c Release
-          dotnet test --project tests/CarTrack.IntegrationTests --no-build -c Release --filter-class '*KeycloakAuthenticationTests'
+          dotnet restore tests/CarTrack.Api.Tests --locked-mode
+          dotnet build tests/CarTrack.Api.Tests --no-restore -c Release
+          dotnet test --project tests/CarTrack.Api.Tests --no-build -c Release --filter-class '*KeycloakAuthenticationTests'
 
   candidate:
     needs: [verify, arm64]

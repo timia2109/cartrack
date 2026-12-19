@@ -261,6 +261,32 @@ public sealed class StartupMigrationTests(PostgresFixture postgres) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live", CancellationToken)).StatusCode);
     }
 
+    [Fact]
+    public async Task DatabaseOutageAfterStartupDegradesReadinessAndRecoversWithoutHostRestart()
+    {
+        await using var isolated = PostgresFixture.CreateWithStablePort();
+        await isolated.InitializeAsync();
+        var connectionString = await isolated.CreateDatabaseAsync(CancellationToken);
+        await using var host = CarTrackTestHost.Create(connectionString);
+        using var client = host.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
+
+        await isolated.StopDatabaseAsync(CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live", CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/health/ready", CancellationToken)).StatusCode);
+        await isolated.RestartDatabaseAsync(CancellationToken);
+        // A request can still encounter a stale pooled connection while PostgreSQL is recovering.
+        using var recovery = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        recovery.CancelAfter(TimeSpan.FromSeconds(30));
+        while (true)
+        {
+            using var response = await client.GetAsync("/health/ready", recovery.Token);
+            if (response.StatusCode == HttpStatusCode.OK) break;
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            await Task.Delay(TimeSpan.FromMilliseconds(250), recovery.Token);
+        }
+    }
+
     [Theory]
     [InlineData("/api")]
     [InlineData("/api/v1/nonexistent")]

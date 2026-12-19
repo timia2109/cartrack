@@ -11,13 +11,16 @@ using CarTrack.VehicleCatalog.Providers.MeterApp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
+using CarTrack.IntegrationTests;
 
-namespace CarTrack.IntegrationTests;
+namespace CarTrack.Api.Tests;
 
 public sealed partial class KeycloakAuthenticationTests
 {
+    public static bool HasPerformanceReference => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CARTRACK_TEST_METERAPP_SNAPSHOT"));
+
     [Fact(Skip = "A verified MeterApp snapshot is needed for the performance acceptance measurement.",
-        SkipUnless = nameof(CatalogCoreStagingTests.HasReferenceSnapshot), SkipType = typeof(CatalogCoreStagingTests))]
+        SkipUnless = nameof(HasPerformanceReference))]
     public async Task MeasurePersonalAndCatalogRequestLatencyOnRealPostgres()
     {
         const int vehicleCount = 300;

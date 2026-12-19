@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Networks;
 using Npgsql;
@@ -12,15 +14,27 @@ public sealed class PostgresFixture : IAsyncLifetime
     private readonly PostgreSqlContainer container;
     public INetwork Network { get; } = new NetworkBuilder().Build();
 
-    public PostgresFixture()
+    public PostgresFixture() : this(null) { }
+
+    private PostgresFixture(int? hostPort)
     {
-        container = new PostgreSqlBuilder("postgres:16.16-trixie")
+        var builder = new PostgreSqlBuilder("postgres:16.16-trixie")
             .WithDatabase("postgres")
             .WithUsername("bootstrap")
             .WithPassword(Guid.NewGuid().ToString("N"))
             .WithNetwork(Network)
-            .WithNetworkAliases("postgres")
-            .Build();
+            .WithNetworkAliases("postgres");
+        if (hostPort is int port)
+            builder = builder.WithPortBinding(port, 5432);
+        container = builder.Build();
+    }
+
+    // Docker can assign a different random host port when restarting a container.
+    public static PostgresFixture CreateWithStablePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return new PostgresFixture(((IPEndPoint)listener.LocalEndpoint).Port);
     }
 
     public async ValueTask InitializeAsync()
@@ -96,6 +110,9 @@ public sealed class PostgresFixture : IAsyncLifetime
             await container.ExecAsync(["rm", "-f", "--", archive], CancellationToken.None);
         }
     }
+
+    public Task StopDatabaseAsync(CancellationToken cancellationToken) => container.StopAsync(cancellationToken);
+    public Task RestartDatabaseAsync(CancellationToken cancellationToken) => container.StartAsync(cancellationToken);
 
     public async ValueTask DisposeAsync()
     {

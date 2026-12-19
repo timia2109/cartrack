@@ -21,7 +21,7 @@ public sealed class MeterAppArchive : IDisposable
         long maxExtractedBytes, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxExtractedBytes);
-        var directory = Directory.CreateTempSubdirectory("cartrack-catalog-");
+        var directory = Directory.CreateTempSubdirectory($"cartrack-catalog-{Environment.ProcessId}-");
         try
         {
             await ExtractResourcesAsync(compressedArchive, manifest, directory.FullName, maxExtractedBytes, cancellationToken);

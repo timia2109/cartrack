@@ -23,7 +23,7 @@ public sealed class MeterAppSnapshotLoader(MeterAppReleaseClient client, Catalog
         if (release.Archive.Size > options.MaxArchiveBytes)
             throw new InvalidDataException("MeterApp archive exceeds MaxArchiveBytes.");
 
-        var directory = Directory.CreateTempSubdirectory("cartrack-meterapp-download-");
+        var directory = Directory.CreateTempSubdirectory($"cartrack-meterapp-download-{Environment.ProcessId}-");
         MeterAppArchive? extracted = null;
         try
         {

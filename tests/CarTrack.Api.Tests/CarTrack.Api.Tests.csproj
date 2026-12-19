@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <ProjectReference Include="../../src/CarTrack.Api/CarTrack.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../CarTrack.IntegrationTests/PostgresFixture.cs" Link="Fixtures/PostgresFixture.cs" />
+    <Compile Include="../CarTrack.IntegrationTests/CarTrackTestHost.cs" Link="Fixtures/CarTrackTestHost.cs" />
+    <Compile Include="../CarTrack.IntegrationTests/KeycloakFixture.cs" Link="Fixtures/KeycloakFixture.cs" />
+    <Compile Include="../CarTrack.IntegrationTests/CapturedLogs.cs" Link="Fixtures/CapturedLogs.cs" />
+    <Compile Include="../CarTrack.IntegrationTests/MeterAppFixtureData.cs" Link="Fixtures/MeterAppFixtureData.cs" />
+    <Compile Include="../CarTrack.IntegrationTests/CatalogFixtureGitHub.cs" Link="Fixtures/CatalogFixtureGitHub.cs" />
+    <Compile Include="../CarTrack.IntegrationTests/WikimediaFixtureHandler.cs" Link="Fixtures/WikimediaFixtureHandler.cs" />
+    <None Include="../CarTrack.IntegrationTests/Fixtures/VehicleImages/*"
+          Link="Fixtures/VehicleImages/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

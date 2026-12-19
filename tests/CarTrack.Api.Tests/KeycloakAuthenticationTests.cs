@@ -3,6 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CarTrack.Domain.Catalog;
+using CarTrack.Domain.History;
+using CarTrack.Domain.Images;
+using CarTrack.Domain.Vehicles;
 using CarTrack.Application.Images;
 using CarTrack.VehicleImages;
 using CarTrack.Infrastructure.Persistence;
@@ -24,8 +27,9 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Npgsql;
 using Xunit;
+using CarTrack.IntegrationTests;
 
-namespace CarTrack.IntegrationTests;
+namespace CarTrack.Api.Tests;
 
 [Collection("MeterApp temporary files")]
 public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres, KeycloakFixture keycloak)
@@ -51,6 +55,37 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
         using (var language = await SetLanguageAsync(sourceClient, "de", csrf))
             Assert.Equal(HttpStatusCode.NoContent, language.StatusCode);
         var cookie = SessionCookie(login.Callback).Split(';')[0];
+
+        var fixtureBytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "VehicleImages", "fixture.webp"), CancellationToken);
+        var now = clock.GetUtcNow();
+        var hash = new string('0', 64);
+        const string catalogProvider = "meterapp/vehicle-db";
+        var make = new CatalogManufacturer { Provider = catalogProvider, ExternalId = 1, Name = "Backup fixture make", ContentHash = hash };
+        var type = new CatalogVehicleType { Provider = catalogProvider, ExternalId = 2, Name = "Passenger Car", ContentHash = hash };
+        var model = new CatalogModel { Provider = catalogProvider, ExternalModelId = 3, ExternalVehicleTypeId = 2, ExternalMakeId = 1,
+            ManufacturerId = make.Id, VehicleTypeId = type.Id, Name = "Backup fixture model", MakeName = make.Name,
+            FirstYear = 2020, LastYear = 2020, YearCount = 1, ContentHash = hash };
+        var vehicle = Vehicle.Create(identity, new VehicleProfile { ManufacturerName = make.Name, ModelName = model.Name,
+            CatalogModelId = model.Id, VehicleType = type.Name }, now);
+        var drive = DrivingEvent.Create(identity, vehicle.Id, new DrivingEventProfile { Date = new HistoricalDate(2023, 5, 1),
+            ManualDistanceKm = 12 }, now);
+        var owned = OwnershipPeriod.Create(identity, vehicle.Id, new OwnershipProfile
+        {
+            From = new HistoricalDate(2022, 1, 1), Status = OwnershipStatus.Current, Type = OwnershipType.Ownership,
+        }, now);
+        var reading = OdometerReading.Create(identity, owned.Id,
+            new OdometerReadingProfile(20_000, OdometerReadingKind.Takeover, new HistoricalDate(2022, 1, 1)), now);
+        var ownImage = VehicleImage.CreateUpload(identity, vehicle.Id, fixtureBytes, fixtureBytes, 1200, 600, now);
+        var publicContent = PublicVehicleImageContent.Create(fixtureBytes, fixtureBytes, 1200, 600);
+        var attributed = VehicleImage.CreateWikimedia(identity, vehicle.Id, publicContent,
+            new WikimediaAttribution("Fixture", "https://commons.wikimedia.org/wiki/File:CarTrack-fixture.webp", "Fictional artist",
+                "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", null, "Converted to WebP."), now);
+        await using (var seed = sourceHost.Services.CreateAsyncScope())
+        {
+            var db = seed.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            db.AddRange(make, type, model, vehicle, drive, owned, reading, ownImage, publicContent, attributed);
+            await db.SaveChangesAsync(CancellationToken);
+        }
 
         await postgres.BackupAndRestoreAsync(sourceConnectionString, destinationConnectionString, CancellationToken);
 
@@ -82,6 +117,23 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
         var restoredUser = await GetMeAsync(freshClient);
         Assert.Equal(identity, restoredUser.GetProperty("id").GetGuid());
         Assert.Equal("de", restoredUser.GetProperty("language").GetString());
+        var route = $"/api/v1/vehicles/{vehicle.Id}";
+        var restoredVehicle = await freshClient.GetFromJsonAsync<JsonElement>(route, CancellationToken);
+        Assert.Equal(model.Id, restoredVehicle.GetProperty("catalogModelId").GetGuid());
+        var history = await freshClient.GetFromJsonAsync<JsonElement>(route + "/driving-events", CancellationToken);
+        Assert.Equal(12, history.GetProperty("events")[0].GetProperty("distanceKm").GetDecimal());
+        var catalog = await freshClient.GetFromJsonAsync<JsonElement>("/api/v1/catalog/search?q=Backup%20fixture%20model", CancellationToken);
+        Assert.Equal(model.Id, Assert.Single(catalog.GetProperty("models").EnumerateArray()).GetProperty("id").GetGuid());
+        var gallery = await freshClient.GetFromJsonAsync<JsonElement>(route + "/images", CancellationToken);
+        Assert.Equal(2, gallery.GetProperty("images").GetArrayLength());
+        Assert.Equal(ownImage.Id, gallery.GetProperty("mainImageId").GetGuid());
+        Assert.Contains(gallery.GetProperty("images").EnumerateArray(), image => image.GetProperty("licenseName").GetString() == "CC BY 4.0");
+        foreach (var imageId in new[] { ownImage.Id, attributed.Id })
+        {
+            using var restoredImage = await freshClient.GetAsync($"{route}/images/{imageId}/content", CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, restoredImage.StatusCode);
+            Assert.Equal(fixtureBytes, await restoredImage.Content.ReadAsByteArrayAsync(CancellationToken));
+        }
 
         // The original isolated database was not changed by the restore.
         var originalUser = await GetMeAsync(sourceClient);
@@ -175,14 +227,21 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
         using (var oversized = await UploadAsync(owner, "oversized.png", csrf))
             Assert.Equal(HttpStatusCode.RequestEntityTooLarge, oversized.StatusCode);
         var images = new List<(Guid Id, string Version)>();
-        foreach (var filename in new[] { "fixture.jpg", "fixture.png", "fixture.webp", "fixture.heic", "orientation-gps.jpg" })
+        foreach (var (filename, width, height, thumbnailWidth, thumbnailHeight) in new[]
+        {
+            ("fixture.jpg", 1200, 600, 400, 200), ("fixture.png", 1200, 600, 400, 200),
+            ("fixture.webp", 1200, 600, 400, 200), ("fixture.heic", 1200, 600, 400, 200),
+            ("portrait.jpg", 600, 1200, 200, 400), ("portrait.png", 600, 1200, 200, 400),
+            ("portrait.webp", 600, 1200, 200, 400), ("portrait.heic", 600, 1200, 200, 400),
+            ("small.png", 320, 240, 320, 240), ("orientation-gps.jpg", 600, 1200, 200, 400),
+        })
         {
             using var uploaded = await UploadAsync(owner, filename, csrf);
             Assert.Equal(HttpStatusCode.Created, uploaded.StatusCode);
             var info = await uploaded.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
             Assert.Equal("Upload", info.GetProperty("source").GetString());
-            if (filename == "orientation-gps.jpg")
-                Assert.True(info.GetProperty("height").GetInt32() > info.GetProperty("width").GetInt32());
+            Assert.Equal(width, info.GetProperty("width").GetInt32());
+            Assert.Equal(height, info.GetProperty("height").GetInt32());
             var imageId = info.GetProperty("id").GetGuid();
             images.Add((imageId, uploaded.Headers.ETag!.Tag));
             foreach (var suffix in new[] { "", "?thumbnail=true" })
@@ -195,6 +254,14 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
                 Assert.Equal("RIFF", System.Text.Encoding.ASCII.GetString(output, 0, 4));
                 Assert.Equal("WEBP", System.Text.Encoding.ASCII.GetString(output, 8, 4));
                 Assert.DoesNotContain("Exif", System.Text.Encoding.ASCII.GetString(output));
+                var path = $"/tmp/cartrack-test-{imageId:N}-{(suffix.Length == 0 ? "full" : "thumb")}.webp";
+                await container.CopyAsync(output, path, uid: 1654, gid: 1654, ct: CancellationToken);
+                var header = await container.ExecAsync(["vipsheader", "-a", path], CancellationToken);
+                Assert.Equal(0, header.ExitCode);
+                Assert.Contains($"width: {(suffix.Length == 0 ? width : thumbnailWidth)}\n", header.Stdout);
+                Assert.Contains($"height: {(suffix.Length == 0 ? height : thumbnailHeight)}\n", header.Stdout);
+                Assert.DoesNotContain("exif", header.Stdout, StringComparison.OrdinalIgnoreCase);
+                await container.ExecAsync(["rm", "-f", path], CancellationToken);
             }
             using var readForeign = await other.GetAsync($"{route}/{imageId}/content", CancellationToken);
             Assert.Equal(HttpStatusCode.NotFound, readForeign.StatusCode);
@@ -234,7 +301,7 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
             Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
         gallery = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
         Assert.Equal(images[0].Id, gallery.GetProperty("mainImageId").GetGuid());
-        Assert.Equal(4, gallery.GetProperty("images").GetArrayLength());
+        Assert.Equal(images.Count - 1, gallery.GetProperty("images").GetArrayLength());
     }
 
     [Fact]
@@ -304,6 +371,7 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
         Assert.Contains(upstream.Requests, uri => Uri.UnescapeDataString(uri.Query).Contains("Public Make Public Model"));
         Assert.DoesNotContain(upstream.Requests, uri => Uri.UnescapeDataString(uri.AbsoluteUri).Contains("Private", StringComparison.OrdinalIgnoreCase) || uri.AbsoluteUri.Contains("FIKTIV"));
         Assert.DoesNotContain(upstream.Requests, uri => uri.Host == "example.invalid");
+        Assert.All(upstream.Requests.Where(uri => uri.Host is "upload.wikimedia.org" or "thumb.wikimedia.org"), uri => Assert.Empty(uri.Query));
         var before = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
         Assert.Equal(0, before.GetProperty("images").GetArrayLength());
         var requestsBefore = upstream.Requests.Count;
@@ -333,6 +401,8 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
             Assert.Equal(1, await db.PublicVehicleImageContents.CountAsync(CancellationToken));
         }
         upstream.Unavailable = true;
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/health/live", CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/health/ready", CancellationToken)).StatusCode);
         using (var unavailable = await WriteVehicleAsync(owner, HttpMethod.Post, route + "/wikimedia/search", null, csrf))
             Assert.Equal(HttpStatusCode.ServiceUnavailable, unavailable.StatusCode);
         var offline = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
@@ -347,6 +417,18 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
 
     private static async Task AssertContainerBuildStatusAsync(HttpClient client)
     {
+        using (var spa = await client.GetAsync("/", CancellationToken))
+            Assert.Equal(HttpStatusCode.OK, spa.StatusCode);
+        using (var live = await client.GetAsync("/health/live", CancellationToken))
+            Assert.Equal(HttpStatusCode.OK, live.StatusCode);
+        using (var ready = await client.GetAsync("/health/ready", CancellationToken))
+            Assert.Equal(HttpStatusCode.OK, ready.StatusCode);
+        var notices = await client.GetFromJsonAsync<JsonElement>("/licenses/npm/manifest.json", CancellationToken);
+        var react = notices.EnumerateArray().Single(package => package.GetProperty("name").GetString() == "react");
+        var noticePath = react.GetProperty("files")[0].GetString();
+        var notice = await client.GetStringAsync("/licenses/npm/" + noticePath, CancellationToken);
+        Assert.Contains("Permission is hereby granted", notice);
+
         using var response = await client.GetAsync("/api/v1/admin/status", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -494,7 +576,7 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
     public async Task CatalogAdminCanStartAnImportAndUsersSeeOnlyTheAppliedRelease()
     {
         var connectionString = await postgres.CreateDatabaseAsync(CancellationToken);
-        var upstream = new CatalogImportJobTests.FixtureGitHub();
+        var upstream = new FixtureGitHub();
         upstream.SetRelease(1, "1.0.0", "Fiktiv A");
         await using var host = CreateHost(connectionString, new TestClock()).WithWebHostBuilder(builder =>
             builder.ConfigureServices(services => services.AddHttpClient("MeterAppGitHub")
@@ -570,6 +652,8 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
         using (var started = await StartCatalogSyncAsync(admin, adminCsrf))
             Assert.Equal(HttpStatusCode.Accepted, started.StatusCode);
         var failed = await WaitForCatalogRunAsync(admin, "Failed");
+        Assert.Equal(HttpStatusCode.OK, (await user.GetAsync("/health/live", CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await user.GetAsync("/health/ready", CancellationToken)).StatusCode);
         Assert.Equal("Network", failed.GetProperty("failureCategory").GetString());
         Assert.Equal("v2.0.0", failed.GetProperty("releaseTag").GetString());
         var retained = await user.GetFromJsonAsync<JsonElement>("/api/v1/catalog/status", CancellationToken);

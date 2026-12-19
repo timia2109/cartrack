@@ -30,6 +30,6 @@ Mit bereitgestelltem, überprüftem Referenzsnapshot:
 
 ```sh
 CARTRACK_TEST_METERAPP_SNAPSHOT=/path/to/verified/snapshot \
-  dotnet test --project tests/CarTrack.IntegrationTests -c Release \
+  dotnet test --project tests/CarTrack.Api.Tests -c Release \
   --filter-method '*MeasurePersonalAndCatalogRequestLatencyOnRealPostgres*' --output Detailed
 ```

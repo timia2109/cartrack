@@ -11,6 +11,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/CarTrack.UnitTests/CarTrack.UnitTests.csproj" />
     <Project Path="tests/CarTrack.IntegrationTests/CarTrack.IntegrationTests.csproj" />
+    <Project Path="tests/CarTrack.Api.Tests/CarTrack.Api.Tests.csproj" />
     <Project Path="tests/CarTrack.E2E.Tests/CarTrack.E2E.Tests.csproj" />
   </Folder>
 </Solution>

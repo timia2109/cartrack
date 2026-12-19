@@ -11,8 +11,9 @@ using Microsoft.Extensions.DependencyInjection;
 using CarTrack.Api.Telemetry;
 using OpenTelemetry.Metrics;
 using Xunit;
+using CarTrack.IntegrationTests;
 
-namespace CarTrack.IntegrationTests;
+namespace CarTrack.Api.Tests;
 
 public sealed class TelemetryTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {

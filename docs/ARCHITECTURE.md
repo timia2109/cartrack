@@ -58,7 +58,7 @@ Verbindliche Basis ist .NET 10 LTS mit ASP.NET Core 10 und kompatiblen Versionen
 - Die NuGet-Lockfiles (`packages.lock.json`) werden pro Projekt eingecheckt und bei Änderungen der Abhängigkeiten mit aktualisiert.
 
 ## Backend-Tests
-Die drei Backend-Testprojekte verwenden xUnit v3 mit den integrierten Assertions (`Xunit.Assert`). Für Testdoubles externer Abhängigkeiten dient NSubstitute.
+Die drei Backend-Testprojekte verwenden xUnit v3 mit den integrierten Assertions (`Xunit.Assert`). Testdoubles externer Abhängigkeiten verwenden gezielt kleine eigene HTTP-Handler und kontrollierte Fixtures. Eine zusätzliche Mocking-Bibliothek ist für die vorhandenen Tests nicht erforderlich.
 
 - `CarTrack.UnitTests` prüft Geschäftsregeln wie die zeitliche Zuordnung von Kennzeichen und Besitzzeiträumen.
 - `CarTrack.IntegrationTests` prüft Migrationen, Constraints, Sperren und Katalogimporte gegen echtes PostgreSQL.
