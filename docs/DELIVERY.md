@@ -185,7 +185,7 @@ Der Betreiber gibt eine Version manuell frei, indem er einen Git-Tag im Format `
 Der Docker-Build akzeptiert `CARTRACK_BUILD_VERSION` (SemVer ohne `v`) und `CARTRACK_BUILD_COMMIT` (vollständiger Git-Hash des gebauten Quellstands) als Build-Argumente. Die Werte werden beim .NET-Publish in die Assembly-Metadaten übernommen. `GET /api/v1/admin/status` liefert sie rollenbeschränkt aus. Lokale Builds ohne Argumente verwenden die Entwicklungsversion aus `Directory.Build.props` und melden einen unbekannten Commit (`null`). Die Test-Compose-Datei kann beide Argumente übernehmen. Bei uncommitteten Vorschauänderungen den Commit leer lassen.
 
 ### Release
-Der separate Release-Workflow veröffentlicht automatisch über Buildx ein gemeinsames Multi-Arch-Image für `linux/amd64` und `linux/arm64` unter `ghcr.io/<owner>/cartrack`. Voraussetzung ist eine erfolgreiche CI für genau den zu veröffentlichenden Commit. Pull Requests und fehlgeschlagene oder abgebrochene Prüfungen dürfen keine Veröffentlichung auslösen.
+Der separate Release-Workflow veröffentlicht über Buildx ein gemeinsames Multi-Arch-Image für `linux/amd64` und `linux/arm64` unter `ghcr.io/<owner>/cartrack`. Die CI prüft beide Linux-Architekturen und erzeugt erst nach erfolgreichen Jobs eine Kandidatendatei mit Git-Referenz und vollständigem Commit. Der Release-Workflow akzeptiert ausschließlich erfolgreiche Push-Läufe desselben Repositorys und überprüft die Kandidatendatei gegen die CI-Commit-ID sowie den aktuellen Remote-Referenzstand. Nach dem Build nach Digest wird die Referenz erneut geprüft, bevor Tags gesetzt werden.
 
 | Auslöser | Image-Tags |
 |---|---|
@@ -193,7 +193,7 @@ Der separate Release-Workflow veröffentlicht automatisch über Buildx ein gemei
 | Manuell freigegebener Git-Tag `vX.Y.Z` | `X.Y.Z`, `X.Y`, `X` |
 | Aktuelles stabiles Release | zusätzlich `latest` |
 
-Nur der Veröffentlichungsjob erhält `packages:write`. Actions pinnen und keine Secrets in Fork-PRs bereitstellen. Die README dokumentiert die Versionswahl. Die Spezifikation erteilt keine Freigabe für Push oder Veröffentlichung durch Codex.
+Nur der Veröffentlichungsjob erhält `packages:write`. GitHub Actions sind auf vollständige Commit-Hashes gepinnt. Pull Requests benötigen ausschließlich kurzlebige Testdatenbanken und Test-Keycloak ohne persönliche Secrets. Veröffentlichungsjobs werden mit `queue: max` sequenziell ausgeführt. Exakte stabile Versionstags sind unveränderlich; Minor-, Major- und Latest-Aliasse werden anhand vorhandener stabiler Registry-Versionen bestimmt. Ein verspäteter Build kann `edge` nicht auf einen überholten Commit zurücksetzen. Die README dokumentiert die Versionswahl. Die Spezifikation erteilt keine Freigabe für Push oder Veröffentlichung durch Codex.
 
 ## Fahrzeugbilder im MVP
 Wikidata-Suche nach öffentlichen Modell-/Generationsdaten, Kandidaten über Commons-Dateimetadaten, Lizenz/Autor/Quell-URL speichern. Keine FIN/Kennzeichen/Userdaten übertragen. Nutzer bestätigt Bild, keine stillen Generationstreffer. Nur erlaubte Bildlizenzen verwenden und Attribution anzeigen, Downloads und Uploads sowie Dateigrößen begrenzen, MIME/Dateiinhalte prüfen, SSRF verhindern, keine beliebigen externen URLs proxien. Ausfälle ergeben Platzhalter. Vor der Bibliothekswahl HEIC-Dekodierung, WebP-Ausgabe, Lizenzbedingungen und Unterstützung beider Linux-Zielarchitekturen prüfen. Ausgewählte Wikimedia-Bilder und Lizenzangaben aus der lokalen Datenbank ausliefern. Kein S3-Zwang.

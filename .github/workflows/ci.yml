@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - name: Validate release planning
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s deploy/ci -v
+      - name: Frontend
+        working-directory: src/CarTrack.Web
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun test
+          bun run build
+      - name: Backend
+        run: |
+          dotnet restore CarTrack.slnx --locked-mode
+          dotnet build CarTrack.slnx --no-restore -c Release
+      - name: Install Chromium
+        run: pwsh tests/CarTrack.E2E.Tests/bin/Release/net10.0/playwright.ps1 install chromium --only-shell --with-deps
+      - name: Verify the single application image
+        run: docker build --tag cartrack-validation:ci --build-arg "CARTRACK_BUILD_COMMIT=$GITHUB_SHA" .
+      - name: Download verified catalog references
+        run: bash deploy/ci/reference-snapshots.sh "$RUNNER_TEMP/cartrack-references"
+      - name: Unit, PostgreSQL, Keycloak, image and Chromium tests
+        env:
+          CARTRACK_TEST_APP_IMAGE: cartrack-validation:ci
+          CARTRACK_TEST_APP_COMMIT: ${{ github.sha }}
+          CARTRACK_TEST_METERAPP_SNAPSHOT: ${{ runner.temp }}/cartrack-references/v2.155.0
+          CARTRACK_TEST_METERAPP_PREVIOUS_SNAPSHOT: ${{ runner.temp }}/cartrack-references/v2.154.0
+        run: dotnet test --solution CarTrack.slnx --no-build -c Release
+
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - name: Native ARM64 application build
+        run: docker build --tag cartrack-validation:arm64 --build-arg "CARTRACK_BUILD_COMMIT=$GITHUB_SHA" .
+      - name: Native ARM64 container and authentication checks
+        env:
+          CARTRACK_TEST_APP_IMAGE: cartrack-validation:arm64
+          CARTRACK_TEST_APP_COMMIT: ${{ github.sha }}
+        run: |
+          dotnet restore tests/CarTrack.IntegrationTests --locked-mode
+          dotnet build tests/CarTrack.IntegrationTests --no-restore -c Release
+          dotnet test --project tests/CarTrack.IntegrationTests --no-build -c Release --filter-class '*KeycloakAuthenticationTests'
+
+  candidate:
+    needs: [verify, arm64]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Record only the successfully tested push
+        run: |
+          python3 -c 'import json, os; json.dump({"ref": os.environ["GITHUB_REF"], "sha": os.environ["GITHUB_SHA"]}, open("candidate.json", "w"))'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: release-candidate
+          path: candidate.json
+          retention-days: 7
+          if-no-files-found: error

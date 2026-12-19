@@ -1,0 +1,108 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-candidate:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      publish: ${{ steps.resolve.outputs.publish }}
+      ref: ${{ steps.resolve.outputs.ref }}
+      sha: ${{ steps.resolve.outputs.sha }}
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: release-candidate
+          path: candidate
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Verify the tested ref and full commit
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python3 deploy/ci/release_plan.py resolve candidate/candidate.json
+
+  publish:
+    needs: verify-candidate
+    if: needs.verify-candidate.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    concurrency:
+      group: cartrack-image-publication
+      queue: max
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
+      RELEASE_REF: ${{ needs.verify-candidate.outputs.ref }}
+      RELEASE_SHA: ${{ needs.verify-candidate.outputs.sha }}
+      RELEASE_VERSION: ${{ needs.verify-candidate.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          path: control
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.verify-candidate.outputs.sha }}
+          persist-credentials: false
+          path: source
+      - name: Set build metadata
+        id: metadata
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test "$(git -C source rev-parse HEAD)" = "$RELEASE_SHA"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [[ "$RELEASE_VERSION" == edge ]]; then
+            version="$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("source/Directory.Build.props").findtext(".//Version"))')"
+          else
+            version="$RELEASE_VERSION"
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: source
+          platforms: linux/amd64,linux/arm64
+          outputs: type=image,name=${{ steps.metadata.outputs.image }},push-by-digest=true,name-canonical=true,push=true,oci-mediatypes=true
+          build-args: |
+            CARTRACK_BUILD_VERSION=${{ steps.metadata.outputs.version }}
+            CARTRACK_BUILD_COMMIT=${{ env.RELEASE_SHA }}
+          annotations: |
+            index:org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
+            index:org.opencontainers.image.version=${{ steps.metadata.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
+            org.opencontainers.image.version=${{ steps.metadata.outputs.version }}
+      - name: Recheck the ref and advance eligible stable tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: python3 control/deploy/ci/release_plan.py publish "$RELEASE_REF" "$RELEASE_SHA" "$RELEASE_VERSION" "$IMAGE_DIGEST"
