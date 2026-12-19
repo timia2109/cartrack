@@ -3,6 +3,10 @@
 !Directory.Build.props
 !Directory.Packages.props
 !CarTrack.slnx
+!LICENSE
+!THIRD-PARTY-NOTICES.md
+!licenses/
+!licenses/**
 !src/
 !src/**
 !tests/

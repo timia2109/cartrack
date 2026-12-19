@@ -1,5 +1,6 @@
 import tailwind from "bun-plugin-tailwind";
 import { mkdir } from "node:fs/promises";
+import { collectFrontendLicenses } from "./collect-licenses";
 
 const result = await Bun.build({
   entrypoints: ["./index.html"],
@@ -17,4 +18,5 @@ if (!result.success) {
 await mkdir("../CarTrack.Api/wwwroot/licenses", { recursive: true });
 await Bun.write("../CarTrack.Api/wwwroot/licenses/inter.txt", Bun.file("./node_modules/@fontsource-variable/inter/LICENSE"));
 
-console.log(`Built ${result.outputs.length} frontend files and included the Inter font license.`);
+const licenses = await collectFrontendLicenses("../CarTrack.Api/wwwroot/licenses");
+console.log(`Built ${result.outputs.length} frontend files and included ${licenses} npm package notices.`);

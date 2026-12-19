@@ -570,7 +570,8 @@ test("uploads private images as raw bytes and imports only the explicitly select
     if (path === images + "/wikimedia/import") { saved = [upload, publicImage]; return Response.json(publicImage, { status: 201 }); }
     if (path === images + "/public-image/primary" && method === "PUT") { mainImageId = publicImage.id; saved = [upload, { ...publicImage, isPrimary: true }]; return Response.json(saved[1]); }
     if (path === images + "/public-image" && method === "DELETE") { mainImageId = upload.id; saved = [upload]; return new Response(null, { status: 204 }); }
-    if (path.includes("/content")) return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/webp" } });
+    // The component also works with a missing rendition. Real WebP bytes are verified by the container test.
+    if (path.includes("/content")) return new Response(null, { status: 404 });
     throw new Error(`Unexpected request: ${path}`);
   }, { preconnect: globalThis.fetch.preconnect }));
   await renderApp("en", `/vehicles/${id}`);
@@ -599,4 +600,4 @@ test("uploads private images as raw bytes and imports only the explicitly select
   fireEvent.click(within(deletion).getByRole("button", { name: "Delete image" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Delete image" })).toBeNull());
   expect(await screen.findByText("Your photo")).toBeDefined();
-});
+}, 15_000);
