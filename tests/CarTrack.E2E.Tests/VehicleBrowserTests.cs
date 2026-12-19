@@ -91,6 +91,16 @@ public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<
         await FillDateAsync(sold, "Until", 2024, 1, 1);
         await sold.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Expect(sold).ToBeHiddenAsync();
+        foreach (var (kind, kilometers, year) in new[] { ("Takeover", "20000", 2022), ("Return", "50000", 2024) })
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Add odometer reading" }).ClickAsync();
+            var reading = page.GetByRole(AriaRole.Dialog, new() { Name = "Add odometer reading" });
+            await reading.GetByRole(AriaRole.Spinbutton, new() { Name = "Odometer (km)" }).FillAsync(kilometers);
+            await reading.GetByRole(AriaRole.Combobox, new() { Name = "Reading kind" }).SelectOptionAsync(kind);
+            await FillDateAsync(reading, "Date", year, 1, 1);
+            await reading.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+            await Expect(reading).ToBeHiddenAsync();
+        }
         await page.GotoAsync(fixture.Origin + "/garage");
         await Expect(page.GetByText("No current vehicles in your garage.")).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Former", Exact = true }).ClickAsync();
@@ -98,8 +108,14 @@ public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<
         await page.GotoAsync(fixture.Origin + "/statistics");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Statistics", Exact = true })).ToBeVisibleAsync();
         await Expect(page.GetByText("20 km", new() { Exact = true }).First).ToBeVisibleAsync();
+        await Expect(page.GetByText("30,000 km", new() { Exact = true }).First).ToBeVisibleAsync();
+        await Expect(page.GetByText("≈ 15,000 km", new() { Exact = true }).First).ToBeVisibleAsync();
+        await Expect(page.Locator("svg text").Filter(new() { HasText = "≈" }).First).ToBeVisibleAsync();
         await AssertNoHorizontalOverflowAsync(page);
         await ScreenshotAsync(page, mobile ? "statistics-mobile" : "statistics-desktop");
+        await page.GetByRole(AriaRole.Spinbutton, new() { Name = "From year", Exact = true }).FillAsync("2023");
+        await Expect(page.GetByText("20 km", new() { Exact = true }).First).ToBeHiddenAsync();
+        await Expect(page.GetByText("≈ 15,000 km", new() { Exact = true }).First).ToBeVisibleAsync();
 
         await using var adminContext = await fixture.OpenBrowserAsync(mobile);
         var adminPage = await adminContext.NewPageAsync();

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useApi, useSession } from "../api";
@@ -41,6 +41,11 @@ export function StatisticsPage() {
     queryFn: async ({ signal }) => (await api.request<Statistics>("/api/v1/statistics/query", { method: "POST", body, signal })).data });
   const result = filtered ? query : base;
   const options = base.data?.options;
+  const annualChartData = result.data?.years.map(year => ({
+    ...year,
+    personalEstimateLabel: year.personalDistanceEstimated && year.personalDistanceKm != null ? "≈" : "",
+    mileageEstimateLabel: year.ownershipMileageEstimated && year.ownershipMileageKm != null ? "≈" : "",
+  })) ?? [];
   const language = i18n.resolvedLanguage ?? "en";
   const number = (value: number | null, suffix = "") => value == null ? "—" : `${formatNumber(value, language, "—")}${suffix}`;
   const suffixes: Partial<Record<keyof Statistics["records"], string>> = { mostPowerful: " kW", highestTopSpeed: " km/h", longestOwnership: ` ${t("stats.days")}`, highestPersonalDistance: " km", highestOwnershipMileage: " km" };
@@ -58,25 +63,34 @@ export function StatisticsPage() {
     {filter.usageType && <p className="text-sm mb-3 opacity-75">{t("stats.usageNote")}</p>}
     {invalidYears ? <p role="alert" className="alert alert-error">{t("errors.invalid_statistics_filter")}</p> : filtered && !csrfToken ? <Loading /> : result.isPending ? <Loading /> : result.isError ? <ErrorNotice error={result.error} retry={() => void result.refetch()} /> : result.data && <div className="space-y-5">
       <OverviewCards totals={result.data.totals} />
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
         <StatisticCard label={t("stats.vehicles")} value={number(result.data.totals.vehicles)} />
         <StatisticCard label={t("stats.manufacturers")} value={number(result.data.totals.manufacturers)} />
         <StatisticCard label={t("stats.models")} value={number(result.data.totals.models)} />
         <StatisticCard label={t("current")} value={number(result.data.totals.currentVehicles)} />
         <StatisticCard label={t("former")} value={number(result.data.totals.formerVehicles)} />
+        <StatisticCard label={t("stats.totalOwnership")} value={number(result.data.totals.totalOwnershipDays, ` ${t("stats.days")}`)} />
         <StatisticCard label={t("stats.averageOwnership")} value={number(result.data.totals.averageOwnershipDays, ` ${t("stats.days")}`)} note={t("stats.knownPeriods", { count: result.data.totals.knownDurationPeriods })}/>
       </div>
       {result.data.years.length > 0 && <section className="rounded-box border border-base-300 bg-base-100 p-4 space-y-4">
         <h2 className="text-xl font-semibold">{t("stats.annual")}</h2>
         <ResponsiveContainer width="100%" height={240}><BarChart data={result.data.years}><CartesianGrid strokeDasharray="3 3" stroke="var(--color-base-300)" /><XAxis dataKey="year"/><YAxis allowDecimals={false}/><Tooltip/><Legend/>
-          <Bar dataKey="drivenVehicles" name={t("stats.drivenVehicles")} fill="#2563eb" radius={[4,4,0,0]} />
-          <Bar dataKey="drivingEvents" name={t("stats.drivingEvents")} fill="#0891b2" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer>
-        <ResponsiveContainer width="100%" height={240}><BarChart data={result.data.years}><CartesianGrid strokeDasharray="3 3" stroke="var(--color-base-300)"/><XAxis dataKey="year"/><YAxis/><Tooltip/><Legend/>
-          <Bar dataKey="personalDistanceKm" name={t("stats.personalDistance")} fill="#2563eb" radius={[4,4,0,0]}/>
-          <Bar dataKey="ownershipMileageKm" name={t("stats.ownershipMileage")} fill="#0891b2" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer>
+          <Bar dataKey="drivenVehicles" name={t("stats.drivenVehicles")} fill="#2563eb" radius={[4,4,0,0]} isAnimationActive={false}/>
+          <Bar dataKey="ownedVehicles" name={t("stats.ownedVehicles")} fill="#6366f1" radius={[4,4,0,0]} isAnimationActive={false}/>
+          <Bar dataKey="drivingEvents" name={t("stats.drivingEvents")} fill="#0891b2" radius={[4,4,0,0]} isAnimationActive={false}/></BarChart></ResponsiveContainer>
+        <ResponsiveContainer width="100%" height={240}><BarChart data={annualChartData} margin={{ top: 16 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--color-base-300)"/><XAxis dataKey="year"/><YAxis/><Tooltip formatter={(value, name, item) => {
+          const estimated = item.dataKey === "personalDistanceKm" ? item.payload.personalDistanceEstimated : item.payload.ownershipMileageEstimated;
+          return [typeof value === "number" ? `${estimated ? "≈ " : ""}${number(value, " km")}` : value, name];
+        }}/><Legend/>
+          <Bar dataKey="personalDistanceKm" name={t("stats.personalDistance")} fill="#2563eb" radius={[4,4,0,0]} isAnimationActive={false}>
+            <LabelList dataKey="personalEstimateLabel" position="top" fill="var(--color-base-content)"/>
+          </Bar>
+          <Bar dataKey="ownershipMileageKm" name={t("stats.ownershipMileage")} fill="#0891b2" radius={[4,4,0,0]} isAnimationActive={false}>
+            <LabelList dataKey="mileageEstimateLabel" position="top" fill="var(--color-base-content)"/>
+          </Bar></BarChart></ResponsiveContainer>
         <p className="text-sm text-base-content/75">{t("stats.annualNote")}</p>
-        <div className="overflow-x-auto"><table className="table table-sm"><thead><tr><th>{t("year")}</th><th>{t("stats.drivenVehicles")}</th><th>{t("stats.drivingEvents")}</th><th>{t("stats.personalDistance")}</th><th>{t("stats.ownershipMileage")}</th></tr></thead><tbody>
-          {result.data.years.map(year => <tr key={year.year}><th>{year.year}</th><td>{year.drivenVehicles}</td><td>{year.drivingEvents}</td>
+        <div className="overflow-x-auto"><table className="table table-sm"><thead><tr><th>{t("year")}</th><th>{t("stats.drivenVehicles")}</th><th>{t("stats.ownedVehicles")}</th><th>{t("stats.drivingEvents")}</th><th>{t("stats.personalDistance")}</th><th>{t("stats.ownershipMileage")}</th></tr></thead><tbody>
+          {result.data.years.map(year => <tr key={year.year}><th>{year.year}</th><td>{year.drivenVehicles}</td><td>{year.ownedVehicles}</td><td>{year.drivingEvents}</td>
             <td>{year.personalDistanceEstimated ? "≈ " : ""}{number(year.personalDistanceKm, " km")}{year.unallocatedDrivingEvents > 0 && <span className="block text-xs opacity-70">{t("stats.gap", { count: year.unallocatedDrivingEvents })}</span>}</td>
             <td>{year.ownershipMileageEstimated ? "≈ " : ""}{number(year.ownershipMileageKm, " km")}{year.unallocatedOwnershipPeriods > 0 && <span className="block text-xs opacity-70">{t("stats.gap", { count: year.unallocatedOwnershipPeriods })}</span>}</td></tr>)}
         </tbody></table></div>
@@ -88,7 +102,7 @@ export function StatisticsPage() {
       <section><h2 className="text-xl font-semibold mb-3">{t("stats.distributions")}</h2><div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
         {Object.entries(result.data.distributions).map(([key, rows]) => <section key={key} className="rounded-box border border-base-300 bg-base-100 p-4"><h3 className="font-semibold">{t(`stats.distribution.${key}`)}</h3>
           {rows.length ? <ResponsiveContainer width="100%" height={Math.max(150, rows.length * 39 + 36)}><BarChart layout="vertical" data={rows.map(row => ({ name: row.value == null ? t("unknown") : t(`stats.category.${row.value}`, { defaultValue: row.value }), count: row.count }))} margin={{ left: 10 }}>
-            <XAxis type="number" allowDecimals={false}/><YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 11 }}/><Tooltip/><Bar dataKey="count" name={t("stats.vehicles")} fill="#2563eb" radius={[0,4,4,0]} />
+            <XAxis type="number" allowDecimals={false}/><YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 11 }}/><Tooltip/><Bar dataKey="count" name={t("stats.vehicles")} fill="#2563eb" radius={[0,4,4,0]} isAnimationActive={false}/>
           </BarChart></ResponsiveContainer> : <p className="text-sm opacity-70 mt-3">{t("noData")}</p>}
           {key === "energySources" && <p className="text-xs opacity-70">{t("stats.multipleEnergy")}</p>}
         </section>)}

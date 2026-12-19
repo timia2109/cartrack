@@ -152,6 +152,8 @@
     "vehicles": "Fahrzeuge",
     "manufacturers": "Hersteller",
     "models": "Modelle",
+    "ownedVehicles": "Besessene Fahrzeuge",
+    "totalOwnership": "Gesamte Besitzdauer",
     "averageOwnership": "Ø Besitzdauer",
     "annual": "Jahresverlauf",
     "annualNote": "≈ geschätzte Anteile. Undatierte Fahrten zählen nur insgesamt. Jahreszahlen können sich überschneiden; Laufleistungen werden nicht hochgerechnet.",

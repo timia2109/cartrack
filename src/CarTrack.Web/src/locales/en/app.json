@@ -152,6 +152,8 @@
     "vehicles": "Vehicles",
     "manufacturers": "Manufacturers",
     "models": "Models",
+    "ownedVehicles": "Vehicles owned",
+    "totalOwnership": "Total ownership",
     "averageOwnership": "Average ownership",
     "annual": "Annual development",
     "annualNote": "≈ estimated portions. Undated drives count only in totals. Annual counts may overlap; mileage is not extrapolated.",
