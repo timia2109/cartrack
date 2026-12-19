@@ -128,13 +128,13 @@ public sealed partial class WikimediaImageProvider(HttpClient http, VehicleImage
                 !info.TryGetProperty("height", out var height) || height.ValueKind != JsonValueKind.Number || !height.TryGetInt32(out var h) ||
                 w <= 0 || h <= 0 || (long)w * h > options.MaxInputPixels ||
                 Text(info, "sha1") is not { Length: > 0 and <= 40 } sha1 || !HexHash().IsMatch(sha1) ||
-                !TryMediaUri(Text(info, "url"), out var download) ||
+                !TryMediaUri(Text(info, "url"), thumbnail: false, out var download) ||
                 !TrySourceUri(Text(info, "descriptionurl"), out var source) ||
                 !info.TryGetProperty("extmetadata", out var metadata) ||
                 !WikimediaLicense.TryNormalize(Metadata(metadata, "LicenseShortName"), Metadata(metadata, "LicenseUrl"), out var license, out var licenseUrl) ||
                 Plain(Metadata(metadata, "Artist")) is not { Length: > 0 } artist ||
                 Plain(Metadata(metadata, "Restrictions")) is { Length: > 0 }) continue;
-            TryMediaUri(Text(info, "thumburl"), out var thumb);
+            TryMediaUri(Text(info, "thumburl"), thumbnail: true, out var thumb);
             var attributionText = Metadata(metadata, "Attribution");
             var creditText = Metadata(metadata, "Credit");
             if (attributionText?.Length > 8000 || creditText?.Length > 8000 || Metadata(metadata, "Artist")?.Length > 8000) continue;
@@ -207,12 +207,48 @@ public sealed partial class WikimediaImageProvider(HttpClient http, VehicleImage
         return normalized.Length == 0 ? null : normalized;
     }
 
-    private static bool TryMediaUri(string? value, out Uri? uri) => TryUri(value, "upload.wikimedia.org", "/wikipedia/commons/", out uri);
-    private static bool TrySourceUri(string? value, out Uri? uri) => TryUri(value, "commons.wikimedia.org", "/wiki/File:", out uri);
+    private static bool TryMediaUri(string? value, bool thumbnail, out Uri? uri)
+    {
+        const string commons = "/wikipedia/commons/";
+        const string thumbs = commons + "thumb/";
+        // Commons now serves thumbnails from thumb.wikimedia.org; the former upload
+        // host remains valid for thumbnail paths and is required for original files.
+        var valid = thumbnail
+            ? TryUri(value, "thumb.wikimedia.org", thumbs, out uri) || TryUri(value, "upload.wikimedia.org", thumbs, out uri)
+            : TryUri(value, "upload.wikimedia.org", commons, out uri) && !uri!.AbsolutePath.StartsWith(thumbs, StringComparison.Ordinal);
+        if (!valid)
+        {
+            uri = null;
+            return false;
+        }
+        // The current Commons imageinfo API includes marketing parameters on original
+        // and thumbnail URLs. The media path identifies the file; these parameters are
+        // unnecessary for downloading it and must not be forwarded.
+        if (uri!.Query.Length != 0)
+        {
+            var parameters = uri.Query[1..].Split('&');
+            if (parameters.Any(parameter => parameter.Split('=', 2)[0] is not ("utm_source" or "utm_campaign" or "utm_content")))
+            {
+                uri = null;
+                return false;
+            }
+            uri = new UriBuilder(uri) { Query = "" }.Uri;
+        }
+        return true;
+    }
+
+    private static bool TrySourceUri(string? value, out Uri? uri)
+    {
+        if (TryUri(value, "commons.wikimedia.org", "/wiki/File:", out uri) && uri!.Query.Length == 0)
+            return true;
+        uri = null;
+        return false;
+    }
+
     private static bool TryUri(string? value, string host, string path, out Uri? uri)
     {
         if (Uri.TryCreate(value, UriKind.Absolute, out uri) && uri.Scheme == "https" && uri.Host == host && uri.IsDefaultPort &&
-            uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0 && uri.AbsolutePath.StartsWith(path, StringComparison.Ordinal))
+            uri.UserInfo.Length == 0 && uri.Fragment.Length == 0 && uri.AbsolutePath.StartsWith(path, StringComparison.Ordinal))
             return true;
         uri = null;
         return false;

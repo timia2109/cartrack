@@ -28,13 +28,14 @@ internal sealed class WikimediaFixtureHandler(byte[] image) : HttpMessageHandler
         {
             return Json(new { query = new { pages = new[]
             {
-                Page("Fictional.webp", "https://upload.wikimedia.org/wikipedia/commons/a/ab/Fictional.webp",
+                Page("Fictional.webp", "https://upload.wikimedia.org/wikipedia/commons/a/ab/Fictional.webp?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
                     ChangeLicense ? "CC BY 4.0" : "CC BY-SA 4.0", ChangeLicense ? "https://creativecommons.org/licenses/by/4.0/" : "https://creativecommons.org/licenses/by-sa/4.0/"),
                 Page("Unlicensed.webp", "https://upload.wikimedia.org/wikipedia/commons/a/ab/Unlicensed.webp", "Unknown", "https://example.invalid/license"),
                 Page("Unsafe.webp", "https://example.invalid/Unsafe.webp", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
+                Page("UnexpectedQuery.webp", "https://upload.wikimedia.org/wikipedia/commons/a/ab/UnexpectedQuery.webp?redirect=example.invalid", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
             } } });
         }
-        if (url.Host == "upload.wikimedia.org")
+        if (url.Host is "upload.wikimedia.org" or "thumb.wikimedia.org")
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(ChangeBytes && !url.AbsolutePath.Contains("/thumb/") ? [1, 2, 3] : image) });
         throw new InvalidOperationException("The image provider requested an unexpected host.");
     }
@@ -48,7 +49,7 @@ internal sealed class WikimediaFixtureHandler(byte[] image) : HttpMessageHandler
             {
                 mime = "image/webp", size = image.Length, width = 1200, height = 600, sha1 = Hash, url = source,
                 descriptionurl = "https://commons.wikimedia.org/wiki/File:" + filename,
-                thumburl = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/" + filename + "/400px-" + filename,
+                thumburl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/" + filename + "/400px-" + filename + "?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
                 extmetadata = new Dictionary<string, object>
                 {
                     ["Artist"] = new { value = "<a>Fictional artist</a>" },
