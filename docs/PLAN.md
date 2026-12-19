@@ -1,6 +1,6 @@
 # Inkrementeller Umsetzungsplan
 
-Jede Etappe in kleine funktionierende Slices teilen. AGENTS.md gilt; echte lokale Commits nach validierten Slices. Keine offene Entscheidung ungefragt umsetzen. Fortschritt und offene Fragen in PROGRESS.md pflegen.
+Jede Etappe in kleine funktionierende Slices teilen. AGENTS.md gilt; echte lokale Commits nach validierten Slices. Vom Betreiber seit 18.12.2026 delegierte Umsetzungsentscheidungen mit Begründung zur Abnahme in IMPLEMENTATION-DECISIONS.md dokumentieren. Fortschritt und Prüfungen in PROGRESS.md pflegen.
 
 | Etappe | Ergebnis / Abnahme | Beispiel-Commits |
 |---|---|---|

@@ -22,6 +22,8 @@ Messung entsprechend den Zielen aus [Review 11](REVIEW.md#11-globale-suche-und-a
 
 Alle vereinbarten Messziele sind in dieser definierten Umgebung erreicht. Die Katalogsuche wertet Alias-Treffer satzbasiert aus, statt die Identitätsverknüpfungen für jedes Modell erneut zu durchsuchen. PostgreSQL weckt wartende Verbindungen bei der Freigabe sitzungsgebundener Advisory Locks direkt auf. Das konfigurierte Zeitlimit für Sperrwartezeiten und die instanzübergreifende Serialisierung der Tokenerneuerung gelten weiterhin. Die separate Browser-Eingabeverzögerung von 300 ms ist bereits durch Bun-Komponententests geprüft.
 
+Im abschließenden Gesamttest des Code-Commits `d7d7c1f` wurden die Ziele auch unter paralleler Testlast erreicht. Die p95-Werte betrugen 89,3 ms (Katalog), 90,4 ms (globale Suche), 6,4 ms (Garage), 46,9 ms (Statistik) und 4,0 ms (Fahrt speichern).
+
 Die Ergebnisse sind reproduzierbare lokale Messwerte für die oben genannte Hardware, Datenmenge und Parallelität. Der automatisierte Test protokolliert die gemessenen Werte auch in anderen Umgebungen. Für variable CI-Runner gelten keine zeitabhängigen Assertions; die fachlichen Ergebnisse und HTTP-Statuscodes werden weiterhin zwingend geprüft.
 
 ## Reproduktion

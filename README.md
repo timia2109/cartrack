@@ -1,6 +1,6 @@
 # CarTrack
 
-Stand: 18.12.2026 · Entwicklungsstand 0.1.0 · Anwendungsbasis, Authentifizierung, vollständiger transaktionaler Katalogimport mit BackgroundService, Katalogstatus und Importadministration implementiert. Lokale Vorschau mit vorhandenem Keycloak und realem Erstimport bestätigt. Personalisierte lokale Katalogsuche mit Modell- und Quelleninformationen implementiert. Private Fahrzeughistorie folgt.
+Stand: 19.12.2026 · Entwicklungsstand 0.1.0 · CarTrack-MVP zur lokalen Abnahme. Fahrzeugkatalog, private Fahrzeughistorie, Garage, Statistik, Papierkorb, Bildergalerie, Administration und Keycloak-Anmeldung sind implementiert. Die Entscheidungsliste zur Abnahme und der detaillierte Prüfnachweis stehen unter [docs/IMPLEMENTATION-DECISIONS.md](docs/IMPLEMENTATION-DECISIONS.md) und [docs/PROGRESS.md](docs/PROGRESS.md).
 
 CarTrack ist eine selbst hostbare Webanwendung für die persönliche Fahrzeughistorie: gefahrene Fahrzeuge, eigene Fahrzeuge mit Besitzzeiträumen und wiederverwendbare Kennzeichen mit zeitlicher Zuordnung. Der Fahrzeugkatalog wird lokal in PostgreSQL gehalten.
 
@@ -68,7 +68,7 @@ dotnet test --solution CarTrack.slnx -c Release
 
 Auf einem frischen Linux-System bei der Browserinstallation zusätzlich `--with-deps` verwenden. Die Browserabnahme kann isoliert mit `dotnet test --project tests/CarTrack.E2E.Tests -c Release` laufen. `CARTRACK_E2E_SCREENSHOTS` kann auf ein temporäres Verzeichnis für Screenshots mit fiktiven Testdaten zeigen.
 
-Der zusätzliche Containerwechsel-Test prüft ein über echten Keycloak ausgestelltes Sitzungscookie an zwei nacheinander gestarteten CarTrack-Containern mit derselben isolierten PostgreSQL-Datenbank. Er verwendet ein zuvor lokal gebautes Image; ohne `CARTRACK_TEST_APP_IMAGE` wird dieser einzelne Test übersprungen.
+Zwei zusätzliche API-Containertests prüfen ein über echten Keycloak ausgestelltes Sitzungscookie bei einem Containerwechsel sowie die native Verarbeitung privater JPEG-, PNG-, WebP- und HEIC-Dateien mit Eigentümerprüfung, Hauptbildwechsel und Versionskonflikten. Sie verwenden ein zuvor lokal gebautes Image. Ohne `CARTRACK_TEST_APP_IMAGE` werden diese beiden Tests übersprungen.
 
 ```sh
 docker build -t cartrack-validation:container-test .
@@ -79,11 +79,15 @@ Für einen Build mit expliziter Version und Git-Commit aus einem sauberen Arbeit
 
 Optional prüft `CARTRACK_TEST_METERAPP_SNAPSHOT` beim .NET-Testlauf ein lokal bereitgestelltes, verifiziertes MeterApp-Release (`datapackage.json` und `vehicle-db.csv.tar.gz` im angegebenen Verzeichnis). Der Test lädt alle geprüften Katalogressourcen in temporäre Tabellen einer separaten PostgreSQL-Testdatenbank, übernimmt sie in den dauerhaften Katalog und vergleicht Zeilenzahlen und Importstatistiken mit dem Manifest. Setzt man zusätzlich `CARTRACK_TEST_METERAPP_PREVIOUS_SNAPSHOT`, prüft ein weiterer Test zwei aufeinanderfolgende Releases mit anschließender Wiederholung und stabilem Modell-ID-Bestand. Die Referenzarchive gehören außerhalb von Git.
 
-Die Entwicklung erfolgt mit kleinen lokalen Commits auf `main`. Die Arbeitsregeln stehen in `AGENTS.md`; einen Push oder die Veröffentlichung von Images separat freigeben.
+Die Entwicklung erfolgt mit kleinen lokalen Commits auf `main`. Backend-Tests sind in `CarTrack.UnitTests`, `CarTrack.IntegrationTests` und `CarTrack.Api.Tests` organisiert. Die Browserabnahme verwendet `CarTrack.E2E.Tests`. Die Arbeitsregeln stehen in `AGENTS.md`.
 
 ## Fahrzeugdaten und Attribution
 
 CarTrack verwendet den Fahrzeugkatalog von [MeterApp und dessen Mitwirkenden](https://github.com/MeterApp/vehicle-db). Die von MeterApp erstellte Datenkompilation steht unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die enthaltenen Originaldaten unterliegen den in [DATA-LICENSE.md](https://github.com/MeterApp/vehicle-db/blob/v2.155.0/DATA-LICENSE.md) aufgeführten jeweiligen Quellenbedingungen und Attributionen. CarTrack prüft, importiert und normalisiert die Daten lokal und verwaltet deren Historie über einen eigenen Delta-Abgleich. Hersteller- und Modellnamen bezeichnen die jeweiligen Fahrzeuge; ihre Verwendung bedeutet keine Billigung durch die Markeninhaber. Der verifizierte Referenzstand ist in [CATALOG-SYNC.md](docs/CATALOG-SYNC.md#verifizierter-referenzstand-17122026) dokumentiert. Im angemeldeten Bereich verlinkt die Kataloganzeige zusätzlich die Quellenbedingungen des aktuell angewandten Releases.
+
+## Lizenz und optionale Integration
+
+Der CarTrack-Quellcode steht unter der [MIT-Lizenz](LICENSE). Die [Drittanbieterhinweise](THIRD-PARTY-NOTICES.md) beschreiben die mitgelieferten Bibliotheks- und Ressourcenlizenzen. Die optionalen Wikimedia-Modellbildvorschläge benötigen den öffentlichen Betreiberkontakt `VehicleImages__WikimediaContact` (E-Mail-Adresse oder Website) in der lokalen Konfiguration. Eigene Foto-Uploads bleiben unabhängig davon verfügbar. Optional lassen sich Metriken über `Telemetry__OtlpMetricsEndpoint` exportieren.
 
 ## Dokumente
 - `AGENTS.md`: verbindliche Arbeitsregeln (Rückfragen, Git, Qualität).
@@ -99,4 +103,4 @@ CarTrack verwendet den Fahrzeugkatalog von [MeterApp und dessen Mitwirkenden](ht
 - `docs/PROGRESS.md`: fortlaufender Projektstand für neue Codex-Sitzungen.
 - `docs/SOURCES.md`: technische Quellen.
 
-Verbindliche Nutzerentscheidungen sind von Vorschlägen getrennt. Bei Widersprüchen oder offenen fachlichen Entscheidungen fragt Codex nach. Den tatsächlichen Entwicklungsstand und die ausgeführten Prüfungen dokumentiert `docs/PROGRESS.md`.
+Verbindliche Nutzerentscheidungen und delegierte Umsetzungsentscheidungen sind dokumentiert. Die delegierten Entscheidungen stehen zur Abnahme durch den Betreiber. Der Entwicklungsstand und die ausgeführten Prüfungen stehen in `docs/PROGRESS.md`.
