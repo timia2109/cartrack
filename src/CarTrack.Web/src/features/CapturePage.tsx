@@ -32,16 +32,32 @@ function optionalNumber(text: string, integer = false): number | null {
   return value;
 }
 
+type CaptureNavigation = {
+  mode?: "driving" | "ownership";
+  existingVehicleId?: string;
+  existingVehicle?: { id?: string }; // History entries from older clients may contain a snapshot.
+  catalogModel?: CatalogModelSummary;
+};
+
 export function CapturePage({ catalogRefresh }: { catalogRefresh: number }) {
+  const api = useApi();
+  const state = useLocation().state as CaptureNavigation | null;
+  const id = state?.existingVehicleId ?? state?.existingVehicle?.id;
+  const selected = useQuery({ queryKey: ["capture-vehicle", id], enabled: !!id,
+    queryFn: ({ signal }) => api.get<VehicleSummary>(`/api/v1/vehicles/${encodeURIComponent(id!)}`, signal) });
+  if (id && selected.isPending) return <Loading/>;
+  if (id && selected.isError) return <ErrorNotice error={selected.error} retry={() => void selected.refetch()}/>;
+  return <CaptureForm catalogRefresh={catalogRefresh} state={state} initialVehicle={selected.data}/>;
+}
+
+function CaptureForm({ catalogRefresh, state, initialVehicle }: { catalogRefresh: number; state: CaptureNavigation | null; initialVehicle?: VehicleSummary }) {
   const { t, i18n } = useTranslation("app");
   const api = useApi();
   const { user, csrfToken } = useSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const location = useLocation();
-  const state = location.state as { mode?: "driving" | "ownership"; existingVehicle?: VehicleSummary; catalogModel?: CatalogModelSummary } | null;
   const [mode, setMode] = useState(state?.mode ?? "driving");
-  const [existing, setExisting] = useState<VehicleSummary | undefined>(state?.existingVehicle);
+  const [existing, setExisting] = useState<VehicleSummary | undefined>(initialVehicle);
   const [model, setModel] = useState<CatalogModelSummary | undefined>(state?.catalogModel);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [date, setDate] = useState<DateDraft>(fromIsoDate(user.today));

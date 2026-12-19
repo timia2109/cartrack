@@ -46,8 +46,8 @@ function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<
   }, { preconnect: globalThis.fetch.preconnect }));
 }
 
-async function renderApp(language: "de" | "en" = "de", path = "/") {
-  window.history.replaceState({}, "", path);
+async function renderApp(language: "de" | "en" = "de", path = "/", routerState?: unknown) {
+  window.history.replaceState(routerState ? { usr: routerState, key: "fixture", idx: 0 } : {}, "", path);
   const i18n = await initializeI18n(language);
   await act(async () => {
     render(
@@ -432,22 +432,70 @@ test("discards private cached data when the browser session changes account", as
   const oldUser = { id: "old-fixture", displayName: "First", language: "en", theme: "System", isAdmin: false, today: "2026-12-18" };
   const newUser = { ...oldUser, id: "new-fixture", displayName: "Second" };
   let account = oldUser;
+  let finishOldPage!: (response: Response) => void;
+  const oldPage = new Promise<Response>(resolve => { finishOldPage = resolve; });
   fetchMock.mockImplementation(Object.assign(async (input: RequestInfo | URL, options?: RequestInit) => {
     const path = String(input);
     const expected = new Headers(options?.headers).get("X-CarTrack-User");
     if (path === "/api/v1/me") return expected && expected !== account.id ? Response.json({ code: "session_changed" }, { status: 401 }) : Response.json(account);
     if (path === "/auth/csrf") return Response.json({ requestToken: "fictional-token" });
     if (expected !== account.id) return Response.json({ code: "session_changed" }, { status: 401 });
+    if (path === "/api/v1/vehicles?page=1&limit=24") return Response.json({ page: 1, limit: 24, total: account === oldUser ? 25 : 1,
+      vehicles: [{ id: `${account.id}-car`, manufacturerName: account.displayName, modelName: "Private fixture" }] });
+    if (path === "/api/v1/vehicles?page=2&limit=24") return oldPage;
+    throw new Error("Unexpected request");
+  }, { preconnect: globalThis.fetch.preconnect }));
+  await renderApp("en", "/vehicles");
+  expect(await screen.findByRole("heading", { name: "First Private fixture" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => path === "/api/v1/vehicles?page=2&limit=24")).toBe(true));
+  account = newUser;
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(await screen.findByRole("heading", { name: "Second Private fixture" })).toBeDefined();
+  await act(async () => finishOldPage(Response.json({ page: 2, limit: 24, total: 25,
+    vehicles: [{ id: "old-late", manufacturerName: "First", modelName: "Late fixture" }] })));
+  expect(screen.queryByRole("heading", { name: "First Private fixture" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "First Late fixture" })).toBeNull();
+});
+
+test("hides cached private content before a browser history restore and waits for the current account", async () => {
+  const first = { id: "first-fixture", displayName: "First", language: "en", theme: "System", isAdmin: false, today: "2026-12-19" };
+  const second = { ...first, id: "second-fixture", displayName: "Second" };
+  let account = first;
+  let pendingSession: Promise<Response> | undefined;
+  let completeSession!: (response: Response) => void;
+  fetchMock.mockImplementation(Object.assign(async (input: RequestInfo | URL, options?: RequestInit) => {
+    const path = String(input);
+    if (path === "/api/v1/me") return pendingSession ?? Response.json(account);
+    if (path === "/auth/csrf") return Response.json({ requestToken: "fictional-token" });
+    if (new Headers(options?.headers).get("X-CarTrack-User") !== account.id) return new Response(null, { status: 401 });
     if (path === "/api/v1/vehicles?page=1&limit=24") return Response.json({ page: 1, limit: 24, total: 1,
       vehicles: [{ id: `${account.id}-car`, manufacturerName: account.displayName, modelName: "Private fixture" }] });
     throw new Error("Unexpected request");
   }, { preconnect: globalThis.fetch.preconnect }));
   await renderApp("en", "/vehicles");
   expect(await screen.findByRole("heading", { name: "First Private fixture" })).toBeDefined();
-  account = newUser;
-  await act(async () => window.dispatchEvent(new Event("focus")));
+  const transition = (type: string) => Object.assign(new Event(type), { persisted: true });
+  await act(async () => window.dispatchEvent(transition("pagehide")));
+  expect(document.documentElement.style.visibility).toBe("hidden");
+  account = second;
+  pendingSession = new Promise(resolve => { completeSession = resolve; });
+  await act(async () => window.dispatchEvent(transition("pageshow")));
+  expect(document.documentElement.style.visibility).toBe("");
+  expect(screen.queryByRole("heading", { name: "First Private fixture" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Second Private fixture" })).toBeNull();
+  await act(async () => completeSession(Response.json(second)));
   expect(await screen.findByRole("heading", { name: "Second Private fixture" })).toBeDefined();
   expect(screen.queryByRole("heading", { name: "First Private fixture" })).toBeNull();
+});
+
+test("capture rechecks old navigation snapshots against the active account before displaying them", async () => {
+  const route = "/api/v1/vehicles/foreign-fixture";
+  mockSignedIn("en", false, { [route]: [new Response(null, { status: 404 })] });
+  await renderApp("en", "/capture", { existingVehicle: { id: "foreign-fixture", manufacturerName: "First", modelName: "Private fixture", vin: "Fictional" } });
+  expect(await screen.findByRole("alert")).toBeDefined();
+  expect(screen.queryByText("First Private fixture")).toBeNull();
+  expect(fetchMock.mock.calls.some(([path, options]) => path === route && new Headers(options?.headers).get("X-CarTrack-User") === "fixture")).toBe(true);
 });
 
 test("edits vehicle and technical profiles independently using versioned requests and metric conversion", async () => {

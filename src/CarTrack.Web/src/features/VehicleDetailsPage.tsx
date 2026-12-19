@@ -35,7 +35,7 @@ export function VehicleDetailsPage() {
   const language = i18n.resolvedLanguage ?? "en";
   const date = (value: HistoricalDate | null) => formatDate(value, language, t("unknown"));
   return <div className="space-y-5">
-    <PageTitle title={`${item.manufacturerName} ${item.modelName}`}><div className="flex gap-2 flex-wrap"><Link to="/capture" state={{ existingVehicle: item, mode: "driving" }} className="btn btn-primary"><Plus size={18}/>{t("capture")}</Link><Link to="/capture" state={{ existingVehicle: item, mode: "ownership" }} className="btn btn-outline"><KeyRound size={18}/>{t("addOwnership")}</Link></div></PageTitle>
+    <PageTitle title={`${item.manufacturerName} ${item.modelName}`}><div className="flex gap-2 flex-wrap"><Link to="/capture" state={{ existingVehicleId: item.id, mode: "driving" }} className="btn btn-primary"><Plus size={18}/>{t("capture")}</Link><Link to="/capture" state={{ existingVehicleId: item.id, mode: "ownership" }} className="btn btn-outline"><KeyRound size={18}/>{t("addOwnership")}</Link></div></PageTitle>
     <div className="flex flex-wrap gap-2"><button className="btn btn-outline" type="button" disabled={!csrfToken} onClick={() => setEditProfile(true)}><Pencil size={17}/>{t("editProfile")}</button><DeleteRecordButton vehicleId={id} route={route} onDeleted={() => navigate("/vehicles")}/></div>
     {editProfile && <VehicleProfileEditor vehicle={item} onClose={() => setEditProfile(false)} onSaved={setWarnings}/>}
     {warnings.length > 0 && <div role="status" className="alert alert-warning">{warnings.map(warning => <p key={warning}>{t(`warnings.${warning}`, { defaultValue: t("savedWithWarnings") })}</p>)}</div>}

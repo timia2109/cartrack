@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { AuthenticatedApp } from "./AuthenticatedApp";
 import { type CurrentUser, type UserTheme } from "./api";
@@ -84,6 +85,29 @@ export function App() {
     void loadSession();
     return () => controller.abort();
   }, [attempt]);
+
+  useEffect(() => {
+    // A cached document can retain the complete private React tree. Cover it before
+    // freezing and discard its session state before revealing a restored document.
+    function hideCachedPage(event: PageTransitionEvent) {
+      if (event.persisted) document.documentElement.style.visibility = "hidden";
+    }
+    function restoreCachedPage(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      flushSync(() => {
+        setSession({ status: "loading" });
+        setCsrfToken(undefined);
+        setAttempt(value => value + 1);
+      });
+      document.documentElement.style.removeProperty("visibility");
+    }
+    window.addEventListener("pagehide", hideCachedPage);
+    window.addEventListener("pageshow", restoreCachedPage);
+    return () => {
+      window.removeEventListener("pagehide", hideCachedPage);
+      window.removeEventListener("pageshow", restoreCachedPage);
+    };
+  }, []);
 
   useEffect(() => {
     if (!activeUserId) return;
