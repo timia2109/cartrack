@@ -1,0 +1,142 @@
+using Microsoft.Playwright;
+using Xunit;
+using static Microsoft.Playwright.Assertions;
+
+namespace CarTrack.E2E.Tests;
+
+public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<BrowserFixture>
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PrivateVehicleHistoryWorksInDesktopAndMobileChromium(bool mobile)
+    {
+        await using var host = await fixture.StartHostAsync(TestContext.Current.CancellationToken);
+        await using var context = await fixture.OpenBrowserAsync(mobile);
+        var page = await context.NewPageAsync();
+        page.SetDefaultTimeout(15_000);
+        await LoginAsync(page, "basic");
+
+        var nav = page.GetByRole(AriaRole.Navigation, new() { Name = mobile ? "Mobile navigation" : "Main navigation", Exact = true });
+        await Expect(nav).ToBeVisibleAsync();
+        await AssertNoHorizontalOverflowAsync(page);
+        if (!mobile)
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Collapse sidebar", Exact = true }).ClickAsync();
+            await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Expand sidebar", Exact = true })).ToBeVisibleAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Expand sidebar", Exact = true }).ClickAsync();
+        }
+
+        await page.GotoAsync(fixture.Origin + "/capture");
+        var save = page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true });
+        await save.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Manufacturer and model" })).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Textbox, new() { Name = "Manufacturer", Exact = true }).FillAsync("Example");
+        await page.GetByRole(AriaRole.Textbox, new() { Name = "Model", Exact = true }).FillAsync("Chromium fixture");
+        await FillDateAsync(page.Locator("body"), "Date", 2022, 1, 2);
+        await page.GetByRole(AriaRole.Spinbutton, new() { Name = "Manual distance (km)", Exact = true }).FillAsync("12");
+        await save.FocusAsync();
+        await save.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Example Chromium fixture", Exact = true })).ToBeVisibleAsync();
+        var vehicleUrl = page.Url;
+        var vehicleId = new Uri(vehicleUrl).Segments.Last();
+        await Expect(page.GetByText("12 km", new() { Exact = true })).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Link, new() { Name = "Record a drive", Exact = true }).ClickAsync();
+        await FillDateAsync(page.Locator("body"), "Date", 2022, 1, 3);
+        await page.GetByRole(AriaRole.Spinbutton, new() { Name = "Manual distance (km)", Exact = true }).FillAsync("8");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Example Chromium fixture", Exact = true })).ToBeVisibleAsync();
+        Assert.Equal(vehicleUrl, page.Url);
+        await Expect(page.GetByText("8 km", new() { Exact = true })).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Record ownership", Exact = true }).ClickAsync();
+        var ownership = page.GetByRole(AriaRole.Dialog, new() { Name = "Record ownership" });
+        await Expect(ownership).ToBeVisibleAsync();
+        Assert.True(await ownership.EvaluateAsync<bool>("dialog => dialog.contains(document.activeElement)"));
+        await FillDateAsync(ownership, "From", 2022, 1, 1);
+        await ownership.GetByRole(AriaRole.Combobox, new() { Name = "Ownership type", Exact = true }).SelectOptionAsync("Ownership");
+        await ownership.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(ownership).ToBeHiddenAsync();
+        await page.GotoAsync(fixture.Origin + "/garage");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Example Chromium fixture" })).ToBeVisibleAsync();
+        await AssertNoHorizontalOverflowAsync(page);
+        await ScreenshotAsync(page, mobile ? "garage-mobile" : "garage-desktop");
+        await page.GetByRole(AriaRole.Link).Filter(new() { HasText = "Example Chromium fixture" }).ClickAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add plate assignment" }).ClickAsync();
+        var plate = page.GetByRole(AriaRole.Dialog, new() { Name = "Add plate assignment" });
+        await plate.GetByRole(AriaRole.Textbox, new() { Name = "License plate" }).FillAsync("ZZ-FX 101");
+        await FillDateAsync(plate, "Valid from", 2022, 1, 1);
+        await plate.GetByRole(AriaRole.Checkbox, new() { Name = "Primary plate" }).CheckAsync();
+        await plate.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(plate).ToBeHiddenAsync();
+        await Expect(page.GetByText("DE · ZZ-FX 101")).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Edit plate assignment" }).ClickAsync();
+        var editedPlate = page.GetByRole(AriaRole.Dialog, new() { Name = "Edit plate assignment" });
+        await FillDateAsync(editedPlate, "Valid until (optional)", 2022, 12, 31);
+        await editedPlate.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(editedPlate).ToBeHiddenAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add plate assignment" }).ClickAsync();
+        await plate.GetByRole(AriaRole.Textbox, new() { Name = "License plate" }).FillAsync("ZZ-FX 102");
+        await FillDateAsync(plate, "Valid from", 2023, 1, 1);
+        await plate.GetByRole(AriaRole.Checkbox, new() { Name = "Primary plate" }).CheckAsync();
+        await plate.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(plate).ToBeHiddenAsync();
+        await Expect(page.GetByText("DE · ZZ-FX 102")).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Edit ownership" }).ClickAsync();
+        var sold = page.GetByRole(AriaRole.Dialog, new() { Name = "Edit ownership" });
+        await sold.GetByRole(AriaRole.Combobox, new() { Name = "Ownership status", Exact = true }).SelectOptionAsync("Ended");
+        await FillDateAsync(sold, "Until", 2024, 1, 1);
+        await sold.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(sold).ToBeHiddenAsync();
+        await page.GotoAsync(fixture.Origin + "/garage");
+        await Expect(page.GetByText("No current vehicles in your garage.")).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Former", Exact = true }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Example Chromium fixture" })).ToBeVisibleAsync();
+        await page.GotoAsync(fixture.Origin + "/statistics");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Statistics", Exact = true })).ToBeVisibleAsync();
+        await Expect(page.GetByText("20 km", new() { Exact = true }).First).ToBeVisibleAsync();
+        await AssertNoHorizontalOverflowAsync(page);
+        await ScreenshotAsync(page, mobile ? "statistics-mobile" : "statistics-desktop");
+
+        await using var adminContext = await fixture.OpenBrowserAsync(mobile);
+        var adminPage = await adminContext.NewPageAsync();
+        await LoginAsync(adminPage, "administrator");
+        await adminPage.GotoAsync(fixture.Origin + "/vehicles");
+        await Expect(adminPage.GetByText("You have not recorded any vehicles yet.")).ToBeVisibleAsync();
+        var denied = await adminContext.APIRequest.GetAsync($"{fixture.Origin}/api/v1/vehicles/{vehicleId}");
+        Assert.Equal(404, denied.Status);
+        await adminPage.GetByRole(AriaRole.Searchbox, new() { Name = "Global search" }).FillAsync("Chromium fixture");
+        await Expect(adminPage.GetByText("Your vehicles", new() { Exact = true })).ToBeVisibleAsync();
+        Assert.Equal(0, await adminPage.GetByText("Example Chromium fixture", new() { Exact = true }).CountAsync());
+    }
+
+    private async Task LoginAsync(IPage page, string username)
+    {
+        await page.GotoAsync(fixture.Origin);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true }).ClickAsync();
+        await page.Locator("#username").FillAsync(username);
+        await page.Locator("#password").FillAsync(fixture.UserPassword);
+        await page.Locator("#kc-login").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Searchbox, new() { Name = "Global search", Exact = true })).ToBeVisibleAsync();
+    }
+
+    private static async Task FillDateAsync(ILocator root, string label, int year, int month, int day)
+    {
+        await root.GetByRole(AriaRole.Spinbutton, new() { Name = label + " Year", Exact = true }).FillAsync(year.ToString());
+        await root.GetByRole(AriaRole.Spinbutton, new() { Name = label + " Month", Exact = true }).FillAsync(month.ToString());
+        await root.GetByRole(AriaRole.Spinbutton, new() { Name = label + " Day", Exact = true }).FillAsync(day.ToString());
+    }
+
+    private static async Task AssertNoHorizontalOverflowAsync(IPage page) =>
+        Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth + 1"));
+
+    private static async Task ScreenshotAsync(IPage page, string name)
+    {
+        if (Environment.GetEnvironmentVariable("CARTRACK_E2E_SCREENSHOTS") is not { Length: > 0 } directory) return;
+        Directory.CreateDirectory(directory);
+        await page.ScreenshotAsync(new() { Path = Path.Combine(directory, name + ".png"), FullPage = true });
+    }
+}

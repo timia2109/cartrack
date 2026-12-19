@@ -57,11 +57,16 @@ Der HTTP-Listener ist lokal unter `http://127.0.0.1:8080/` erreichbar. `http://1
 
 Für die getrennte Frontend-Entwicklung den Host wie oben mit `App__PublicUrl=http://127.0.0.1:3000` starten und in einem zweiten Terminal `cd src/CarTrack.Web` und `bun run dev` ausführen. Die SPA ist unter `http://127.0.0.1:3000/` erreichbar; die beiden Keycloak-Rücksprung-URIs müssen ebenfalls diesen Port verwenden. Der lokale Dev-Proxy leitet API-, Auth- und Health-Routen an den Backend-Origin `http://127.0.0.1:8080` weiter. Bei Bedarf konfiguriert `CARTRACK_API_ORIGIN` einen anderen lokalen HTTP(S)-Origin.
 
-Die Integrationstests benötigen Docker und verwenden eigene kurzlebige PostgreSQL-16-Container. Die OIDC-Tests starten zusätzlich einen isolierten Keycloak 26.8.3 mit einem fiktiven Realm, zufällig erzeugten Zugangsdaten und eigenem TLS-Zertifikat.
+Die Integrationstests benötigen Docker und verwenden eigene kurzlebige PostgreSQL-16-Container. Die OIDC- und Chromium-Tests starten zusätzlich einen isolierten Keycloak 26.8.3 mit einem fiktiven Realm, zufällig erzeugten Zugangsdaten und eigenem TLS-Zertifikat. Für die Browserabnahme einmalig den zum gepinnten Playwright-.NET-Paket passenden Chromium installieren und zuvor die SPA bauen.
 
 ```sh
+(cd src/CarTrack.Web && bun install --frozen-lockfile && bun run build)
+dotnet build CarTrack.slnx -c Release
+pwsh tests/CarTrack.E2E.Tests/bin/Release/net10.0/playwright.ps1 install chromium --only-shell
 dotnet test --solution CarTrack.slnx -c Release
 ```
+
+Auf einem frischen Linux-System bei der Browserinstallation zusätzlich `--with-deps` verwenden. Die Browserabnahme kann isoliert mit `dotnet test --project tests/CarTrack.E2E.Tests -c Release` laufen. `CARTRACK_E2E_SCREENSHOTS` kann auf ein temporäres Verzeichnis für Screenshots mit fiktiven Testdaten zeigen.
 
 Der zusätzliche Containerwechsel-Test prüft ein über echten Keycloak ausgestelltes Sitzungscookie an zwei nacheinander gestarteten CarTrack-Containern mit derselben isolierten PostgreSQL-Datenbank. Er verwendet ein zuvor lokal gebautes Image; ohne `CARTRACK_TEST_APP_IMAGE` wird dieser einzelne Test übersprungen.
 

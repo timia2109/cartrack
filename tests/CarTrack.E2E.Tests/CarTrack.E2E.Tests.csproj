@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <ProjectReference Include="../../src/CarTrack.Api/CarTrack.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../CarTrack.IntegrationTests/PostgresFixture.cs" Link="Fixtures/PostgresFixture.cs" />
+    <Compile Include="../CarTrack.IntegrationTests/KeycloakFixture.cs" Link="Fixtures/KeycloakFixture.cs" />
+  </ItemGroup>
+</Project>

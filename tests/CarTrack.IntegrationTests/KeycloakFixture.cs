@@ -21,6 +21,11 @@ public sealed class KeycloakFixture : IAsyncLifetime
     public const string PublicUrl = "https://cartrack.example.invalid";
     public const string DevelopmentPublicUrl = "http://127.0.0.1:8080";
     private const string AdminUsername = "fixture-bootstrap";
+    private readonly string developmentPublicUrl;
+
+    public KeycloakFixture() : this(DevelopmentPublicUrl) { }
+
+    internal KeycloakFixture(string developmentPublicUrl) => this.developmentPublicUrl = developmentPublicUrl;
     private readonly string adminPassword = Guid.NewGuid().ToString("N");
     private X509Certificate2 certificate = null!;
     private IContainer container = null!;
@@ -150,11 +155,11 @@ public sealed class KeycloakFixture : IAsyncLifetime
                 protocol = "openid-connect",
                 standardFlowEnabled = true,
                 directAccessGrantsEnabled = false,
-                redirectUris = new[] { $"{PublicUrl}/signin-oidc", $"{DevelopmentPublicUrl}/signin-oidc" },
+                redirectUris = new[] { $"{PublicUrl}/signin-oidc", $"{developmentPublicUrl}/signin-oidc" },
                 attributes = new Dictionary<string, string>
                 {
                     ["pkce.code.challenge.method"] = "S256",
-                    ["post.logout.redirect.uris"] = $"{PublicUrl}/signout-callback-oidc##{DevelopmentPublicUrl}/signout-callback-oidc",
+                    ["post.logout.redirect.uris"] = $"{PublicUrl}/signout-callback-oidc##{developmentPublicUrl}/signout-callback-oidc",
                 },
                 protocolMappers = new[]
                 {

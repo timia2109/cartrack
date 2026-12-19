@@ -152,7 +152,7 @@ public sealed class VehicleImagePersistenceTests(PostgresFixture postgres) : ICl
                 return false;
             }
         }
-        Assert.Single((await Task.WhenAll(TryAddAsync(), TryAddAsync())).Where(saved => saved));
+        Assert.Single(await Task.WhenAll(TryAddAsync(), TryAddAsync()), saved => saved);
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<VehicleImageService>();
