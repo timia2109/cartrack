@@ -28,7 +28,7 @@ using Xunit;
 namespace CarTrack.IntegrationTests;
 
 [Collection("MeterApp temporary files")]
-public sealed class KeycloakAuthenticationTests(PostgresFixture postgres, KeycloakFixture keycloak)
+public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres, KeycloakFixture keycloak)
     : IClassFixture<PostgresFixture>, IClassFixture<KeycloakFixture>
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;

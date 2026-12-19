@@ -45,28 +45,46 @@ public sealed class PostgresCatalogSearch(CarTrackDbContext db) : ICatalogSearch
         {
             var exact = EscapeLike(token);
             var partial = $"%{exact}%";
+            // Match alias text once per token, then join its identifiers to each candidate.
+            // Independent subqueries allow PostgreSQL to use hashed sets instead of repeatedly
+            // evaluating correlated identity-graph joins for every catalog model.
+            var matchingMakes = makeAliases.Where(alias => EF.Functions.ILike(alias.Text, partial, "\\"))
+                .Select(alias => alias.ManufacturerId);
+            var matchingModels = modelAliases.Where(alias => EF.Functions.ILike(alias.Text, partial, "\\"))
+                .Select(alias => alias.ModelId);
+            var exactMakes = makeAliases.Where(alias => EF.Functions.ILike(alias.Text, exact, "\\"))
+                .Select(alias => alias.ManufacturerId);
+            var exactModels = modelAliases.Where(alias => EF.Functions.ILike(alias.Text, exact, "\\"))
+                .Select(alias => alias.ModelId);
             models = models.Where(row =>
                 EF.Functions.ILike(row.Manufacturer.Name, partial, "\\") || EF.Functions.ILike(row.Model.Name, partial, "\\") ||
-                makeAliases.Any(alias => alias.ManufacturerId == row.Manufacturer.Id && EF.Functions.ILike(alias.Text, partial, "\\")) ||
-                modelAliases.Any(alias => alias.ModelId == row.Model.Id && EF.Functions.ILike(alias.Text, partial, "\\")))
+                matchingMakes.Contains(row.Manufacturer.Id) || matchingModels.Contains(row.Model.Id))
                 .Select(row => new
                 {
                     row.Model, row.Manufacturer, row.VehicleType,
                     ExactTokens = row.ExactTokens + (EF.Functions.ILike(row.Manufacturer.Name, exact, "\\") ||
                         EF.Functions.ILike(row.Model.Name, exact, "\\") ||
-                        makeAliases.Any(alias => alias.ManufacturerId == row.Manufacturer.Id && EF.Functions.ILike(alias.Text, exact, "\\")) ||
-                        modelAliases.Any(alias => alias.ModelId == row.Model.Id && EF.Functions.ILike(alias.Text, exact, "\\")) ? 1 : 0),
+                        exactMakes.Contains(row.Manufacturer.Id) || exactModels.Contains(row.Model.Id) ? 1 : 0),
                 });
         }
 
         var phrase = EscapeLike(string.Join(' ', tokens));
+        var phraseMakes = makeAliases.Where(alias => EF.Functions.ILike(alias.Text, phrase, "\\")).Select(alias => alias.ManufacturerId);
+        var phraseModels = modelAliases.Where(alias => EF.Functions.ILike(alias.Text, phrase, "\\")).Select(alias => alias.ModelId);
+        var phraseMakeModel = from alias in makeAliases
+            join model in db.CatalogModels on alias.ManufacturerId equals model.ManufacturerId
+            where model.IsActive && EF.Functions.ILike(alias.Text + " " + model.Name, phrase, "\\")
+            select model.Id;
+        var phraseModelMake = from alias in modelAliases
+            join model in db.CatalogModels on alias.ModelId equals model.Id
+            join manufacturer in db.CatalogManufacturers on model.ManufacturerId equals manufacturer.Id
+            where model.IsActive && EF.Functions.ILike(manufacturer.Name + " " + alias.Text, phrase, "\\")
+            select model.Id;
         var order = models.OrderByDescending(row => EF.Functions.ILike(row.Model.Name, phrase, "\\") ||
                 EF.Functions.ILike(row.Manufacturer.Name, phrase, "\\") ||
                 EF.Functions.ILike(row.Manufacturer.Name + " " + row.Model.Name, phrase, "\\") ||
-                makeAliases.Any(alias => alias.ManufacturerId == row.Manufacturer.Id &&
-                    (EF.Functions.ILike(alias.Text, phrase, "\\") || EF.Functions.ILike(alias.Text + " " + row.Model.Name, phrase, "\\"))) ||
-                modelAliases.Any(alias => alias.ModelId == row.Model.Id &&
-                    (EF.Functions.ILike(alias.Text, phrase, "\\") || EF.Functions.ILike(row.Manufacturer.Name + " " + alias.Text, phrase, "\\"))))
+                phraseMakes.Contains(row.Manufacturer.Id) || phraseModels.Contains(row.Model.Id) ||
+                phraseMakeModel.Contains(row.Model.Id) || phraseModelMake.Contains(row.Model.Id))
             .ThenByDescending(row => row.ExactTokens)
             .ThenBy(row => row.Manufacturer.Name.ToLower()).ThenBy(row => row.Model.Name.ToLower()).ThenBy(row => row.Model.Id);
         var total = await models.LongCountAsync(cancellationToken);

@@ -28,12 +28,12 @@ public static class PostgresAdvisoryLock
 
         try
         {
-            await using var command = CreateAcquireCommand(connection, key);
-
-            while (await command.ExecuteScalarAsync(deadline.Token) is not true)
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(100), deadline.Token);
-            }
+            // PostgreSQL wakes the waiting connection as soon as the previous holder releases
+            // the lock. The linked deadline bounds the wait, including migration timeouts.
+            // A driver-specific command timeout must not interrupt the configured deadline early.
+            await using var command = new NpgsqlCommand("SELECT pg_advisory_lock(@key)", connection) { CommandTimeout = 0 };
+            command.Parameters.AddWithValue("key", key);
+            await command.ExecuteNonQueryAsync(deadline.Token);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
