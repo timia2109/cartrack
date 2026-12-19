@@ -984,3 +984,9 @@ Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsäch
 - Dritter isolierter Messlauf p95: Katalog 75,5 ms, globale private/öffentliche Suche 84,4 ms, Garage 5,9 ms, Statistik 46,8 ms, Fahrt speichern 3,7 ms. Alle fünf Ziele erreicht. Hardware, Cachezustand, Datenumfang, Messmethode und Zwischenstände in [PERFORMANCE.md](PERFORMANCE.md) dokumentiert.
 - Locked Restore, Release-Build (0 Warnungen, 0 Fehler), ARM64-Image und alle 345 .NET-Tests inklusive echter Referenzen, Schema-/Sitzungssperren, paralleler Keycloak-Rotation, Containerwechsel und Chromium bestanden. Testdaten im Messlauf ausschließlich fiktiv.
 - Commit: `fix: accelerate catalog search and advisory lock acquisition`
+
+## 19.12.2026 — Etappe 7, optionale OpenTelemetry und Konfigurationsabgleich
+- Explizit konfigurierbarer HTTP-Protobuf-OTLP-Endpunkt. Ein DI-gebundener OpenTelemetry-Provider entsteht nur mit konfiguriertem Ziel. HTTP-Dauerhistogramm verwendet eine statische Routenvorlage, erlaubte Methode und Statuscode. Keine automatischen SQL-, Header-, Token- oder Request-Inhalts-Exporte. JSON-Logging und Health-Endpunkte bleiben unabhängig vom Monitoring.
+- Die drei Compose-Vorlagen und Umgebungsbeispiele unterstützen den Metrikendpunkt und die bereits implementierte `RecycleBin__RetentionDays`-Einstellung, deren Name in der Betriebsanleitung korrigiert wurde.
+- OpenTelemetry SDK und OTLP Exporter 1.22.0 mit Locked Restore. Erster Test konnte eine erst beim Host-Bau bereitgestellte Konfiguration nicht in der vorgezogenen Registrierung sehen; Provider-Erstellung auf die DI-Lebensdauer verschoben. Danach echter isolierter HTTP-Protobuf-Collector-Test samt Prüfung übertragener Routenvorlage, fehlender fiktiver privater Inhalte und Betrieb ohne Collector bestanden. Release-Build und vollständige 345 .NET-Tests erfolgreich.
+- Commit: `feat: export optional privacy-preserving otlp metrics`

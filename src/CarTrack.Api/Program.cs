@@ -9,6 +9,7 @@ using CarTrack.Api.History;
 using CarTrack.Api.Images;
 using CarTrack.Domain.Images;
 using CarTrack.Api.RecycleBin;
+using CarTrack.Api.Telemetry;
 using CarTrack.Application.Authentication;
 using CarTrack.Infrastructure.Persistence;
 using CarTrack.Domain.Vehicles;
@@ -32,6 +33,8 @@ builder.Logging.AddFilter("Microsoft.IdentityModel", LogLevel.None);
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
 builder.Logging.AddFilter("Npgsql", LogLevel.None);
 builder.Services.AddProblemDetails();
+builder.Services.AddSingleton<CarTrackTelemetry>();
+builder.Services.AddSingleton<CarTrackRequestMetrics>();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<VehicleImageSource>(allowIntegerValues: false));
@@ -71,6 +74,7 @@ builder.Services.AddHealthChecks().AddCheck<DatabaseReadinessCheck>("database", 
 var app = builder.Build();
 
 app.UseCarTrackForwardedHeaders();
+if (app.Services.GetRequiredService<CarTrackTelemetry>().Provider is not null) app.UseMiddleware<CarTrackRequestMetricsMiddleware>();
 app.UseExceptionHandler();
 app.UseRouting();
 app.UseStaticFiles();

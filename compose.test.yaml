@@ -33,6 +33,7 @@ services:
       Authentication__ClientSecret: ${CARTRACK_TEST_KEYCLOAK_CLIENT_SECRET:-}
       App__PublicUrl: ${CARTRACK_TEST_PUBLIC_URL:-http://127.0.0.1:${CARTRACK_TEST_HTTP_PORT:-8080}}
       App__TimeZone: ${CARTRACK_TEST_TIME_ZONE:-Europe/Berlin}
+      RecycleBin__RetentionDays:
       VehicleImages__Enabled:
       VehicleImages__MaxUploadBytes:
       VehicleImages__MaxImagesPerVehicle:
@@ -43,6 +44,7 @@ services:
       VehicleImages__ProcessingTimeout:
       VehicleImages__UploadTimeout:
       VehicleImages__WikimediaContact:
+      Telemetry__OtlpMetricsEndpoint:
     ports:
       - "127.0.0.1:${CARTRACK_TEST_HTTP_PORT:-8080}:8080"
     depends_on:

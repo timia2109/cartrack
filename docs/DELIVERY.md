@@ -105,9 +105,9 @@ Bei HTTP 403 mit `access_denied` nach der OIDC-Rückkehr im Client unter Client 
 
 Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Meldung ab. Die Meldung nennt die fehlende Variable und gibt keine Geheimnisse aus.
 
-## Weitere Konfiguration (Namen vorgeschlagen)
+## Weitere Konfiguration
 - `ConnectionStrings__CarTrack`
-- `Trash__RetentionDays` (Standard 30 Tage, automatische Bereinigung im bestehenden ASP.NET-Core-Prozess)
+- `RecycleBin__RetentionDays` (Standard 30 Tage, automatische Bereinigung im bestehenden ASP.NET-Core-Prozess)
 - `App__TimeZone` (fachliche Zeitzone für die private Historie, standardmäßig `Europe/Berlin`; in der lokalen Testvorlage `CARTRACK_TEST_TIME_ZONE`)
 - `Database__MigrationLockTimeout` (Wartezeit auf die Sperre, standardmäßig 60 Sekunden)
 - `Authentication__IdleTimeout` (7 Tage), `Authentication__AbsoluteTimeout` (30 Tage), `Authentication__RevalidationInterval` (15 Minuten)
@@ -117,7 +117,7 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 - `CatalogSync__MaxRetirementPercent` (Standard 10, Prozentwert je Gruppe)
 - `CatalogSync__Repository` und optional GitHub-Token mit minimalen Rechten
 
-| Umgebungsvariable (Vorschlag) | Geltungsbereich | Standard |
+| Umgebungsvariable | Geltungsbereich | Standard |
 |---|---|---|
 | `CatalogSync__ConnectTimeout` | HTTP-Verbindungsaufbau | 15 Sekunden |
 | `CatalogSync__MetadataTimeout` | Abruf der Release-Metadaten | 30 Sekunden |
@@ -133,7 +133,8 @@ Fehlt eine Pflichtangabe, bricht der Host den Start mit einer verständlichen Me
 - `VehicleImages__MaxInputPixels` (64 000 000 Pixel), `VehicleImages__MaxConcurrentProcessing` (2)
 - `VehicleImages__ProcessingTimeout` (15 Sekunden), `VehicleImages__UploadTimeout` (2 Minuten)
 - `VehicleImages__WikimediaContact` (öffentliche Betreiber-Kontaktadresse oder Website für den [Wikimedia-User-Agent](https://foundation.wikimedia.org/wiki/Policy:User-Agent_policy), erforderlich für die optionale Modellbildsuche; lokale Uploads funktionieren auch ohne diese Einstellung).
-- `Logging__LogLevel__Default` (Standard `Information`), optionaler OTLP-Endpunkt
+- `Logging__LogLevel__Default` (Standard `Information`)
+- `Telemetry__OtlpMetricsEndpoint` (optional, vollständiger HTTP(S)-OTLP/Protobuf-Endpunkt, z. B. `http://collector:4318/v1/metrics`)
 
 Validiere erforderliche Konfiguration, dokumentiere Defaults und Secret-Handling. Keine realen personenbezogenen Beispieldaten. Production-Frontend nutzt relative API-Routen. Für Dev dokumentierte Origins/Redirect URIs.
 
@@ -161,7 +162,7 @@ Der Docker-Healthcheck startet das Anwendungsartefakt kurz mit `dotnet CarTrack.
 ## Logging und Monitoring
 Das integrierte .NET-Logging schreibt strukturiertes JSON auf die Standardausgabe des Containers. Das Log-Level ist konfigurierbar und steht standardmäßig auf `Information`. Erfasst werden Start und Herunterfahren, Datenbankmigrationen, Katalogimporte mit Laufzeit, automatische Hintergrundaufgaben, Fehler und unerwartete Ausnahmen.
 
-OpenTelemetry ist optional aktivierbar. Der Betrieb setzt keinen externen Monitoring-Dienst voraus. Logs und Telemetrie enthalten auch in Fehlerfällen keine FINs, Kennzeichen, persönlichen Fahrzeugdaten, Passwörter, Tokens, sonstigen Geheimnisse, Querystrings oder vollständigen Request-Bodies.
+OpenTelemetry 1.22.0 ist optional über den OTLP/HTTP-Protobuf-Metrikendpunkt aktivierbar. CarTrack erfasst dann ein Histogramm der HTTP-Anfragedauer mit statischer Routenvorlage, erlaubter HTTP-Methode und Statuscode. Ohne Endpunkt wird kein MeterProvider aufgebaut. Der Betrieb setzt keinen externen Monitoring-Dienst voraus. Logs und Telemetrie enthalten auch in Fehlerfällen keine FINs, Kennzeichen, persönlichen Fahrzeugdaten, Passwörter, Tokens, sonstigen Geheimnisse, Querystrings oder vollständigen Request-Bodies.
 
 ## Lizenz
 Für den eigenen CarTrack-Quellcode gilt die [MIT-Lizenz](https://opensource.org/license/mit). Vor der Veröffentlichung den Lizenztext mit Copyright-Vermerk in `LICENSE` aufnehmen. Für Fahrzeugdaten, Bilder, Schriftarten und Bibliotheken die jeweiligen Lizenzbedingungen und erforderlichen Quellenangaben separat prüfen und dokumentieren.
