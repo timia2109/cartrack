@@ -1000,3 +1000,8 @@ Pro Slice: Datum, Etappe, Änderungen, beantwortete/noch offene Fragen, tatsäch
 - MIT-Lizenztext im Repository und im Image, paketgenaue Hinweise in `THIRD-PARTY-NOTICES.md`. Der Bun-Build kopiert die tatsächlichen Lizenztexte von 55 npm-Paketen einschließlich Tailwind CSS und daisyUI in die statische SPA. NuGet-Lizenzdateien und Paketmetadaten sowie native Ubuntu-Paket-/Quellversionen werden mit dem Runtime-Image geliefert.
 - Beide Linux-Images (ARM64 nativ, AMD64 lokal emuliert) erfolgreich gebaut einschließlich Typecheck, Bun-Tests und Produktionsbuild. Je Architektur Non-Root UID 1654, 105 NuGet-Dateien, 205 installierte Ubuntu-Paketversionen, statischer npm-Lizenzbestand und Inter-Lizenz bestätigt. Echter ARM64-Containerwechseltest liest die React-Lizenz über HTTP und prüft Version, Commit und Health. Der Komponenten-Test für die Galerie nutzt gezielt den Ausfall-Platzhalter und lässt unter CPU-Emulation eine längere Testfrist zu.
 - Commit: `chore: package application and third-party licenses`
+
+## 19.12.2026 — Etappe 5, Fehlertexte der privaten Funktionen
+- Fehlende serverseitige Fehlercodes einschließlich privater Validierungs-, Versions-, Konflikt-, Papierkorb-, CSRF- und Konto-Fehler in der deutschen und englischen Übersetzung ergänzt. Die Fehlerlisten beider Sprachen werden im Komponententest auf Übereinstimmung geprüft.
+- Bun Typecheck, 31 Tests (191 Assertions), Produktionsbuild und beide Architektur-Builds bestanden.
+- Commit: `fix: localize private api errors`

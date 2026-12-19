@@ -601,3 +601,15 @@ test("uploads private images as raw bytes and imports only the explicitly select
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Delete image" })).toBeNull());
   expect(await screen.findByText("Your photo")).toBeDefined();
 }, 15_000);
+
+test("provides German and English messages for private API errors and stale versions", async () => {
+  const de = (await import("../src/locales/de/app.json")).default.errors;
+  const en = (await import("../src/locales/en/app.json")).default.errors;
+  expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+  for (const code of ["invalid_catalog_reference", "future_vehicle_date", "csrf_invalid", "invalid_vehicle_lookup",
+    "plate_assignment_version_conflict", "recycle_version_required", "invalid_restore_correction", "technical_details_already_exist"] as const) {
+    expect(de[code]).toBeTruthy();
+    expect(en[code]).toBeTruthy();
+    expect(de[code]).not.toBe(en[code]);
+  }
+});
