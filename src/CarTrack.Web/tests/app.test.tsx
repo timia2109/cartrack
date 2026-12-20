@@ -1,8 +1,11 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { App } from "../src/App";
 import { initializeI18n, resolveLanguage } from "../src/i18n";
+
+// Rendering the complete SPA competes with the other Docker build stages on shared runners.
+setDefaultTimeout(30_000);
 
 let fetchMock: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
 beforeEach(() => { fetchMock = spyOn(globalThis, "fetch"); });
@@ -312,8 +315,10 @@ describe("Admin status", () => {
     ] });
     await renderApp("de", "/admin");
     expect(await screen.findByText("Bereit")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }));
-    await waitFor(() => expect(screen.queryByRole("heading", { name: "Systemstatus" })).toBeNull());
+    const status = screen.getByRole("region", { name: "Systemstatus" });
+    await act(async () => { fireEvent.click(within(status).getByRole("button", { name: "Aktualisieren" })); });
+    await waitFor(() => expect(document.contains(status)).toBe(false));
+    expect(screen.queryByText("Systemstatus")).toBeNull();
     expect(screen.queryByText("0.1.0")).toBeNull();
   });
 });
@@ -339,7 +344,8 @@ describe("Catalog import administration", () => {
     });
     await renderApp("de", "/admin");
     expect(await screen.findByText("Noch keine Importläufe.")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Import starten" }));
+    const catalogImport = screen.getByRole("region", { name: "Katalogimport" });
+    await act(async () => { fireEvent.click(within(catalogImport).getByRole("button", { name: "Import starten" })); });
     expect(await screen.findByText("Der Import wurde angenommen.")).toBeDefined();
     expect(await screen.findByText("Übernommen v1.0.0")).toBeDefined();
     expect(await screen.findByText("Datenstand v1.0.0")).toBeDefined();
@@ -648,7 +654,7 @@ test("uploads private images as raw bytes and imports only the explicitly select
   fireEvent.click(within(deletion).getByRole("button", { name: "Delete image" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Delete image" })).toBeNull());
   expect(await screen.findByText("Your photo")).toBeDefined();
-}, 15_000);
+});
 
 test("provides German and English messages for private API errors and stale versions", async () => {
   const de = (await import("../src/locales/de/app.json")).default.errors;

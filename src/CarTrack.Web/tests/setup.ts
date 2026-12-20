@@ -9,5 +9,6 @@ const nativeNetworking = Object.fromEntries(
 GlobalRegistrator.register({ url: "https://cartrack.example.invalid/" });
 Object.defineProperties(globalThis, nativeNetworking);
 
-const { cleanup } = await import("@testing-library/react");
+const { cleanup, configure } = await import("@testing-library/react");
+configure({ asyncUtilTimeout: 5_000 });
 afterEach(cleanup);
