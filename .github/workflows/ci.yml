@@ -48,7 +48,8 @@ jobs:
           CARTRACK_TEST_APP_COMMIT: ${{ github.sha }}
           CARTRACK_TEST_METERAPP_SNAPSHOT: ${{ runner.temp }}/cartrack-references/v2.155.0
           CARTRACK_TEST_METERAPP_PREVIOUS_SNAPSHOT: ${{ runner.temp }}/cartrack-references/v2.154.0
-        run: dotnet test --solution CarTrack.slnx --no-build -c Release
+        # Competing Keycloak and PostgreSQL fixtures can starve the browser's cold login on CI runners.
+        run: dotnet test --solution CarTrack.slnx --no-build -c Release --max-parallel-test-modules 1
 
   arm64:
     runs-on: ubuntu-24.04-arm

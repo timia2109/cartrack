@@ -1,6 +1,6 @@
 # Entscheidungen und offene Fragen
 
-Stand 19.12.2026. Nutzerentscheidungen sind verbindlich. Seit der Delegation durch den Betreiber am 18.12.2026 werden eigenständig getroffene Umsetzungsentscheidungen mit Datum, Begründung und Prüfnachweis in IMPLEMENTATION-DECISIONS.md dokumentiert und dem Betreiber zur Abnahme vorgelegt.
+Stand 20.12.2026. Nutzerentscheidungen sind verbindlich. Seit der Delegation durch den Betreiber am 18.12.2026 werden eigenständig getroffene Umsetzungsentscheidungen mit Datum, Begründung und Prüfnachweis in IMPLEMENTATION-DECISIONS.md dokumentiert und dem Betreiber zur Abnahme vorgelegt.
 
 ## Festgelegt durch Nutzer / Gespräch
 
@@ -127,6 +127,7 @@ Stand 19.12.2026. Nutzerentscheidungen sind verbindlich. Seit der Delegation dur
 - 18.12.2026 – Betreiber delegiert die verbleibenden Umsetzungsentscheidungen an Codex und verlangt eine zusammengefasste Dokumentation zur späteren Abnahme. Entscheidungen inklusive Begründung und Prüfnachweis werden in [IMPLEMENTATION-DECISIONS.md](IMPLEMENTATION-DECISIONS.md) fortgeführt. Die vereinbarte Architektur, bestehenden Anforderungen und Freigabe für Veröffentlichung bleiben verbindlich.
 
 - 19.12.2026 – Betreiberabnahme des MVP und der delegierten Umsetzungsentscheidungen ausdrücklich bestätigt.
+- 20.12.2026 – Betreiber beauftragt die Behebung des ersten fehlgeschlagenen GitHub-CI-Laufs und die Veröffentlichung des ersten CarTrack-Images. Die abgenommene MVP-Version wird wie am 17.12.2026 vereinbart als `v1.0.0` über den geprüften CI-/Release-Prozess freigegeben.
 
 ## Delegierte Umsetzungsentscheidungen
 
@@ -136,4 +137,4 @@ Die auf Grundlage der Delegation getroffenen Entscheidungen einschließlich Bild
 
 - Für die optionale Wikimedia-Suche den öffentlichen Betreiberkontakt der eigenen Installation bereitstellen.
 - Lizenzhinweise und tatsächliche native Quellpaketverfügbarkeit je Veröffentlichungsimage prüfen. Technische Dokumentation und README für das öffentliche Repository in vereinbarter Sprache bereitstellen.
-- Gesonderte ausdrückliche Freigabe für die Einrichtung des GitHub-Repositories und die Veröffentlichung. Erst dann echte GitHub-Workflow-Läufe und Release-Tags ausführen.
+- Die Freigabe für das öffentliche Repository und die erste Image-Veröffentlichung wurde am 20.12.2026 erteilt.

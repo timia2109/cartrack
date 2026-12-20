@@ -224,10 +224,12 @@ public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<
     {
         await page.GotoAsync(fixture.Origin);
         await page.GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true }).ClickAsync();
-        await page.Locator("#username").FillAsync(username);
+        // The first Keycloak login can include template compilation and JVM warmup on CI.
+        await page.Locator("#username").FillAsync(username, new() { Timeout = 60_000 });
         await page.Locator("#password").FillAsync(fixture.UserPassword);
         await page.Locator("#kc-login").ClickAsync();
-        await Expect(page.GetByRole(AriaRole.Searchbox, new() { Name = "Global search", Exact = true })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Searchbox, new() { Name = "Global search", Exact = true }))
+            .ToBeVisibleAsync(new() { Timeout = 60_000 });
     }
 
     private static async Task FillDateAsync(ILocator root, string label, int year, int month, int day)

@@ -167,8 +167,8 @@ OpenTelemetry 1.22.0 ist optional über den OTLP/HTTP-Protobuf-Metrikendpunkt ak
 ## Lizenz
 Für den eigenen CarTrack-Quellcode gilt die [MIT-Lizenz](https://opensource.org/license/mit). Der Lizenztext mit Copyright-Vermerk steht in [LICENSE](../LICENSE). Die [Drittanbieterhinweise](../THIRD-PARTY-NOTICES.md), die im Build kopierten Paketlizenzen und die tatsächliche Ubuntu-Paketliste im Image dokumentieren Fahrzeugdaten, Bilder, Schriftarten, Bibliotheken und native Laufzeitpakete. Vor öffentlicher Verteilung die jeweilige Image-Inventarliste und Verfügbarkeit entsprechender Quellpakete prüfen.
 
-## Geplante Veröffentlichung
-Das GitHub-Repository `<owner>/cartrack` und das GHCR-Paket `ghcr.io/<owner>/cartrack` sollen öffentlich unter dem persönlichen GitHub-Account des Projektinhabers liegen. `<owner>` steht für dessen GitHub-Benutzernamen. Einrichtung und Veröffentlichung stehen bis zur ausdrücklichen Freigabe zurück.
+## Veröffentlichung
+Das öffentliche GitHub-Repository liegt unter `timia2109/cartrack`. Das zugehörige öffentliche GHCR-Paket ist `ghcr.io/timia2109/cartrack`. Am 20.12.2026 hat der Betreiber die erste Image-Veröffentlichung als `1.0.0` freigegeben.
 
 ## GitHub Actions
 ### CI
@@ -177,6 +177,7 @@ Jeder Push und jeder Pull Request durchläuft den CI-Workflow. Er veröffentlich
 - Backend mit `dotnet restore --locked-mode` wiederherstellen und bauen. Unit-, API- und Integrationstests ausführen. Datenbanktests verwenden PostgreSQL 16 über Testcontainers.
 - Frontend mit `bun install --frozen-lockfile` vorbereiten, Typecheck, Tests und Build ausführen. Kernabläufe mit Playwright für .NET in Chromium prüfen.
 - Docker-Image bauen und SPA, API und Health-Endpunkte im laufenden Container prüfen.
+- Auf dem AMD64-CI-Runner die .NET-Testprojekte nacheinander ausführen, um Konkurrenz zwischen den isolierten PostgreSQL-/Keycloak-Containern und Chromium beim Kaltstart zu vermeiden.
 
 ### Versionierung und Freigabe
 CarTrack verwendet Semantic Versioning. Die Entwicklung beginnt mit `0.1.0` und bleibt bis zur vollständigen MVP-Abnahme bei `0.x.x`. Das erste abgenommene MVP erhält `1.0.0`. Ab dann erhöhen Fehlerbehebungen die Patch-Version, kompatible neue Funktionen die Minor-Version und inkompatible Änderungen die Major-Version.
