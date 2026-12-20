@@ -35,4 +35,4 @@ The actual runtime package inventory, notices, and corresponding source availabi
 
 ## Vehicle catalog and model images
 
-MeterApp Vehicle DB is attributed in the [README](README.md#fahrzeugdaten-und-attribution) and the application. Its CC BY 4.0 compilation and the original source conditions are documented in the applied release. Each accepted Wikimedia image retains its own author, license, source link and modification information in the application. The CarTrack source license does not replace these separate licenses.
+MeterApp Vehicle DB is attributed in the [README](README.md#license-and-attribution) and the application. Its CC BY 4.0 compilation and the original source conditions are documented in the applied release. Each accepted Wikimedia image retains its own author, license, source link and modification information in the application. The CarTrack source license does not replace these separate licenses.

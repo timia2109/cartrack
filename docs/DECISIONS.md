@@ -126,13 +126,14 @@ Stand 19.12.2026. Nutzerentscheidungen sind verbindlich. Seit der Delegation dur
 
 - 18.12.2026 – Betreiber delegiert die verbleibenden Umsetzungsentscheidungen an Codex und verlangt eine zusammengefasste Dokumentation zur späteren Abnahme. Entscheidungen inklusive Begründung und Prüfnachweis werden in [IMPLEMENTATION-DECISIONS.md](IMPLEMENTATION-DECISIONS.md) fortgeführt. Die vereinbarte Architektur, bestehenden Anforderungen und Freigabe für Veröffentlichung bleiben verbindlich.
 
-## Delegierte Umsetzungsentscheidungen zur Abnahme
+- 19.12.2026 – Betreiberabnahme des MVP und der delegierten Umsetzungsentscheidungen ausdrücklich bestätigt.
 
-Die auf Grundlage der Delegation getroffenen Entscheidungen einschließlich Bildbibliothek, Versionskonflikten, Lizenzlieferumfang sowie technischer Prüfungen stehen in [IMPLEMENTATION-DECISIONS.md](IMPLEMENTATION-DECISIONS.md). Der Betreiber kann sie gesammelt abnehmen.
+## Delegierte Umsetzungsentscheidungen
+
+Die auf Grundlage der Delegation getroffenen Entscheidungen einschließlich Bildbibliothek, Versionskonflikten, Lizenzlieferumfang sowie technischer Prüfungen stehen in [IMPLEMENTATION-DECISIONS.md](IMPLEMENTATION-DECISIONS.md). Der Betreiber hat sie gesammelt abgenommen.
 
 ## Vor öffentlicher Freigabe
 
-- Betreiberabnahme des MVP und der delegierten Entscheidungen.
 - Für die optionale Wikimedia-Suche den öffentlichen Betreiberkontakt der eigenen Installation bereitstellen.
 - Lizenzhinweise und tatsächliche native Quellpaketverfügbarkeit je Veröffentlichungsimage prüfen. Technische Dokumentation und README für das öffentliche Repository in vereinbarter Sprache bereitstellen.
 - Gesonderte ausdrückliche Freigabe für die Einrichtung des GitHub-Repositories und die Veröffentlichung. Erst dann echte GitHub-Workflow-Läufe und Release-Tags ausführen.

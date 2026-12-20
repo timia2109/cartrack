@@ -29,7 +29,7 @@ JSON-Ausgabe und konfigurierbares Log-Level prüfen. Bei Datenbankausfall nach d
 ### Sitzungsprüfungen in Etappe 2
 Nach einem Containerwechsel mit derselben PostgreSQL-Datenbank prüfen, dass ein weiterhin gültiges Sitzungscookie akzeptiert wird. Fehlende Pflichtangaben und abweichende Rollennamen testen. Mit kontrollierter Zeit Inaktivität, automatische Verlängerung und absolute Laufzeit prüfen. Rollenentzug für beide Rollen, Kontodeaktivierung sowie Keycloak-Ausfall vor und bei Fälligkeit simulieren. Wiederzugriff erst nach erfolgreicher Prüfung innerhalb der gültigen Sitzung testen.
 
-Der tatsächliche Containerwechsel-Test benötigt ein lokal gebautes CarTrack-Image und wird über `CARTRACK_TEST_APP_IMAGE` aktiviert (siehe [README](../README.md#lokaler-entwicklungsstart)). Er verwendet eine isolierte Testdatenbank und einen realen Test-Keycloak. Die Anmeldung an der externen lokalen Vorschau wird separat nach Bereitstellung des vorhandenen Keycloak-Clients geprüft.
+Der tatsächliche Containerwechsel-Test benötigt ein lokal gebautes CarTrack-Image und wird über `CARTRACK_TEST_APP_IMAGE` aktiviert (siehe [README](../README.md#tests)). Er verwendet eine isolierte Testdatenbank und einen realen Test-Keycloak. Die Anmeldung an der externen lokalen Vorschau wird separat nach Bereitstellung des vorhandenen Keycloak-Clients geprüft.
 
 Parallele Sitzungen eines Benutzers, geschützte Cookie-Referenz und verschlüsselte Speicherung prüfen. Nach Logout muss die gelöschte Sitzung auch bei erneuter Vorlage des Cookies ungültig sein. Automatische Bereinigung abgelaufener Sitzungen ohne Verlust aktiver Sitzungen testen.
 

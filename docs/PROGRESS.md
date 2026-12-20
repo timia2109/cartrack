@@ -1044,3 +1044,8 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 **Betreiberabnahme:** Die delegierten Entscheidungen sind in IMPLEMENTATION-DECISIONS.md zusammengefasst. Ein öffentlicher Betreiberkontakt aktiviert die optionale Wikimedia-Suche der konkreten Installation. Externe GitHub-/GHCR-Ausführung, tatsächliche Veröffentlichung, Prüfung der korrespondierenden nativen Quellpakete für die veröffentlichten Images und die öffentliche englische Dokumentation erfolgen im gesondert freizugebenden Veröffentlichungsschritt. Persönlicher Datenexport, Kontolöschung, persönlicher Massendatenimport, FIN-Decoder und PWA sind gemäß MVP-Abgrenzung zurückgestellt.
 
 - Commit: `chore: document verified mvp acceptance`
+
+## Betreiberabnahme und öffentliche README
+- Der Betreiber hat das MVP und die dokumentierten Umsetzungsentscheidungen ausdrücklich abgenommen. Die README in englischer Sprache für interessierte GitHub-Besucher ausgearbeitet: Funktionsumfang, Architektur, Keycloak, lokale Vorschau, Self-Hosting, Konfiguration, Tests und Attribution. Verweise aus Third-Party Notices und PLAN an die englischen Überschriften angepasst.
+- Markdown-Dateiverweise, aktualisierte README-Anker, Konfigurations- und CI-Variablennamen sowie `git diff --check` geprüft. Es wurden ausschließlich Dokumentationsdateien geändert.
+- Commit: `chore: prepare public project readme`
