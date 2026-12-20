@@ -78,6 +78,21 @@ def read_candidate(path):
     return ref, sha
 
 
+def verify_run(run_id):
+    if not re.fullmatch(r"[1-9][0-9]*", run_id):
+        raise ValueError("Invalid CI run ID")
+    repository = os.environ["GITHUB_REPOSITORY"]
+    run = json.loads(command("gh", "api", f"repos/{repository}/actions/runs/{run_id}"))
+    sha = run.get("head_sha", "")
+    if (str(run.get("id")) != run_id or run.get("path") != ".github/workflows/ci.yml"
+            or run.get("event") != "push" or run.get("status") != "completed"
+            or run.get("conclusion") != "success" or (run.get("head_repository") or {}).get("full_name") != repository
+            or not COMMIT.fullmatch(sha)):
+        raise ValueError("The run must be a successful push CI run from this repository")
+    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        print(f"run-id={run_id}\nsha={sha}", file=out)
+
+
 def resolve(path):
     ref, sha = read_candidate(path)
     repository = os.environ["GITHUB_REPOSITORY"]
@@ -123,18 +138,32 @@ def registry_tags(repository):
     raise RuntimeError("Registry pagination exceeded its limit")
 
 
-def publish(ref, sha, version, digest):
+def read_native_images(directory):
+    images = [json.loads((Path(directory) / f"{arch}.json").read_text()) for arch in ("amd64", "arm64")]
+    digests = tuple(image["digest"] for image in images)
+    version = images[0]["version"]
+    if len(set(digests)) != 2 or not all(DIGEST.fullmatch(digest) for digest in digests):
+        raise ValueError("Two distinct native image digests are required")
+    if not version_tuple(version) or images[1]["version"] != version:
+        raise ValueError("Native images must have the same valid build version")
+    return digests, version
+
+
+def publish(ref, sha, version, digests, build_version):
     repository = os.environ["GITHUB_REPOSITORY"]
     image = f"ghcr.io/{repository.lower()}"
-    if not DIGEST.fullmatch(digest):
-        raise ValueError("Invalid image digest")
+    if version != "edge" and build_version != version:
+        raise ValueError("Native image version does not match the release")
     if target(ref, sha, os.environ["VERIFIED_SHA"], github_ref_commit(repository, ref)) != version:
         print("The approved ref changed after CI; aliases will not be updated.")
         return
 
-    source = f"{image}@{digest}"
+    sources = [f"{image}@{digest}" for digest in digests]
+    create = ("docker", "buildx", "imagetools", "create",
+              "--annotation", f"index:org.opencontainers.image.revision={sha}",
+              "--annotation", f"index:org.opencontainers.image.version={build_version}")
     if version == "edge":
-        command("docker", "buildx", "imagetools", "create", "--tag", f"{image}:edge", source)
+        command(*create, "--tag", f"{image}:edge", *sources)
         return
 
     tags = registry_tags(repository)
@@ -143,9 +172,9 @@ def publish(ref, sha, version, digest):
         raw = json.loads(command("docker", "buildx", "imagetools", "inspect", f"{image}:{version}", "--raw"))
         if raw.get("annotations", {}).get("org.opencontainers.image.revision") != sha:
             raise RuntimeError("The stable image tag already exists for a different or unknown revision")
-        source = f"{image}:{version}"
     else:
-        command("docker", "buildx", "imagetools", "create", "--tag", f"{image}:{version}", source)
+        command(*create, "--tag", f"{image}:{version}", *sources)
+    source = f"{image}:{version}"
     for alias in aliases(version, tags):
         command("docker", "buildx", "imagetools", "create", "--tag", f"{image}:{alias}", source)
     tag = "v" + version
@@ -157,16 +186,21 @@ def publish(ref, sha, version, digest):
 def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="action", required=True)
+    verify_parser = sub.add_parser("verify-run")
+    verify_parser.add_argument("run_id")
     resolve_parser = sub.add_parser("resolve")
     resolve_parser.add_argument("candidate")
     publish_parser = sub.add_parser("publish")
-    for item in ("ref", "sha", "version", "digest"):
+    for item in ("ref", "sha", "version", "digests"):
         publish_parser.add_argument(item)
     args = parser.parse_args()
-    if args.action == "resolve":
+    if args.action == "verify-run":
+        verify_run(args.run_id)
+    elif args.action == "resolve":
         resolve(args.candidate)
     else:
-        publish(args.ref, args.sha, args.version, args.digest)
+        digests, build_version = read_native_images(args.digests)
+        publish(args.ref, args.sha, args.version, digests, build_version)
 
 
 if __name__ == "__main__":
