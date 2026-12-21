@@ -22,6 +22,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<CarTrackUser> Users => Set<CarTrackUser>();
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+    public DbSet<PhysicalVehicle> PhysicalVehicles => Set<PhysicalVehicle>();
     public DbSet<VehicleTechnicalDetails> VehicleTechnicalDetails => Set<VehicleTechnicalDetails>();
     public DbSet<VehicleImage> VehicleImages => Set<VehicleImage>();
     public DbSet<PublicVehicleImageContent> PublicVehicleImageContents => Set<PublicVehicleImageContent>();
@@ -63,6 +64,12 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
         modelBuilder.ApplyConfiguration(new PersonalApiKeyConfiguration());
         CatalogConfiguration.Configure(modelBuilder);
         modelBuilder.ApplyConfiguration(new VehicleConfiguration());
+        modelBuilder.Entity<PhysicalVehicle>(builder =>
+        {
+            builder.ToTable("PhysicalVehicles");
+            builder.HasKey(vehicle => vehicle.Id);
+            builder.Property(vehicle => vehicle.Id).ValueGeneratedNever();
+        });
         modelBuilder.ApplyConfiguration(new VehicleTechnicalDetailsConfiguration());
         modelBuilder.ApplyConfiguration(new VehicleImageConfiguration());
         modelBuilder.ApplyConfiguration(new PublicVehicleImageContentConfiguration());

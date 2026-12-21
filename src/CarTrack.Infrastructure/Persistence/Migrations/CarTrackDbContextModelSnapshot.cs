@@ -1699,6 +1699,16 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                     b.ToTable("UserCatalogVehicleTypePreferences", "public");
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Vehicles.PhysicalVehicle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PhysicalVehicles", "public");
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Vehicles.Vehicle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1766,6 +1776,9 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("text");
 
+                    b.Property<Guid>("PhysicalVehicleId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("SeriesCode")
                         .HasColumnType("text");
 
@@ -1800,6 +1813,9 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                     b.HasIndex("CatalogModelId");
 
                     b.HasIndex("CatalogModelYearId", "CatalogModelId");
+
+                    b.HasIndex("PhysicalVehicleId", "UserId")
+                        .IsUnique();
 
                     b.HasIndex("UserId", "DeletedAt");
 
@@ -2456,6 +2472,12 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CatalogModelId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("CarTrack.Domain.Vehicles.PhysicalVehicle", "PhysicalIdentity")
+                        .WithMany()
+                        .HasForeignKey("PhysicalVehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("CarTrack.Domain.Users.CarTrackUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -2467,6 +2489,8 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CatalogModelYearId", "CatalogModelId")
                         .HasPrincipalKey("Id", "ModelId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PhysicalIdentity");
                 });
 
             modelBuilder.Entity("CarTrack.Domain.Vehicles.VehicleTechnicalDetails", b =>

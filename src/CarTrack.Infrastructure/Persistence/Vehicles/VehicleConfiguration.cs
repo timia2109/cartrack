@@ -32,9 +32,11 @@ internal sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
         builder.HasAlternateKey(vehicle => new { vehicle.Id, vehicle.UserId });
         builder.Ignore(vehicle => vehicle.FirstRegistration);
         builder.HasIndex(vehicle => new { vehicle.UserId, vehicle.DeletedAt });
+        builder.HasIndex(vehicle => new { vehicle.PhysicalVehicleId, vehicle.UserId }).IsUnique();
         builder.HasIndex(vehicle => new { vehicle.UserId, vehicle.Vin }).IsUnique()
             .HasFilter("\"DeletedAt\" IS NULL AND \"Vin\" IS NOT NULL");
         builder.HasOne<CarTrackUser>().WithMany().HasForeignKey(vehicle => vehicle.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(vehicle => vehicle.PhysicalIdentity).WithMany().HasForeignKey(vehicle => vehicle.PhysicalVehicleId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<CatalogModel>().WithMany().HasForeignKey(vehicle => vehicle.CatalogModelId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<CatalogIdentity>().WithMany().HasForeignKey(vehicle => vehicle.CatalogGenerationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<CatalogIdentity>().WithMany().HasForeignKey(vehicle => vehicle.CatalogFaceliftId).OnDelete(DeleteBehavior.Restrict);

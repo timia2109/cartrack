@@ -7,7 +7,8 @@ namespace CarTrack.Application.Vehicles;
 
 public sealed record VehicleWriteResult(Vehicle Vehicle, IReadOnlyList<string> Warnings);
 
-public sealed class VehicleService(IVehicleStore store, ICatalogModelReader catalog, HistoryCalendar calendar, TimeProvider timeProvider)
+public sealed class VehicleService(IVehicleStore store, ICatalogModelReader catalog, HistoryCalendar calendar, TimeProvider timeProvider,
+    IVehicleHistoryLock historyLock)
 {
     public Task<VehiclePage> ReadActiveAsync(Guid userId, int offset, int limit, CancellationToken cancellationToken) =>
         store.ReadActiveAsync(userId, calendar.Today, offset, limit, cancellationToken);
@@ -35,9 +36,10 @@ public sealed class VehicleService(IVehicleStore store, ICatalogModelReader cata
     public async Task<VehicleWriteResult?> UpdateAsync(Guid userId, Guid vehicleId, Guid version, VehicleProfile profile,
         bool confirmHistoricalVin, CancellationToken cancellationToken)
     {
-        var vehicle = await store.FindActiveAsync(userId, vehicleId, cancellationToken);
-        if (vehicle is null)
+        await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
+        if (transaction is null)
             return null;
+        var vehicle = transaction.Vehicle;
         if (vehicle.Version != version)
             throw new VehicleVersionConflictException();
 
@@ -45,6 +47,7 @@ public sealed class VehicleService(IVehicleStore store, ICatalogModelReader cata
         var warnings = ValidateDates(prepared);
         vehicle.ChangeProfile(prepared, timeProvider.GetUtcNow(), confirmHistoricalVin);
         await store.SaveAsync(vehicle, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return new VehicleWriteResult(vehicle, warnings);
     }
 

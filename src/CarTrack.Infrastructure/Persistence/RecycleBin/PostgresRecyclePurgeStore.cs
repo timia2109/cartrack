@@ -1,5 +1,6 @@
 using CarTrack.Application.RecycleBin;
 using CarTrack.Infrastructure.Persistence.Images;
+using CarTrack.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarTrack.Infrastructure.Persistence.RecycleBin;
@@ -55,6 +56,9 @@ internal sealed class PostgresRecyclePurgeStore(CarTrackDbContext db, IRecycleBi
         await store.SaveAsync(cancellationToken);
         db.Remove((object)root.Entry);
         await store.SaveAsync(cancellationToken);
+        if (root.Entry is Vehicle vehicle)
+            await db.PhysicalVehicles.Where(physical => physical.Id == vehicle.PhysicalVehicleId &&
+                !db.Vehicles.Any(reference => reference.PhysicalVehicleId == physical.Id)).ExecuteDeleteAsync(cancellationToken);
         if (publicContentIds.Length > 0)
             await PublicImageContentLocks.RemoveOrphansAsync(db, publicContentIds, cancellationToken);
         var plateIds = nodes.Where(node => node.PlateId.HasValue).Select(node => node.PlateId!.Value).Distinct().ToArray();

@@ -30,9 +30,23 @@ internal sealed class PostgresVehicleHistoryLock(CarTrackDbContext db, IVehicleS
         var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            // Every personal reference to a physical vehicle uses the same transaction lock.
+            var physical = await db.PhysicalVehicles.FromSqlInterpolated($"""
+                SELECT physical.* FROM public."PhysicalVehicles" physical
+                JOIN public."Vehicles" personal ON personal."PhysicalVehicleId" = physical."Id"
+                WHERE personal."UserId" = {userId} AND personal."Id" = {vehicleId}
+                    AND ({includeDeleted} OR personal."DeletedAt" IS NULL)
+                FOR UPDATE OF physical
+                """).SingleOrDefaultAsync(cancellationToken);
+            if (physical is null)
+            {
+                await transaction.DisposeAsync();
+                return null;
+            }
             var vehicle = await db.Vehicles.FromSqlInterpolated($"""
                 SELECT * FROM public."Vehicles"
-                WHERE "UserId" = {userId} AND "Id" = {vehicleId} AND ({includeDeleted} OR "DeletedAt" IS NULL)
+                WHERE "UserId" = {userId} AND "Id" = {vehicleId} AND "PhysicalVehicleId" = {physical.Id}
+                    AND ({includeDeleted} OR "DeletedAt" IS NULL)
                 FOR UPDATE
                 """).SingleOrDefaultAsync(cancellationToken);
             if (vehicle is not null)

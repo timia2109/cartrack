@@ -11,6 +11,8 @@ public sealed class Vehicle : IRecyclableHistoryEntry
 
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
+    public Guid PhysicalVehicleId { get; private set; }
+    public PhysicalVehicle PhysicalIdentity { get; private set; } = null!;
     public Guid Version { get; private set; }
     public string ManufacturerName { get; private set; } = null!;
     public string ModelName { get; private set; } = null!;
@@ -46,6 +48,8 @@ public sealed class Vehicle : IRecyclableHistoryEntry
         if (userId == Guid.Empty)
             throw new ArgumentException("A vehicle must have an owner.", nameof(userId));
         var vehicle = new Vehicle { Id = Guid.CreateVersion7(), UserId = userId, CreatedAt = now.ToUniversalTime() };
+        vehicle.PhysicalVehicleId = vehicle.Id;
+        vehicle.PhysicalIdentity = PhysicalVehicle.Create(vehicle.Id);
         vehicle.ApplyProfile(profile, confirmHistoricalVin);
         vehicle.Touch(now);
         return vehicle;
