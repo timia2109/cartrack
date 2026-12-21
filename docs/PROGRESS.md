@@ -1099,3 +1099,7 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - Finaler Datenstand 2024Fv30 und CC BY 4.0 belegt. Hilfeseite und beide begrenzten Abfragen des Discodata-Dienstes meldeten HTTP 503. Konkrete Spalten, JSON-Format, Ergebnismenge und Effizienz konnten nicht validiert werden. Keine Rohdaten importiert oder gespeichert.
 - Prüfbericht in [CATALOG-SYNC.md](CATALOG-SYNC.md#machbarkeitsprüfung-vom-21122026). Etappe 17 bleibt gemäß Plan offen bis zur erfolgreichen Quellenprüfung beziehungsweise Anbieterentscheidung. Unabhängige Etappen werden fortgesetzt.
 - Commit: \`chore: document EEA source feasibility\`
+
+## 21.12.2026 — Zwischenstand des Dashboard-Checkpoints korrigiert
+- Eine gleichzeitig vorbereitete Import-Schaltfläche war bereits im ersten Dashboard-Commit enthalten. Der vorgezogene JSX-Import wird in einem eigenen Folgecommit aus dem Git-Zwischenstand entfernt; die vollständige Implementierung bleibt für Etappe 16 im Arbeitsbaum erhalten. Der geprüfte Dashboard-Slice ist damit eigenständig buildbar.
+- Commit: \`fix: keep dashboard checkpoint self-contained\`

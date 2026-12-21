@@ -8,7 +8,6 @@ import { EmptyState, ErrorNotice, Loading, PageTitle, Pagination, PlateBadge, Ve
 import { PrivateVehicleImage } from "../components/PrivateVehicleImage";
 import { formatDate, formatNumber } from "../format";
 import { ownershipTypes, usageTypes, type GarageVehicle, type TimelineItem, type TimelinePage, type VehiclePage } from "../types";
-import { VehicleImportButton } from "./VehicleProfileExchange";
 
 export function VehicleListPage() {
   const { t } = useTranslation("app");
@@ -16,7 +15,7 @@ export function VehicleListPage() {
   const [page, setPage] = useState(1);
   const query = useQuery({ queryKey: ["vehicles", page], queryFn: ({ signal }) => api.get<VehiclePage>(`/api/v1/vehicles?page=${page}&limit=24`, signal) });
   return <>
-    <PageTitle title={t("nav.vehicles")}><div className="flex flex-wrap gap-2"><VehicleImportButton/><Link to="/capture" className="btn btn-primary"><Plus size={18} />{t("capture")}</Link></div></PageTitle>
+    <PageTitle title={t("nav.vehicles")}><Link to="/capture" className="btn btn-primary"><Plus size={18} />{t("capture")}</Link></PageTitle>
     {query.isPending ? <Loading /> : query.isError ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : query.data.total === 0 ?
       <EmptyState text={t("emptyVehicles")} action={<Link to="/capture" className="btn btn-primary">{t("capture")}</Link>} /> : <>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">{query.data.vehicles.map(vehicle => <VehicleCard key={vehicle.id} vehicle={vehicle} />)}</div>
