@@ -1075,3 +1075,9 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - Anforderungen, technische Entwurfsvorschläge und Abnahmekriterien in [POST-MVP.md](POST-MVP.md) festgeschrieben. Nutzerentscheidungen im Entscheidungslog ergänzt und bestehende Dokumentation mit dem zukünftigen Umfang verknüpft. Die Funktionen sind noch nicht implementiert. Die Umsetzungsplanung steht aus.
 - Dokumentationsdiff, Verweise auf die Erweiterungsspezifikation einschließlich Anker und hinzugefügte Inhalte auf versehentliche Geheimnisse geprüft. Nur Markdown-Dateien geändert.
 - Commit: `chore: document post-release requirements`
+
+## 21.12.2026 — API-Dokumentation, Logo und iPhone-Homescreen spezifiziert
+- Betreiber bestätigt die öffentliche Verfügbarkeit von OpenAPI und Scalar auch in Produktion, ein eigenständiges modernes minimalistisches CarTrack-Logo und die Installation als Online-Web-App auf dem iPhone-Home-Bildschirm.
+- [Erweiterungsspezifikation](POST-MVP.md) um den bestätigten Umfang, technische Entwurfsvorschläge, offizielle Integrationsreferenzen und Abnahmekriterien ergänzt. Der Entscheidungslog enthält die drei Nutzerentscheidungen. Die Funktionen und das Logo sind noch nicht implementiert.
+- Dokumentationsdiff, lokale Spezifikationslinks und versehentlich enthaltene Geheimnisse geprüft. Nur Markdown-Dateien geändert.
+- Commit: `chore: specify api documentation and app branding`

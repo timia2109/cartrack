@@ -233,4 +233,4 @@ Persönlicher Datenexport und Kontolöschung sind für das MVP zurückgestellt. 
 
 Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
 
-Nach der MVP-Freigabe wurden der profilbezogene Fahrzeugexport und -import sowie die zusätzliche technische Katalogquelle EEA bestätigt. Die [Erweiterungsspezifikation](POST-MVP.md) enthält ihren begrenzten Umfang und die Abnahmekriterien. Ein vollständiger persönlicher Datenexport einschließlich Historie bleibt zurückgestellt.
+Nach der MVP-Freigabe wurden der profilbezogene Fahrzeugexport und -import, die zusätzliche technische Katalogquelle EEA und die Installation als Online-Web-App auf dem iPhone-Homescreen bestätigt. Die [Erweiterungsspezifikation](POST-MVP.md) enthält ihren begrenzten Umfang und die Abnahmekriterien. Ein vollständiger persönlicher Datenexport einschließlich Historie und eine Offline-Web-App bleiben zurückgestellt.
