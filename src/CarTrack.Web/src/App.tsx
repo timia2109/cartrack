@@ -212,13 +212,13 @@ export function App() {
     const notices = <>{languageSaveError && <p role="alert" className="alert alert-error mb-3">{t("languageSaveFailed")}</p>}{csrfError && <div className="alert alert-warning mb-3"><p role="alert">{t("logoutUnavailable")}</p><button className="btn btn-sm" onClick={() => setAttempt(value => value + 1)}>{t("retry")}</button></div>}</>;
     return <AuthenticatedApp key={session.user.id} user={session.user} csrfToken={csrfToken} onExpired={expireSession} onCountryChanged={updateCountry} language={languagePicker} theme={themePicker} logout={logout} footer={footer} notices={notices}/>;
   }
-  return <div className="min-h-screen bg-base-200 text-base-content font-sans flex flex-col">
-    <header className="navbar border-b border-base-300 bg-base-100 px-4 sm:px-8"><div className="flex-1 gap-2 text-xl font-bold tracking-tight"><span className="inline-block h-5 w-1.5 rounded-full bg-primary" aria-hidden="true"/>CarTrack</div>{languagePicker}</header>
+  return <div className="app-viewport app-safe-width bg-base-200 text-base-content font-sans flex flex-col">
+    <header className="app-safe-header navbar border-b border-base-300 bg-base-100 px-4 sm:px-8"><div className="flex-1 gap-2 text-xl font-bold tracking-tight"><img src="/brand/cartrack.svg" width="36" height="36" alt="" />CarTrack</div>{languagePicker}</header>
     <main className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-8 grow"><section className="card border border-base-300 bg-base-100 shadow-sm"><div className="card-body gap-3 p-6 sm:p-10">
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("title")}</h1>
       {session.status === "loading" && <p role="status">{t("loadingSession")}</p>}
       {session.status === "anonymous" && <><p className="text-base-content/75">{t("loginDescription")}</p><div className="card-actions mt-3"><a className="btn btn-primary" href="/auth/login">{t("login")}</a></div></>}
       {session.status === "unavailable" && <div><p role="alert">{t("sessionUnavailable")}</p><button className="btn btn-outline mt-3" onClick={() => setAttempt(value => value + 1)}>{t("retry")}</button></div>}
-    </div></section></main>{footer}
+    </div></section></main><div className="app-safe-footer">{footer}</div>
   </div>;
 }

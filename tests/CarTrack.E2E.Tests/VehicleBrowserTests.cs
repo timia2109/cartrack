@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using System.Text.Json;
 using Xunit;
 using static Microsoft.Playwright.Assertions;
 
@@ -6,6 +7,39 @@ namespace CarTrack.E2E.Tests;
 
 public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<BrowserFixture>
 {
+    [Fact]
+    public async Task ProductionSpaDeliversStandaloneManifestAndBrandIcons()
+    {
+        await using var host = await fixture.StartHostAsync(TestContext.Current.CancellationToken);
+        await using var context = await fixture.OpenBrowserAsync(mobile: true);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(fixture.Origin);
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true })).ToBeVisibleAsync();
+        var manifestUrl = await page.Locator("link[rel=manifest]").GetAttributeAsync("href");
+        var manifestResponse = await page.APIRequest.GetAsync(fixture.Origin + manifestUrl);
+        Assert.Equal(200, manifestResponse.Status);
+        Assert.Contains("application/manifest+json", manifestResponse.Headers["content-type"]);
+        using var manifest = JsonDocument.Parse(await manifestResponse.TextAsync());
+        Assert.Equal("CarTrack", manifest.RootElement.GetProperty("name").GetString());
+        Assert.Equal("standalone", manifest.RootElement.GetProperty("display").GetString());
+        Assert.Equal("/", manifest.RootElement.GetProperty("scope").GetString());
+        Assert.Equal("/", manifest.RootElement.GetProperty("start_url").GetString());
+        Assert.Equal(new[] { "192x192", "512x512" }, manifest.RootElement.GetProperty("icons").EnumerateArray().Select(icon => icon.GetProperty("sizes").GetString()));
+        foreach (var icon in manifest.RootElement.GetProperty("icons").EnumerateArray())
+        {
+            var response = await page.APIRequest.GetAsync(fixture.Origin + icon.GetProperty("src").GetString());
+            Assert.Equal(200, response.Status);
+            Assert.Contains("image/png", response.Headers["content-type"]);
+        }
+        var touchIcon = await page.Locator("link[rel=apple-touch-icon]").GetAttributeAsync("href");
+        var touchIconResponse = await page.APIRequest.GetAsync(fixture.Origin + touchIcon);
+        Assert.Equal(200, touchIconResponse.Status);
+        Assert.Contains("image/png", touchIconResponse.Headers["content-type"]);
+        await Expect(page.Locator("header img")).ToBeVisibleAsync();
+        Assert.True(await page.Locator("header img").EvaluateAsync<bool>("img => img.complete && img.naturalWidth > 0"));
+        await AssertNoHorizontalOverflowAsync(page);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -30,3 +30,45 @@
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Preserve the full touch target above the home indicator, including in standalone mode. */
+.app-viewport {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.app-safe-width {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+.app-safe-header {
+  padding-top: calc(0.5rem + env(safe-area-inset-top));
+}
+.app-safe-footer {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.app-mobile-nav {
+  height: calc(68px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+.app-mobile-menu {
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 68px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overflow: auto;
+  padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+}
+.app-nav-footer {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.app-modal-box {
+  max-height: 88vh;
+  max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+@media (min-width: 64rem) {
+  .app-nav-footer { padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (max-width: 63.99rem) {
+  /* iOS zooms fields below 16px on focus. Keep form controls readable. */
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
+}

@@ -19,6 +19,11 @@ const server = Bun.serve({
     "/signin-oidc": proxy,
     "/signout-callback-oidc": proxy,
     "/signout-oidc": proxy,
+    "/brand/cartrack.svg": new Response(Bun.file("./public/brand/cartrack.svg")),
+    "/brand/apple-touch-icon.png": new Response(Bun.file("./public/brand/apple-touch-icon.png")),
+    "/brand/icon-192.png": new Response(Bun.file("./public/brand/icon-192.png")),
+    "/brand/icon-512.png": new Response(Bun.file("./public/brand/icon-512.png")),
+    "/brand/manifest.webmanifest": new Response(Bun.file("./public/brand/manifest.webmanifest"), { headers: { "Content-Type": "application/manifest+json" } }),
     "/*": index,
   },
 });

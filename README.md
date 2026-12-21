@@ -96,6 +96,10 @@ To stop the preview while preserving its database volume:
 docker compose -p cartrack-test --env-file .env.test -f compose.test.yaml down
 ```
 
+### Install on an iPhone
+
+Open the HTTPS address of your CarTrack installation in Safari. From the Share menu, choose **Add to Home Screen**, enable **Open as Web App** if the option appears, and tap **Add**. Launch CarTrack from the new home-screen icon and sign in through Keycloak. The installed web app requires a connection to the CarTrack server.
+
 ### 3. Deploy your own instance
 
 For production, copy [`.env.example`](.env.example) to `.env`. Set the public HTTPS origin, production Keycloak client, database settings, and trusted reverse proxy IP or network as described in the configuration template.

@@ -1103,3 +1103,8 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 ## 21.12.2026 — Zwischenstand des Dashboard-Checkpoints korrigiert
 - Eine gleichzeitig vorbereitete Import-Schaltfläche war bereits im ersten Dashboard-Commit enthalten. Der vorgezogene JSX-Import wird in einem eigenen Folgecommit aus dem Git-Zwischenstand entfernt; die vollständige Implementierung bleibt für Etappe 16 im Arbeitsbaum erhalten. Der geprüfte Dashboard-Slice ist damit eigenständig buildbar.
 - Commit: \`fix: keep dashboard checkpoint self-contained\`
+
+## 21.12.2026 — Etappe 9: Bildmarke und installierbare Online-Web-App
+- Eigenständige blau-anthrazitfarbene Bildmarke und abgeleitete lokale Icons, Manifest, Favicon und Apple-Touch-Icon in Entwicklung sowie Produktionsbuild, einschließlich Manifest-MIME-Typ und iOS-Sicherheitsabständen. Installationsanleitung in README ergänzt.
+- Bun-Typecheck, 37 Tests und Produktionsbuild bestanden. Release-Build ohne Warnungen/Fehler; Chromium mit echtem PostgreSQL und Keycloak prüft ausgelieferte Icons, Manifest, Standalone-Einstellung, sichtbares Logo und mobilen Viewport (1/1). Ein echtes iPhone steht nicht zur Verfügung; tatsächliche Installation, Start und Safari-Bedienung bleiben offen.
+- Commit: \`feat: support home screen web app\`

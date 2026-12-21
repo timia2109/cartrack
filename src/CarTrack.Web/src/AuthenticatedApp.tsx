@@ -43,15 +43,15 @@ function Shell({ language, theme, logout, footer, notices }: Props) {
   useEffect(() => setMenu(false), [location.pathname]);
   const visible = links.filter(link => link.key !== "admin" || user.isAdmin);
   function sidebarLink(link: typeof links[number], compact: boolean) { const Icon = link.icon; return <NavLink key={link.key} to={link.to} end={link.to === "/"} title={t(`nav.${link.key}`)} className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium ${compact ? "justify-center" : ""} ${isActive ? "bg-primary/10 text-primary" : "text-base-content/80 hover:bg-base-200"}`}><Icon size={20} aria-hidden="true"/><span className={compact ? "sr-only" : ""}>{t(`nav.${link.key}`)}</span></NavLink>; }
-  return <div className="min-h-screen bg-base-200 font-sans text-base-content flex">
+  return <div className="app-viewport app-safe-width bg-base-200 font-sans text-base-content flex">
     <aside className={`hidden lg:flex flex-col sticky top-0 h-screen border-r border-base-300 bg-base-100 shrink-0 transition-[width] ${collapsed ? "w-[76px]" : "w-[238px]"}`}>
-      <Link to="/" className={`flex gap-3 items-center min-h-16 ${collapsed ? "justify-center" : "px-5"}`}><span className="rounded-lg bg-primary text-primary-content p-2"><CarFront size={22} strokeWidth={2.2}/></span>{!collapsed && <span className="font-bold text-[21px] tracking-tight">CarTrack</span>}</Link>
+      <Link to="/" aria-label="CarTrack" className={`flex gap-3 items-center min-h-16 ${collapsed ? "justify-center" : "px-5"}`}><img src="/brand/cartrack.svg" width="38" height="38" alt="" />{!collapsed && <span className="font-bold text-[21px] tracking-tight">CarTrack</span>}</Link>
       <nav className="flex-1 px-2 space-y-1 mt-2" aria-label={t("navigation")}>{visible.map(link => sidebarLink(link, collapsed))}</nav>
       <button type="button" className="btn btn-ghost mx-2 mb-3 justify-center gap-2" onClick={() => setCollapsed(value => !value)} aria-label={t(collapsed ? "expandSidebar" : "collapseSidebar")} title={t(collapsed ? "expandSidebar" : "collapseSidebar")}>{collapsed ? <PanelLeftOpen size={21}/> : <><PanelLeftClose size={21}/>{t("collapseSidebar")}</>}</button>
     </aside>
     <div className="min-w-0 flex-1 flex flex-col">
-      <header className="sticky top-0 z-30 bg-base-100 border-b border-base-300 px-3 sm:px-5 lg:px-7 min-h-16 flex flex-wrap items-center gap-2 sm:gap-4 py-2">
-        <Link to="/" className="lg:hidden text-primary" aria-label="CarTrack"><CarFront size={26}/></Link>
+      <header className="app-safe-header sticky top-0 z-30 bg-base-100 border-b border-base-300 px-3 sm:px-5 lg:px-7 min-h-16 flex flex-wrap items-center gap-2 sm:gap-4 py-2">
+        <Link to="/" className="lg:hidden" aria-label="CarTrack"><img src="/brand/cartrack.svg" width="30" height="30" alt="" /></Link>
         <div className="min-w-0 grow"><GlobalSearch/></div>
         <Link to="/capture" className="btn btn-primary hidden md:flex shrink-0"><Plus size={19}/>{t("capture")}</Link>
         <div className="flex gap-1 items-center shrink-0">{language}<div className="hidden sm:block text-xs max-w-28 truncate" title={user.displayName ?? undefined}>{user.displayName}</div>{logout}</div>
@@ -70,10 +70,10 @@ function Shell({ language, theme, logout, footer, notices }: Props) {
           <Route path="*" element={<Navigate to="/" replace/>}/>
         </Routes>
       </main>
-      <div className="pb-24 lg:pb-0">{footer}</div>
+      <div className="app-nav-footer lg:pb-0">{footer}</div>
     </div>
-    {menu && <div className="lg:hidden fixed z-40 inset-x-0 bottom-[68px] bg-base-100 border-t border-base-300 rounded-t-box p-3 shadow-xl"><nav aria-label={t("moreNavigation")} className="grid grid-cols-2 gap-1">{visible.filter(link => !["dashboard","garage","history"].includes(link.key)).map(link => sidebarLink(link, false))}</nav></div>}
-    <nav aria-label={t("mobileNavigation")} className="lg:hidden fixed z-40 bottom-0 inset-x-0 h-[68px] bg-base-100 border-t border-base-300 grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+    {menu && <div className="app-mobile-menu lg:hidden fixed z-40 inset-x-0 bg-base-100 border-t border-base-300 rounded-t-box p-3 shadow-xl"><nav aria-label={t("moreNavigation")} className="grid grid-cols-2 gap-1">{visible.filter(link => !["dashboard","garage","history"].includes(link.key)).map(link => sidebarLink(link, false))}</nav></div>}
+    <nav aria-label={t("mobileNavigation")} className="app-mobile-nav lg:hidden fixed z-40 bottom-0 inset-x-0 bg-base-100 border-t border-base-300 grid grid-cols-5">
       {[links[0], links[1]].map(link => <NavLink to={link.to} end={link.to === "/"} key={link.key} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-primary font-semibold" : "text-base-content/70"}`}><link.icon size={22}/>{t(`nav.${link.key}`)}</NavLink>)}
       <NavLink to="/capture" className="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-primary"><span className="rounded-lg bg-primary text-primary-content p-1"><Plus size={23}/></span>{t("nav.capture")}</NavLink>
       <NavLink to="/history" className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-primary font-semibold" : "text-base-content/70"}`}><History size={22}/>{t("nav.history")}</NavLink>

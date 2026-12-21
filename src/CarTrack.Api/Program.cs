@@ -77,7 +77,9 @@ app.UseCarTrackForwardedHeaders();
 if (app.Services.GetRequiredService<CarTrackTelemetry>().Provider is not null) app.UseMiddleware<CarTrackRequestMetricsMiddleware>();
 app.UseExceptionHandler();
 app.UseRouting();
-app.UseStaticFiles();
+var staticContentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+staticContentTypes.Mappings[".webmanifest"] = "application/manifest+json";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = staticContentTypes });
 app.Use(async (context, next) =>
 {
     if (context.GetEndpoint() is null)
