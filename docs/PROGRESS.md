@@ -1081,3 +1081,10 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - [Erweiterungsspezifikation](POST-MVP.md) um den bestätigten Umfang, technische Entwurfsvorschläge, offizielle Integrationsreferenzen und Abnahmekriterien ergänzt. Der Entscheidungslog enthält die drei Nutzerentscheidungen. Die Funktionen und das Logo sind noch nicht implementiert.
 - Dokumentationsdiff, lokale Spezifikationslinks und versehentlich enthaltene Geheimnisse geprüft. Nur Markdown-Dateien geändert.
 - Commit: `chore: specify api documentation and app branding`
+
+## 21.12.2026 — Inkrementelle Umsetzung nach Version 1.0 geplant
+- Die geplanten Etappen 8–18 in [PLAN.md](PLAN.md#erweiterungen-nach-version-10) ordnen alle bestätigten Erweiterungen nach ihren Abhängigkeiten, weisen prüfbare Ergebnisse und lokale Commit-Checkpoints aus und beschreiben die reale PostgreSQL-Migration sowie die neue Berechtigungsmatrix.
+- Die frühe EEA-Machbarkeitsprüfung bleibt unabhängig von den übrigen Etappen. Der Umbau des gemeinsamen Fahrzeugmodells und seiner Zugriffspfade geht der gemeinsamen Kilometerstandshistorie und den Freigabefunktionen voraus. Die öffentliche API-Dokumentation wird bei späteren API-Änderungen fortgeführt.
+- Verbleibende fachliche und betriebliche Detailentscheidungen mit Vorschlägen sind den betroffenen Etappen zugeordnet. Die Umsetzung ist noch nicht begonnen; die Reihenfolge ist zur Freigabe vorgesehen.
+- Dokumentationsdiff, fortlaufende Etappennummern, Commit-Checkpoints, lokale Spezifikationsverweise und hinzugefügte Inhalte auf versehentliche Geheimnisse geprüft. Nur Markdown-Dateien geändert.
+- Commit: `chore: plan post-release implementation stages`
