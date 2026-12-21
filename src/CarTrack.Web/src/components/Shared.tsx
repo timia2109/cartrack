@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../api";
 import type { ReactNode } from "react";
 import { PrivateVehicleImage } from "./PrivateVehicleImage";
-import type { Page, VehicleSummary } from "../types";
+import type { CurrentPlate, Page, VehicleSummary } from "../types";
 
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{title}</h1>{children}</div>;
@@ -34,6 +34,14 @@ export function Pagination({ data, onPage }: { data: Page; onPage: (page: number
   </nav>;
 }
 
+export function PlateBadge({ plate }: { plate: CurrentPlate }) {
+  const { t } = useTranslation("app");
+  return <span className="inline-flex items-center gap-2 rounded-md border border-base-300 bg-base-200 px-2 py-1 font-mono text-sm tracking-tight"
+    title={plate.confirmedForToday ? undefined : t("plateUncertain")}>
+    <span className="sr-only">{t("plate")} </span><span className="text-xs font-sans font-medium text-base-content/65">{plate.countryCode}</span>{plate.displayValue}
+  </span>;
+}
+
 export function VehicleCard({ vehicle, children }: { vehicle: VehicleSummary; children?: ReactNode }) {
   const { t } = useTranslation("app");
   return <article className="rounded-box overflow-hidden border border-base-300 bg-base-100 shadow-sm">
@@ -44,8 +52,7 @@ export function VehicleCard({ vehicle, children }: { vehicle: VehicleSummary; ch
           {vehicle.nickname && <p className="text-sm text-base-content/70">{vehicle.nickname}</p>}
           {(vehicle.buildYear || vehicle.modelYear || vehicle.vehicleType) && <p className="text-xs text-base-content/70 mt-1">{[vehicle.buildYear ?? vehicle.modelYear, vehicle.vehicleType].filter(Boolean).join(" · ")}</p>}
         </div>
-        {vehicle.plate && <span className="inline-flex items-center gap-2 rounded-md border border-base-300 bg-base-200 px-2 py-1 font-mono text-sm tracking-tight" title={vehicle.plate.confirmedForToday ? undefined : t("plateUncertain")}>
-          <span className="text-xs font-sans font-medium text-base-content/65">{vehicle.plate.countryCode}</span>{vehicle.plate.displayValue}</span>}
+        {vehicle.plate && <PlateBadge plate={vehicle.plate}/>}
       </div>
       <p className="px-4 pt-2 pb-3 text-sm text-primary font-medium">{t("openVehicle")}</p>
     </Link>

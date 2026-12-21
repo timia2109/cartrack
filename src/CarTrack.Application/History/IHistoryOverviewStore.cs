@@ -33,6 +33,7 @@ public sealed record TimelineEntry
     public string? OwnershipStatus { get; init; }
     public Guid? TransitionFromPeriodId { get; init; }
     public DateOnly? TransitionOn { get; init; }
+    public CurrentPlateSummary? Plate { get; init; }
 }
 
 public sealed record TimelinePage(IReadOnlyList<TimelineEntry> Entries, long Total);
@@ -40,5 +41,5 @@ public sealed record TimelinePage(IReadOnlyList<TimelineEntry> Entries, long Tot
 public interface IHistoryOverviewStore
 {
     Task<GaragePage> ReadGarageAsync(Guid userId, DateOnly today, bool? current, OwnershipType? type, int offset, int limit, CancellationToken cancellationToken);
-    Task<TimelinePage> ReadTimelineAsync(Guid userId, DrivingUsageType? usageType, bool? dated, int offset, int limit, CancellationToken cancellationToken);
+    Task<TimelinePage> ReadTimelineAsync(Guid userId, DateOnly today, DrivingUsageType? usageType, bool? dated, int offset, int limit, CancellationToken cancellationToken);
 }

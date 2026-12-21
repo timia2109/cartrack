@@ -4,10 +4,11 @@ import { CarFront, CalendarDays, KeyRound, Plus } from "lucide-react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useApi } from "../api";
-import { EmptyState, ErrorNotice, Loading, PageTitle, Pagination, VehicleCard } from "../components/Shared";
+import { EmptyState, ErrorNotice, Loading, PageTitle, Pagination, PlateBadge, VehicleCard } from "../components/Shared";
 import { PrivateVehicleImage } from "../components/PrivateVehicleImage";
 import { formatDate, formatNumber } from "../format";
 import { ownershipTypes, usageTypes, type GarageVehicle, type TimelineItem, type TimelinePage, type VehiclePage } from "../types";
+import { VehicleImportButton } from "./VehicleProfileExchange";
 
 export function VehicleListPage() {
   const { t } = useTranslation("app");
@@ -15,7 +16,7 @@ export function VehicleListPage() {
   const [page, setPage] = useState(1);
   const query = useQuery({ queryKey: ["vehicles", page], queryFn: ({ signal }) => api.get<VehiclePage>(`/api/v1/vehicles?page=${page}&limit=24`, signal) });
   return <>
-    <PageTitle title={t("nav.vehicles")}><Link to="/capture" className="btn btn-primary"><Plus size={18} />{t("capture")}</Link></PageTitle>
+    <PageTitle title={t("nav.vehicles")}><div className="flex flex-wrap gap-2"><VehicleImportButton/><Link to="/capture" className="btn btn-primary"><Plus size={18} />{t("capture")}</Link></div></PageTitle>
     {query.isPending ? <Loading /> : query.isError ? <ErrorNotice error={query.error} retry={() => void query.refetch()} /> : query.data.total === 0 ?
       <EmptyState text={t("emptyVehicles")} action={<Link to="/capture" className="btn btn-primary">{t("capture")}</Link>} /> : <>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">{query.data.vehicles.map(vehicle => <VehicleCard key={vehicle.id} vehicle={vehicle} />)}</div>
@@ -70,6 +71,7 @@ export function Timeline({ entries }: { entries: TimelineItem[] }) {
           {formatDate(item.start, language, t("unknown"))}{item.end ? ` – ${formatDate(item.end, language, t("unknown"))}` : ""}</span>
           <span className="badge badge-outline">{t(item.kind === "driving" ? "driving" : "ownership")}</span></div>
         <h3 className="text-base font-semibold mt-2">{item.manufacturerName} {item.modelName}</h3>{item.nickname && <p className="text-sm opacity-75">{item.nickname}</p>}
+        {item.plate && <div className="mt-2"><PlateBadge plate={item.plate}/></div>}
         <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-sm">
           <span>{item.kind === "driving" ? item.usageType ? t(`usageTypes.${item.usageType}`) : t("unknownUsage") :
             [item.ownershipType ? t(`ownershipTypes.${item.ownershipType}`) : t("ownership"), item.ownershipStatus === "Current" ? t("current") : t("former")].join(" · ")}

@@ -12,6 +12,7 @@ export type GarageVehicle = VehicleSummary & { current: boolean; periods: Garage
 export type Page = { page: number; limit: number; total: number };
 export type VehiclePage<T = VehicleSummary> = Page & { vehicles: T[] };
 export type TimelineItem = { id: string; vehicleId: string; manufacturerName: string; modelName: string; nickname: string | null;
+  plate?: CurrentPlate | null;
   mainImageId?: string | null; kind: "driving" | "ownership"; start: HistoricalDate | null; end: HistoricalDate | null; dated: boolean; usageType: string | null;
   ownershipType: string | null; ownershipStatus: "Current" | "Ended" | null; otherDescription: string | null; distanceKm: number | null;
   transitionFromPeriodId: string | null; transitionOn: string | null };

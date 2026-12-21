@@ -1088,3 +1088,9 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - Verbleibende fachliche und betriebliche Detailentscheidungen mit Vorschlägen sind den betroffenen Etappen zugeordnet. Die Umsetzung ist noch nicht begonnen; die Reihenfolge ist zur Freigabe vorgesehen.
 - Dokumentationsdiff, fortlaufende Etappennummern, Commit-Checkpoints, lokale Spezifikationsverweise und hinzugefügte Inhalte auf versehentliche Geheimnisse geprüft. Nur Markdown-Dateien geändert.
 - Commit: `chore: plan post-release implementation stages`
+
+## 21.12.2026 — Etappe 8: Historische Dashboard-Kennzeichen
+- SDK 10.0.405 aus der bestehenden lokalen Testinstallation, Bun 1.4.4 und verfügbarer Docker-Daemon geprüft. Der Upgrade-Ausgangsstand ist `v1.0.0` mit der Migration `AddVehicleImages`.
+- Das Dashboard zeigt aktuelle Fahrzeuge mit dem bisherigen Hauptkennzeichen sowie zeitlich belegte Kennzeichen bei Fahrereignissen. Die serverseitige Auswahl berücksichtigt Beobachtungen, mehrtägige und ungenau datierte Ereignisse, Primärkennzeichen und Mehrdeutigkeit. Die bestehende Zeitleisten- und Garage-Paginierung bleibt erhalten.
+- Release-Build der Integrationstests und API-Tests ohne Warnungen/Fehler; gezielter PostgreSQL-16-Test und API-Test mit echtem Keycloak bestanden (je 1/1). Bun-Typecheck und gezielter Dashboard-Komponententest bestanden.
+- Commit: \`feat: show contextual plates on dashboard\`

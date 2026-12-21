@@ -1070,6 +1070,10 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
         Assert.Equal(6, latest.GetProperty("start").GetProperty("month").GetInt32());
         Assert.Equal(JsonValueKind.Null, latest.GetProperty("start").GetProperty("day").ValueKind);
         Assert.Equal(0m, latest.GetProperty("distanceKm").GetDecimal());
+        Assert.Equal("ZZ-FX 44", latest.GetProperty("plate").GetProperty("displayValue").GetString());
+        var currentOwnership = timeline.GetProperty("entries").EnumerateArray().Single(row =>
+            row.GetProperty("kind").GetString() == "ownership" && row.GetProperty("ownershipStatus").GetString() == "Current");
+        Assert.Equal("ZZ-FX 44", currentOwnership.GetProperty("plate").GetProperty("displayValue").GetString());
         var undated = await user.GetFromJsonAsync<JsonElement>("/api/v1/history?dated=false", CancellationToken);
         Assert.Equal(2, undated.GetProperty("total").GetInt64());
         Assert.All(undated.GetProperty("entries").EnumerateArray(), row => Assert.Equal(JsonValueKind.Null, row.GetProperty("start").ValueKind));

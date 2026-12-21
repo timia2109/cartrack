@@ -33,7 +33,7 @@ internal sealed class PostgresHistoryOverviewStore(CarTrackDbContext db) : IHist
             .ThenByDescending(period => period.Id).ToArray(), plates.GetValueOrDefault(vehicle.Id))).ToArray(), groups.Count);
     }
 
-    public async Task<TimelinePage> ReadTimelineAsync(Guid userId, DrivingUsageType? usageType, bool? dated, int offset, int limit,
+    public async Task<TimelinePage> ReadTimelineAsync(Guid userId, DateOnly today, DrivingUsageType? usageType, bool? dated, int offset, int limit,
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
@@ -74,6 +74,7 @@ internal sealed class PostgresHistoryOverviewStore(CarTrackDbContext db) : IHist
             .ThenByDescending(row => row.AnchorMonth.HasValue).ThenByDescending(row => row.AnchorMonth)
             .ThenByDescending(row => row.AnchorDay.HasValue).ThenByDescending(row => row.AnchorDay).ThenByDescending(row => row.Id)
             .Skip(offset).Take(limit).ToArrayAsync(cancellationToken);
+        entries = await TimelinePlates.AttachAsync(db, userId, today, entries, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new TimelinePage(entries, total);
     }

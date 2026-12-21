@@ -87,6 +87,28 @@ describe("Language selection", () => {
   });
 });
 
+describe("Dashboard plates", () => {
+  test("displays the current garage plate and historically resolved drive plates without guessing missing plates", async () => {
+    const currentPlate = { id: "current", countryCode: "DE", displayValue: "XX CT 900", isPrimary: true, confirmedForToday: true };
+    const historicPlate = { id: "historical", countryCode: "FR", displayValue: "AA-000-ZZ", isPrimary: false, confirmedForToday: true };
+    const drive = { id: "drive", vehicleId: "vehicle", kind: "driving", manufacturerName: "Example", modelName: "Roadster",
+      start: { year: 2022 }, distanceKm: null, dated: true };
+    mockSignedIn("en", false, {
+      "/api/v1/garage?current=true&page=1&limit=24": [Response.json({ page: 1, limit: 24, total: 1, vehicles: [
+        { id: "vehicle", manufacturerName: "Example", modelName: "Roadster", plate: currentPlate, current: true, periods: [] },
+      ] })],
+      "/api/v1/history?page=1&limit=5": [Response.json({ page: 1, limit: 5, total: 2, entries: [
+        { ...drive, plate: historicPlate }, { ...drive, id: "uncertain-drive", modelName: "Tourer", plate: null },
+      ] })],
+    });
+    await renderApp("en");
+    expect(await screen.findByText("XX CT 900")).toBeDefined();
+    expect(await screen.findByText("AA-000-ZZ")).toBeDefined();
+    const unknownDrive = screen.getByRole("link", { name: /Example Tourer/ });
+    expect(within(unknownDrive).queryByText("License plate")).toBeNull();
+  });
+});
+
 describe("Catalog attribution", () => {
   test("displays the compilation license and links to the verified original source terms in both languages", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));

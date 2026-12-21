@@ -59,8 +59,8 @@ internal static class HistoryOverviewEndpoints
             return Problem(400, "invalid_pagination");
         if (!TryCategory<DrivingUsageType>(usageType, out var usage))
             return Problem(400, "invalid_driving_usage_type");
-        var result = await store.ReadTimelineAsync(userId, usage, dated, (pageNumber - 1) * size, size, cancellationToken);
         var today = calendar.Today;
+        var result = await store.ReadTimelineAsync(userId, today, usage, dated, (pageNumber - 1) * size, size, cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
         var mainImages = await images.ReadAsync(userId, result.Entries.Select(row => row.VehicleId).ToArray(), cancellationToken);
         return Results.Ok(new { Page = pageNumber, Limit = size, result.Total, Entries = result.Entries.Select(row => TimelineEntry(row, today,
@@ -75,7 +75,7 @@ internal static class HistoryOverviewEndpoints
             (end is null || end.Latest >= today);
         return new
         {
-            row.Id, row.VehicleId, row.ManufacturerName, row.ModelName, row.Nickname, MainImageId = mainImageId,
+            row.Id, row.VehicleId, row.ManufacturerName, row.ModelName, row.Nickname, row.Plate, MainImageId = mainImageId,
             Kind = row.IsDrivingEvent ? "driving" : "ownership",
             Start = HistoricalDateInput.From(start), End = HistoricalDateInput.From(end), row.OtherDescription,
             Dated = row.AnchorYear is not null, row.UsageType, row.OwnershipType,
