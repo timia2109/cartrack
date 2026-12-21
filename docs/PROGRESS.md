@@ -1094,3 +1094,8 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - Das Dashboard zeigt aktuelle Fahrzeuge mit dem bisherigen Hauptkennzeichen sowie zeitlich belegte Kennzeichen bei Fahrereignissen. Die serverseitige Auswahl berücksichtigt Beobachtungen, mehrtägige und ungenau datierte Ereignisse, Primärkennzeichen und Mehrdeutigkeit. Die bestehende Zeitleisten- und Garage-Paginierung bleibt erhalten.
 - Release-Build der Integrationstests und API-Tests ohne Warnungen/Fehler; gezielter PostgreSQL-16-Test und API-Test mit echtem Keycloak bestanden (je 1/1). Bun-Typecheck und gezielter Dashboard-Komponententest bestanden.
 - Commit: \`feat: show contextual plates on dashboard\`
+
+## 21.12.2026 — Etappe 8: EEA-Quellenprüfung
+- Finaler Datenstand 2024Fv30 und CC BY 4.0 belegt. Hilfeseite und beide begrenzten Abfragen des Discodata-Dienstes meldeten HTTP 503. Konkrete Spalten, JSON-Format, Ergebnismenge und Effizienz konnten nicht validiert werden. Keine Rohdaten importiert oder gespeichert.
+- Prüfbericht in [CATALOG-SYNC.md](CATALOG-SYNC.md#machbarkeitsprüfung-vom-21122026). Etappe 17 bleibt gemäß Plan offen bis zur erfolgreichen Quellenprüfung beziehungsweise Anbieterentscheidung. Unabhängige Etappen werden fortgesetzt.
+- Commit: \`chore: document EEA source feasibility\`

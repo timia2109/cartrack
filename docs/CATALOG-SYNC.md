@@ -101,3 +101,24 @@ Am 21.12.2026 wurde die Europäische Umweltagentur (EEA) als erste zusätzliche 
 Die jährlichen EEA-Daten umfassen Millionen Zulassungen. Als Beschaffungsweg wird eine beschränkte Abfrage mit serverseitiger Deduplizierung der technischen Varianten über Discodata geprüft. Der [offizielle Discodata-Leitfaden](https://sdi.eea.europa.eu/catalogue/srv/api/records/77976729-1aeb-4b61-a673-83db6c6a2ab2/attachments/EEA_Discodata_WISE_SOE_BasicUserGuide_v1.0.pdf) beschreibt Abfragen und Seiteneinteilung. Während der Spezifikationsrecherche konnte der tatsächliche Abruf noch nicht verifiziert werden. Abfrageerfolg, Feldschema, Ergebnismenge, Ressourcengrenzen und Lizenz-/Attributionsanforderungen der ausgewählten finalen Referenzversion prüfen, bevor der Adapter implementiert wird. Bei fehlender Machbarkeit die Anbieterwahl erneut abstimmen.
 
 Die geplante Integration beschränkt sich auf öffentliche, belegte technische Varianten und ihre Provenienz. Zulassungsjahr und Modelljahr bleiben getrennt. Rohdatensätze einzelner Zulassungen, finanzielle Angaben und personenbezogene Identifikatoren gehören nicht zum lokalen technischen Katalog. Private FINs oder Kennzeichen werden weder beim Import noch bei der späteren Variantenwahl an externe Dienste übermittelt. Der gemeinsame Katalog verwendet die bestehende Datenbank, Importorchestrierung, Transaktions- und Ausfallsicherungsregeln. Die fachliche Auswahl und Übernahme von Werten wird in [POST-MVP.md](POST-MVP.md#zusätzliche-technische-katalogdaten) beschrieben.
+
+### Machbarkeitsprüfung vom 21.12.2026
+
+Der [finale Referenzstand 2024](https://doi.org/10.2909/5018ec17-2348-4c92-8761-6f2377bbd1c0) der EEA nennt die Tabelle `[CO2Emission].[latest].[co2cars_2024Fv30]`, CC BY 4.0, Hersteller- und Handelsbezeichnung, Typ/Variante/Version, Hubraum, Leistung und Kraftstoffart. Die Daten stammen von den Mitgliedsstaaten und der Generaldirektion Klimapolitik. Die [Discodata-API](https://discodata.eea.europa.eu/Help.html) dokumentiert GET `/sql` mit SQL-Text im Parameter `query`, Seitenzahl `p` und Seitengröße `nrOfHits`.
+
+Die begrenzte Abfrage sollte zunächst die tatsächlichen technischen Spaltenkennungen, serverseitige Deduplizierung und zwei Seiten mit je fünf Ergebnissen prüfen:
+
+```sql
+SELECT DISTINCT TOP 10 [Mk], [Cn], [T], [Va], [Ve], [ec], [ep], [Ft]
+FROM [CO2Emission].[latest].[co2cars_2024Fv30]
+WHERE [Mk] IS NOT NULL AND [Cn] IS NOT NULL
+ORDER BY [Mk], [Cn], [T], [Va], [Ve], [ec], [ep], [Ft]
+```
+
+| Abruf | Ergebnis | Dauer |
+|---|---|---|
+| Help.html | HTTP 503 | 3,85 s |
+| SQL, p=1, nrOfHits=5 | HTTP 503 | 0,18 s |
+| SQL, p=2, nrOfHits=5 | HTTP 503 | 3,62 s |
+
+Die Live-Antworten waren HTML-Fehlerseiten der EEA mit Hinweis auf eine temporäre Dienstunterbrechung. Der Abruf erfolgte öffentlich, mit jeweils 25 Sekunden Timeout und ohne private Daten. Es konnten weder das Spaltenschema noch die paginierte JSON-Antwort, Ergebnismenge und Laufzeit einer erfolgreichen deduplizierten Abfrage bestätigt werden. Entscheidungsstand zur späteren Betreiberabnahme: EEA als bevorzugte Option beibehalten, Etappe 17 bis zur erfolgreichen Prüfung der Quelle beziehungsweise Entscheidung über eine alternative Quelle zurückstellen. Die Prüfung umfasst vor produktiver Einbindung weiterhin die verifizierten Feldsemantiken und Einheiten, Ressourcenbegrenzung und deterministische vollständige Übertragung einer deduplizierten Variante.
