@@ -1,3 +1,4 @@
+using CarTrack.Api.Documentation;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.Images;
 using CarTrack.Application.Images;
@@ -10,8 +11,8 @@ internal static class WikimediaImageEndpoints
     public static void MapWikimediaImageEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/v1/vehicles/{id:guid}/images/wikimedia").RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        group.MapPost("/search", SearchAsync);
-        group.MapPost("/import", ImportAsync);
+        group.MapPost("/search", SearchAsync).Produces<IReadOnlyList<WikimediaCandidate>>().Produces(404);
+        group.MapPost("/import", ImportAsync).WithVersionContract().Produces<VehicleImageInfo>(201).ProducesProblem(409).Produces(404);
     }
 
     private static async Task<IResult> SearchAsync(Guid id, HttpContext context, WikimediaSelectionService service, CancellationToken cancellationToken)

@@ -10,9 +10,9 @@ internal static class CountryPreferenceEndpoints
 {
     public static void MapCountryPreferenceEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/reference/countries", () => Results.Ok(CountryCodes.All))
+        endpoints.MapGet("/api/v1/reference/countries", () => Results.Ok(CountryCodes.All)).Produces<string[]>()
             .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        endpoints.MapPut("/api/v1/me/preferences/plate-country", SetCountryAsync)
+        endpoints.MapPut("/api/v1/me/preferences/plate-country", SetCountryAsync).Produces(204).ProducesProblem(400)
             .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
     }
 

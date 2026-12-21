@@ -8,7 +8,6 @@ namespace CarTrack.Api.Authentication;
 
 internal sealed class CarTrackCookieEvents(UserSessionService sessions) : CookieAuthenticationEvents
 {
-    public static readonly object SessionAccessKey = new();
     private static readonly object UnavailableKey = new();
 
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
@@ -47,7 +46,7 @@ internal sealed class CarTrackCookieEvents(UserSessionService sessions) : Cookie
         context.ReplacePrincipal(new ClaimsPrincipal(new ClaimsIdentity(claims, CarTrackAuthenticationNames.Cookie)));
         // The richer principal exists for this request only; never renew the cookie with it.
         context.ShouldRenew = false;
-        context.HttpContext.Items[SessionAccessKey] = access;
+        context.HttpContext.Items[AuthenticatedAccount.UserKey] = access.User;
     }
 
     public override Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context)

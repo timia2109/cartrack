@@ -1,7 +1,9 @@
+using CarTrack.Api.Documentation;
 using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.History;
 using CarTrack.Application.Vehicles;
+using CarTrack.Application.History;
 using CarTrack.Application.Images;
 using CarTrack.Domain.Vehicles;
 using static CarTrack.Api.Endpoints.PrivateEndpointSupport;
@@ -13,10 +15,10 @@ internal static class VehicleEndpoints
     public static void MapVehicleEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var vehicles = endpoints.MapGroup("/api/v1/vehicles").RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        vehicles.MapGet("", GetVehiclesAsync);
-        vehicles.MapGet("/{id:guid}", GetVehicleAsync);
-        vehicles.MapPost("", CreateVehicleAsync);
-        vehicles.MapPut("/{id:guid}", UpdateVehicleAsync);
+        vehicles.MapGet("", GetVehiclesAsync).Produces<VehicleListResponse>().ProducesProblem(400);
+        vehicles.MapGet("/{id:guid}", GetVehicleAsync).WithVersionContract().Produces<VehicleResponse>().Produces(404);
+        vehicles.MapPost("", CreateVehicleAsync).WithVersionContract().Produces<VehicleResponse>(201).ProducesProblem(409);
+        vehicles.MapPut("/{id:guid}", UpdateVehicleAsync).WithVersionContract(requiresMatch: true).Produces<VehicleResponse>().Produces(404);
     }
 
     private static async Task<IResult> GetVehiclesAsync(HttpContext context, VehicleService vehicles, IMainVehicleImages images, int? page, int? limit,
@@ -31,17 +33,10 @@ internal static class VehicleEndpoints
         var result = await vehicles.ReadActiveAsync(userId, (pageNumber - 1) * pageSize, pageSize, cancellationToken);
         var mainImages = await images.ReadAsync(userId, result.Vehicles.Select(vehicle => vehicle.Id).ToArray(), cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new
-        {
-            Page = pageNumber, Limit = pageSize, result.Total,
-            Vehicles = result.Vehicles.Select(vehicle => new
-            {
-                vehicle.Id, vehicle.Version, vehicle.ManufacturerName, vehicle.ModelName, vehicle.VehicleType,
-                vehicle.Nickname, vehicle.ModelYear, vehicle.BuildYear, vehicle.UpdatedAt,
-                Plate = result.Plates.GetValueOrDefault(vehicle.Id),
-                MainImageId = mainImages.TryGetValue(vehicle.Id, out var imageId) ? (Guid?)imageId : null,
-            }),
-        });
+        return Results.Ok(new VehicleListResponse(pageNumber, pageSize, result.Total,
+            result.Vehicles.Select(vehicle => new VehicleListItem(vehicle.Id, vehicle.Version, vehicle.ManufacturerName,
+                vehicle.ModelName, vehicle.VehicleType, vehicle.Nickname, vehicle.ModelYear, vehicle.BuildYear, vehicle.UpdatedAt,
+                result.Plates.GetValueOrDefault(vehicle.Id), mainImages.TryGetValue(vehicle.Id, out var imageId) ? imageId : null))));
     }
 
     private static async Task<IResult> GetVehicleAsync(Guid id, HttpContext context, VehicleService vehicles, CancellationToken cancellationToken)
@@ -111,14 +106,21 @@ internal static class VehicleEndpoints
         }
     }
 
-    private static object Detail(Vehicle vehicle, IReadOnlyList<string> warnings) => new
-    {
+    private static VehicleResponse Detail(Vehicle vehicle, IReadOnlyList<string> warnings) => new(
         vehicle.Id, vehicle.Version, vehicle.CreatedAt, vehicle.UpdatedAt, vehicle.ManufacturerName, vehicle.ModelName,
         vehicle.CatalogModelId, vehicle.CatalogGenerationId, vehicle.CatalogFaceliftId, vehicle.CatalogModelYearId,
         vehicle.VehicleType, vehicle.GenerationName, vehicle.FaceliftName, vehicle.SeriesCode, vehicle.ModelYear, vehicle.BuildYear,
-        FirstRegistration = HistoricalDateInput.From(vehicle.FirstRegistration),
-        vehicle.Color, vehicle.Trim, vehicle.Vin, vehicle.Hsn, vehicle.Tsn, vehicle.Nickname, vehicle.Notes, Warnings = warnings,
-    };
+        HistoricalDateInput.From(vehicle.FirstRegistration), vehicle.Color, vehicle.Trim, vehicle.Vin, vehicle.Hsn, vehicle.Tsn,
+        vehicle.Nickname, vehicle.Notes, warnings);
+
+    private sealed record VehicleResponse(Guid Id, Guid Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string ManufacturerName,
+        string ModelName, Guid? CatalogModelId, Guid? CatalogGenerationId, Guid? CatalogFaceliftId, Guid? CatalogModelYearId,
+        string? VehicleType, string? GenerationName, string? FaceliftName, string? SeriesCode, int? ModelYear, int? BuildYear,
+        HistoricalDateInput? FirstRegistration, string? Color, string? Trim, string? Vin, string? Hsn, string? Tsn, string? Nickname,
+        string? Notes, IReadOnlyList<string> Warnings);
+    private sealed record VehicleListItem(Guid Id, Guid Version, string ManufacturerName, string ModelName, string? VehicleType, string? Nickname,
+        int? ModelYear, int? BuildYear, DateTimeOffset UpdatedAt, CurrentPlateSummary? Plate, Guid? MainImageId);
+    private sealed record VehicleListResponse(int Page, int Limit, long Total, IEnumerable<VehicleListItem> Vehicles);
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     internal sealed record VehicleInput

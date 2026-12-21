@@ -10,7 +10,7 @@ export function parseLoopbackOrigin(value: string): URL {
   return origin;
 }
 
-const backendPrefixes = ["/api", "/auth", "/health"];
+const backendPrefixes = ["/api", "/auth", "/health", "/openapi", "/scalar"];
 const callbackPaths = ["/signin-oidc", "/signout-callback-oidc", "/signout-oidc"];
 
 export function isBackendPath(path: string): boolean {

@@ -13,7 +13,7 @@ namespace CarTrack.Api.Endpoints;
 internal static class VehicleCaptureEndpoints
 {
     public static void MapVehicleCaptureEndpoints(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapPost("/api/v1/vehicles/capture", CaptureAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+        endpoints.MapPost("/api/v1/vehicles/capture", CaptureAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy).Produces<VehicleCaptureResult>(201).ProducesProblem(400).ProducesProblem(409).Produces(404);
 
     private static async Task<IResult> CaptureAsync(CaptureInput input, HttpContext context, VehicleCaptureService capture,
         CancellationToken cancellationToken)

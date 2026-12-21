@@ -1,3 +1,4 @@
+using CarTrack.Api.Documentation;
 using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.History;
@@ -14,17 +15,17 @@ internal static class PlateEndpoints
     {
         var assignments = endpoints.MapGroup("/api/v1/vehicles/{vehicleId:guid}/plate-assignments")
             .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        assignments.MapGet("", GetAssignmentsAsync);
-        assignments.MapGet("/{id:guid}", GetAssignmentAsync);
-        assignments.MapPost("", CreateAssignmentAsync);
-        assignments.MapPut("/{id:guid}", UpdateAssignmentAsync);
+        assignments.MapGet("", GetAssignmentsAsync).Produces<IEnumerable<PlateAssignmentResponse>>().Produces(404);
+        assignments.MapGet("/{id:guid}", GetAssignmentAsync).WithVersionContract().Produces<PlateAssignmentResponse>().Produces(404);
+        assignments.MapPost("", CreateAssignmentAsync).WithVersionContract().Produces<PlateAssignmentResponse>(201).ProducesProblem(409).Produces(404);
+        assignments.MapPut("/{id:guid}", UpdateAssignmentAsync).WithVersionContract(requiresMatch: true).Produces<PlateAssignmentResponse>().Produces(404);
 
         var observations = endpoints.MapGroup("/api/v1/vehicles/{vehicleId:guid}/driving-events/{eventId:guid}/plate-observations")
             .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        observations.MapGet("", GetObservationsAsync);
-        observations.MapGet("/{id:guid}", GetObservationAsync);
-        observations.MapPost("", CreateObservationAsync);
-        observations.MapPut("/{id:guid}", UpdateObservationAsync);
+        observations.MapGet("", GetObservationsAsync).Produces<IEnumerable<PlateObservationResponse>>().Produces(404);
+        observations.MapGet("/{id:guid}", GetObservationAsync).WithVersionContract().Produces<PlateObservationResponse>().Produces(404);
+        observations.MapPost("", CreateObservationAsync).WithVersionContract().Produces<PlateObservationResponse>(201).ProducesProblem(409).Produces(404);
+        observations.MapPut("/{id:guid}", UpdateObservationAsync).WithVersionContract(requiresMatch: true).Produces<PlateObservationResponse>().Produces(404);
     }
 
     private static async Task<IResult> GetAssignmentsAsync(Guid vehicleId, HttpContext context, PlateService plates, HistoryCalendar calendar,
@@ -168,20 +169,20 @@ internal static class PlateEndpoints
         }
     }
 
-    internal static object Plate(LicensePlate plate) => new { plate.Id, plate.CountryCode, plate.DisplayValue, HasCanonicalIdentity = plate.CanonicalValue is not null };
+    internal static PlateResponse Plate(LicensePlate plate) => new(plate.Id, plate.CountryCode, plate.DisplayValue, plate.CanonicalValue is not null);
 
-    private static object Assignment(PlateAssignmentDetail detail, DateOnly today, IReadOnlyList<string> warnings) => new
-    {
-        detail.Assignment.Id, detail.Assignment.VehicleId, detail.Assignment.Version, Plate = Plate(detail.Plate),
-        ValidFrom = HistoricalDateInput.From(detail.Assignment.ValidFrom), ValidUntil = HistoricalDateInput.From(detail.Assignment.ValidUntil),
-        detail.Assignment.IsPrimary, IsActive = detail.Assignment.IsActiveOn(today), detail.Assignment.TransitionFromAssignmentId,
-        detail.Assignment.TransitionOn, Warnings = warnings,
-    };
+    private static PlateAssignmentResponse Assignment(PlateAssignmentDetail detail, DateOnly today, IReadOnlyList<string> warnings) => new(
+        detail.Assignment.Id, detail.Assignment.VehicleId, detail.Assignment.Version, Plate(detail.Plate),
+        HistoricalDateInput.From(detail.Assignment.ValidFrom), HistoricalDateInput.From(detail.Assignment.ValidUntil),
+        detail.Assignment.IsPrimary, detail.Assignment.IsActiveOn(today), detail.Assignment.TransitionFromAssignmentId, detail.Assignment.TransitionOn, warnings);
 
-    private static object Observation(PlateObservationDetail detail) => new
-    {
-        detail.Observation.Id, detail.Observation.DrivingEventId, detail.Observation.Version, Plate = Plate(detail.Plate),
-    };
+    private static PlateObservationResponse Observation(PlateObservationDetail detail) => new(detail.Observation.Id,
+        detail.Observation.DrivingEventId, detail.Observation.Version, Plate(detail.Plate));
+
+    internal sealed record PlateResponse(Guid Id, string CountryCode, string DisplayValue, bool HasCanonicalIdentity);
+    private sealed record PlateAssignmentResponse(Guid Id, Guid VehicleId, Guid Version, PlateResponse Plate, HistoricalDateInput? ValidFrom,
+        HistoricalDateInput? ValidUntil, bool IsPrimary, bool IsActive, Guid? TransitionFromAssignmentId, DateOnly? TransitionOn, IReadOnlyList<string> Warnings);
+    private sealed record PlateObservationResponse(Guid Id, Guid DrivingEventId, Guid Version, PlateResponse Plate);
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     internal sealed record PlateInput

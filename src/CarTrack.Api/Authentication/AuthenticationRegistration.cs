@@ -2,6 +2,7 @@ using System.Net;
 using CarTrack.Application.Authentication;
 using CarTrack.Infrastructure.Persistence.Authentication;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -33,6 +34,7 @@ internal static class AuthenticationRegistration
         services.AddScoped<KeycloakTokenClient>();
         services.AddScoped<IIdentityProviderSessionClient>(provider => provider.GetRequiredService<KeycloakTokenClient>());
         services.AddScoped<UserSessionService>();
+        services.AddScoped<PersonalApiKeyService>();
         services.AddScoped<KeycloakOidcEvents>();
         services.AddScoped<CarTrackCookieEvents>();
         services.AddHttpClient(KeycloakTokenClient.HttpClientName, client =>
@@ -43,9 +45,15 @@ internal static class AuthenticationRegistration
 
         services.AddAuthentication(options =>
         {
-            options.DefaultScheme = CarTrackAuthenticationNames.Cookie;
-            options.DefaultChallengeScheme = CarTrackAuthenticationNames.Cookie;
+            options.DefaultScheme = CarTrackAuthenticationNames.Selected;
+            options.DefaultChallengeScheme = CarTrackAuthenticationNames.Selected;
         })
+        .AddPolicyScheme(CarTrackAuthenticationNames.Selected, null, options =>
+        {
+            options.ForwardDefaultSelector = context => context.Request.Headers.ContainsKey("Authorization")
+                ? CarTrackAuthenticationNames.ApiKey : CarTrackAuthenticationNames.Cookie;
+        })
+        .AddScheme<AuthenticationSchemeOptions, PersonalApiKeyHandler>(CarTrackAuthenticationNames.ApiKey, null)
         .AddCookie(CarTrackAuthenticationNames.Cookie, options =>
         {
             options.Cookie.Name = "__Host-CarTrack.Session";
@@ -105,8 +113,10 @@ internal static class AuthenticationRegistration
             var roles = configuration.GetSection("Authentication").Get<CarTrackSessionOptions>() ?? new();
             options.AddPolicy(CarTrackAuthenticationNames.UserPolicy,
                 policy => policy.RequireAuthenticatedUser().RequireRole(roles.UserRole));
-            options.AddPolicy(CarTrackAuthenticationNames.AdminPolicy,
-                policy => policy.RequireAuthenticatedUser().RequireRole(roles.UserRole).RequireRole(roles.AdminRole));
+            options.AddPolicy(CarTrackAuthenticationNames.BrowserPolicy, policy => policy.RequireAuthenticatedUser().RequireRole(roles.UserRole)
+                .RequireAssertion(context => context.User.Identity?.AuthenticationType == CarTrackAuthenticationNames.Cookie));
+            options.AddPolicy(CarTrackAuthenticationNames.AdminPolicy, policy => policy.RequireAuthenticatedUser().RequireRole(roles.UserRole).RequireRole(roles.AdminRole)
+                .RequireAssertion(context => context.User.Identity?.AuthenticationType == CarTrackAuthenticationNames.Cookie));
             options.DefaultPolicy = options.GetPolicy(CarTrackAuthenticationNames.UserPolicy)!;
             options.FallbackPolicy = options.GetPolicy(CarTrackAuthenticationNames.UserPolicy);
         });

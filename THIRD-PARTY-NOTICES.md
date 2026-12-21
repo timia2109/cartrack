@@ -12,6 +12,9 @@ The image includes notices and NuGet metadata from the restored packages in `/ap
 
 | Packages | License | Source and accompanying text |
 |---|---|---|
+| Microsoft.AspNetCore.OpenApi 10.0.15 | MIT | [.NET source](https://github.com/dotnet/dotnet/tree/8e0f8ed2312954727f8919d7d1c2f78b483b4ee7), [license](licenses/backend/dotnet-foundation.txt) |
+| Microsoft.OpenApi 2.13.0 | MIT | [OpenAPI.NET source](https://github.com/microsoft/OpenAPI.NET/tree/0b8c9d697dcf0fca2d107cb79517c56d3f9ae940), [license](licenses/backend/openapi-dotnet.txt) |
+| Scalar.AspNetCore 3.0.1 | MIT | [Scalar source](https://github.com/scalar/scalar/tree/9279177f0e34ffb57168161e94a66a32565d3ae5), [license](licenses/backend/scalar.txt) |
 | .NET and ASP.NET Core 10.0.16 packages, Entity Framework Core 10.0.16, Microsoft.Bcl.Cryptography, Microsoft.Extensions.DependencyModel | MIT | [.NET source](https://github.com/dotnet/dotnet/tree/70751fcf866e05a69b085a8d9e233b5da81aef80), [license](licenses/backend/dotnet-foundation.txt) |
 | Microsoft.CodeAnalysis 5.0.0 family | MIT | [Roslyn source](https://github.com/dotnet/roslyn/tree/6c4a46a31302167b425d5e0a31ea83c9a9aa1d09), identical [.NET Foundation license](licenses/backend/dotnet-foundation.txt) |
 | System.Diagnostics.DiagnosticSource 11.0.0 | MIT | [.NET source](https://github.com/dotnet/dotnet/tree/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f), identical [.NET Foundation license](licenses/backend/dotnet-foundation.txt) |

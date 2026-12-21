@@ -460,5 +460,23 @@
     "noPreview": "Vorschau nicht verfügbar",
     "select": "Bild auswählen",
     "noResults": "Keine passenden Bilder mit bestätigter Lizenz gefunden."
+  },
+  "apiKeys": {
+    "title": "Persönliche API-Schlüssel",
+    "description": "Schlüssel gewähren Zugriff auf deine persönlichen API-Daten und bleiben unabhängig von deinem Keycloak-Konto bis zum Ablauf oder Widerruf gültig.",
+    "reference": "API-Referenz",
+    "name": "Schlüsselname",
+    "expiry": "Ablauf (optional)",
+    "create": "Schlüssel anlegen",
+    "once": "Speichere diesen Schlüssel jetzt. Er kann später nicht erneut angezeigt werden.",
+    "secret": "Geheimer API-Schlüssel",
+    "dismiss": "Ich habe den Schlüssel gespeichert",
+    "empty": "Noch keine API-Schlüssel.",
+    "created": "Erstellt am {{date}}",
+    "revoked": "Widerrufen",
+    "expired": "Abgelaufen",
+    "expires": "Läuft ab am {{date}}",
+    "noExpiry": "Kein Ablaufdatum",
+    "revoke": "Widerrufen"
   }
 }

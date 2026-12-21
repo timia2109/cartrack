@@ -12,6 +12,7 @@ internal sealed class ApiAntiforgeryMiddleware(RequestDelegate next)
             !HttpMethods.IsOptions(method) && !HttpMethods.IsTrace(method);
 
         if (isWrite && context.Request.Path.StartsWithSegments("/api") &&
+            context.User.Identity is not { IsAuthenticated: true, AuthenticationType: CarTrackAuthenticationNames.ApiKey } &&
             context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is null)
         {
             try

@@ -10,7 +10,7 @@ internal static class AdminEndpoints
     {
         endpoints.MapGroup("/api/v1/admin")
             .RequireAuthorization(CarTrackAuthenticationNames.AdminPolicy)
-            .MapGet("/status", GetStatusAsync);
+            .MapGet("/status", GetStatusAsync).Produces<AdminStatus>();
     }
 
     private static async Task<IResult> GetStatusAsync(HttpContext context, HealthCheckService healthChecks,
@@ -25,6 +25,7 @@ internal static class AdminEndpoints
             ? versionParts[1] : null;
 
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new { Version = versionParts[0], Commit = commit, DatabaseStatus = report.Status.ToString() });
+        return Results.Ok(new AdminStatus(versionParts[0], commit, report.Status.ToString()));
     }
+    private sealed record AdminStatus(string Version, string? Commit, string DatabaseStatus);
 }

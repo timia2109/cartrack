@@ -1,12 +1,10 @@
 using CarTrack.Api.Authentication;
-using CarTrack.Application.Authentication;
 
 namespace CarTrack.Api.Endpoints;
 
 internal static class PrivateEndpointSupport
 {
-    public static Guid? GetUserId(HttpContext context) => context.Items[CarTrackCookieEvents.SessionAccessKey] is SessionAccess { User: { } user }
-        ? user.Id : null;
+    public static Guid? GetUserId(HttpContext context) => AuthenticatedAccount.GetUserId(context.User);
 
     public static IResult? ReadVersion(HttpContext context, string requiredCode, string invalidCode, out Guid version)
     {

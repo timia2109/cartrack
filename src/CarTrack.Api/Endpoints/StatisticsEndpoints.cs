@@ -13,8 +13,8 @@ internal static class StatisticsEndpoints
     {
         var group = endpoints.MapGroup("/api/v1/statistics").RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
         group.MapGet("", (HttpContext context, IPersonalStatisticsStore store, HistoryCalendar calendar, CancellationToken cancellationToken) =>
-            QueryAsync(new FilterInput(), context, store, calendar, cancellationToken));
-        group.MapPost("/query", QueryAsync);
+            QueryAsync(new FilterInput(), context, store, calendar, cancellationToken)).Produces<PersonalStatistics>();
+        group.MapPost("/query", QueryAsync).Produces<PersonalStatistics>().ProducesProblem(400);
     }
 
     private static async Task<IResult> QueryAsync(FilterInput input, HttpContext context, IPersonalStatisticsStore store, HistoryCalendar calendar,

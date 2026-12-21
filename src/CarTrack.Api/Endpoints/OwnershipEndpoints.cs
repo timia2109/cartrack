@@ -1,3 +1,4 @@
+using CarTrack.Api.Documentation;
 using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.History;
@@ -13,13 +14,13 @@ internal static class OwnershipEndpoints
     {
         var periods = endpoints.MapGroup("/api/v1/vehicles/{vehicleId:guid}/ownership-periods")
             .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        periods.MapGet("", GetPeriodsAsync);
-        periods.MapGet("/{id:guid}", GetPeriodAsync);
-        periods.MapPost("", CreatePeriodAsync);
-        periods.MapPut("/{id:guid}", UpdatePeriodAsync);
-        periods.MapGet("/{periodId:guid}/odometer-readings/{id:guid}", GetReadingAsync);
-        periods.MapPost("/{periodId:guid}/odometer-readings", CreateReadingAsync);
-        periods.MapPut("/{periodId:guid}/odometer-readings/{id:guid}", UpdateReadingAsync);
+        periods.MapGet("", GetPeriodsAsync).Produces<OwnershipPageResponse>().ProducesProblem(400).Produces(404);
+        periods.MapGet("/{id:guid}", GetPeriodAsync).WithVersionContract().Produces<OwnershipResponse>().Produces(404);
+        periods.MapPost("", CreatePeriodAsync).WithVersionContract().Produces<OwnershipResponse>(201).ProducesProblem(409).Produces(404);
+        periods.MapPut("/{id:guid}", UpdatePeriodAsync).WithVersionContract(requiresMatch: true).Produces<OwnershipResponse>().Produces(404);
+        periods.MapGet("/{periodId:guid}/odometer-readings/{id:guid}", GetReadingAsync).WithVersionContract().Produces<OdometerResponse>().Produces(404);
+        periods.MapPost("/{periodId:guid}/odometer-readings", CreateReadingAsync).WithVersionContract().Produces<OdometerResponse>(201).ProducesProblem(409).Produces(404);
+        periods.MapPut("/{periodId:guid}/odometer-readings/{id:guid}", UpdateReadingAsync).WithVersionContract(requiresMatch: true).Produces<OdometerResponse>().Produces(404);
     }
 
     private static async Task<IResult> GetPeriodsAsync(Guid vehicleId, HttpContext context, OwnershipService ownership,
@@ -36,7 +37,7 @@ internal static class OwnershipEndpoints
             return Results.NotFound();
         var today = calendar.Today;
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new { Page = pageNumber, Limit = pageSize, result.Total, Periods = result.Periods.Select(period => Detail(period, today, [])) });
+        return Results.Ok(new OwnershipPageResponse(pageNumber, pageSize, result.Total, result.Periods.Select(period => Detail(period, today, []))));
     }
 
     private static async Task<IResult> GetPeriodAsync(Guid vehicleId, Guid id, HttpContext context, OwnershipService ownership,
@@ -155,24 +156,24 @@ internal static class OwnershipEndpoints
         }
     }
 
-    private static object Detail(OwnershipDetails details, DateOnly today, IReadOnlyList<string> warnings)
+    private static OwnershipResponse Detail(OwnershipDetails details, DateOnly today, IReadOnlyList<string> warnings)
     {
         var period = details.Period;
         var mileage = OwnershipMileage.Calculate(period, details.Readings, today);
-        return new
-        {
-            period.Id, period.VehicleId, period.Version, From = HistoricalDateInput.From(period.From), Until = HistoricalDateInput.From(period.Until),
-            Status = period.IsCurrentOn(today) ? nameof(OwnershipStatus.Current) : nameof(OwnershipStatus.Ended), RecordedStatus = period.Status.ToString(),
-            Type = period.Type?.ToString(), period.OtherDescription, period.TransitionFromPeriodId, period.TransitionOn,
-            MileageKm = mileage.Kilometers, mileage.HasReversedReadings, Readings = details.Readings.Select(Reading), Warnings = warnings,
-        };
+        return new(period.Id, period.VehicleId, period.Version, HistoricalDateInput.From(period.From), HistoricalDateInput.From(period.Until),
+            period.IsCurrentOn(today) ? nameof(OwnershipStatus.Current) : nameof(OwnershipStatus.Ended), period.Status.ToString(),
+            period.Type?.ToString(), period.OtherDescription, period.TransitionFromPeriodId, period.TransitionOn, mileage.Kilometers,
+            mileage.HasReversedReadings, details.Readings.Select(Reading), warnings);
     }
 
-    private static object Reading(OdometerReading reading) => new
-    {
-        reading.Id, reading.OwnershipPeriodId, reading.Version, reading.Kilometers,
-        Kind = reading.Kind.ToString(), Date = HistoricalDateInput.From(reading.Date),
-    };
+    private static OdometerResponse Reading(OdometerReading reading) => new(reading.Id, reading.OwnershipPeriodId, reading.Version,
+        reading.Kilometers, reading.Kind.ToString(), HistoricalDateInput.From(reading.Date));
+
+    private sealed record OwnershipResponse(Guid Id, Guid VehicleId, Guid Version, HistoricalDateInput? From, HistoricalDateInput? Until,
+        string Status, string RecordedStatus, string? Type, string? OtherDescription, Guid? TransitionFromPeriodId, DateOnly? TransitionOn,
+        decimal? MileageKm, bool HasReversedReadings, IEnumerable<OdometerResponse> Readings, IReadOnlyList<string> Warnings);
+    private sealed record OdometerResponse(Guid Id, Guid OwnershipPeriodId, Guid Version, decimal Kilometers, string Kind, HistoricalDateInput? Date);
+    private sealed record OwnershipPageResponse(int Page, int Limit, long Total, IEnumerable<OwnershipResponse> Periods);
 
     private static T ParseEnum<T>(string text, string code) where T : struct, Enum =>
         Enum.GetNames<T>().Contains(text, StringComparer.Ordinal) && Enum.TryParse<T>(text, out var value)

@@ -460,5 +460,23 @@
     "noPreview": "Preview unavailable",
     "select": "Select image",
     "noResults": "No suitable images with a verified license were found."
+  },
+  "apiKeys": {
+    "title": "Personal API keys",
+    "description": "Keys grant access to your personal API data and stay valid independently of your Keycloak account until they expire or are revoked.",
+    "reference": "API reference",
+    "name": "Key name",
+    "expiry": "Expiry (optional)",
+    "create": "Create key",
+    "once": "Save this key now. It cannot be displayed again.",
+    "secret": "Secret API key",
+    "dismiss": "I have saved the key",
+    "empty": "No API keys yet.",
+    "created": "Created {{date}}",
+    "revoked": "Revoked",
+    "expired": "Expired",
+    "expires": "Expires {{date}}",
+    "noExpiry": "No expiry",
+    "revoke": "Revoke"
   }
 }

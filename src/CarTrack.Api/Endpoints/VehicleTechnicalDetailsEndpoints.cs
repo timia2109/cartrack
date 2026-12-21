@@ -1,3 +1,4 @@
+using CarTrack.Api.Documentation;
 using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Application.Vehicles;
@@ -11,9 +12,9 @@ internal static class VehicleTechnicalDetailsEndpoints
     public static void MapVehicleTechnicalDetailsEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/v1/vehicles/{id:guid}/technical-details").RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        group.MapGet("", GetAsync);
-        group.MapPost("", CreateAsync);
-        group.MapPut("", UpdateAsync);
+        group.MapGet("", GetAsync).WithVersionContract().Produces<TechnicalResponse>().Produces(404);
+        group.MapPost("", CreateAsync).WithVersionContract().Produces<TechnicalResponse>(201).ProducesProblem(409).Produces(404);
+        group.MapPut("", UpdateAsync).WithVersionContract(requiresMatch: true).Produces<TechnicalResponse>().ProducesProblem(409).Produces(404);
     }
 
     private static async Task<IResult> GetAsync(Guid id, HttpContext context, VehicleTechnicalDetailsService service, CancellationToken cancellationToken)
@@ -58,9 +59,11 @@ internal static class VehicleTechnicalDetailsEndpoints
     private static IResult Response(HttpContext context, VehicleTechnicalDetails details, bool created)
     {
         SetVersionHeaders(context, details.Version);
-        var response = new { details.VehicleId, details.Version, Profile = details.GetProfile() };
+        var response = new TechnicalResponse(details.VehicleId, details.Version, details.GetProfile());
         return created ? Results.Created($"/api/v1/vehicles/{details.VehicleId}/technical-details", response) : Results.Ok(response);
     }
+
+    private sealed record TechnicalResponse(Guid VehicleId, Guid Version, TechnicalProfile Profile);
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     private sealed record TechnicalInput

@@ -14,7 +14,7 @@ namespace CarTrack.Api.Endpoints;
 internal static class GlobalSearchEndpoints
 {
     public static void MapGlobalSearchEndpoints(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapPost("/api/v1/search", SearchAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+        endpoints.MapPost("/api/v1/search", SearchAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy).Produces<SearchResponse>().ProducesProblem(400);
 
     private static async Task<IResult> SearchAsync(SearchInput input, HttpContext context, IPrivateVehicleSearch privateSearch,
         ICatalogSearch catalog, IUserCatalogTypePreferences preferences, IMainVehicleImages images, CatalogSyncOptions options, HistoryCalendar calendar,
@@ -37,13 +37,16 @@ internal static class GlobalSearchEndpoints
             new CatalogSearchQuery(input.Text, null, null, null, catalogPage, limit), cancellationToken);
         var mainImages = await images.ReadAsync(userId, personal.Vehicles.Select(vehicle => vehicle.Id).ToArray(), cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new { Private = new { Page = privatePage, Limit = limit, personal.Total, Vehicles = personal.Vehicles.Select(vehicle => new
-            {
-                vehicle.Id, vehicle.ManufacturerName, vehicle.ModelName, vehicle.Nickname, vehicle.VehicleType, vehicle.BuildYear, vehicle.ModelYear, vehicle.Plate,
-                MainImageId = mainImages.TryGetValue(vehicle.Id, out var imageId) ? (Guid?)imageId : null,
-            }) },
-            Catalog = new { Page = catalogPage, Limit = limit, models.Total, models.Models } });
+        return Results.Ok(new SearchResponse(new PrivateSearchResponse(privatePage, limit, personal.Total, personal.Vehicles.Select(vehicle =>
+            new SearchVehicle(vehicle.Id, vehicle.ManufacturerName, vehicle.ModelName, vehicle.Nickname, vehicle.VehicleType, vehicle.BuildYear,
+                vehicle.ModelYear, vehicle.Plate, mainImages.TryGetValue(vehicle.Id, out var imageId) ? imageId : null))),
+            new CatalogEndpoints.CatalogSearchResponse(catalogPage, limit, models.Total, models.Models)));
     }
+
+    private sealed record SearchVehicle(Guid Id, string ManufacturerName, string ModelName, string? Nickname, string? VehicleType,
+        int? BuildYear, int? ModelYear, CurrentPlateSummary? Plate, Guid? MainImageId);
+    private sealed record PrivateSearchResponse(int Page, int Limit, long Total, IEnumerable<SearchVehicle> Vehicles);
+    private sealed record SearchResponse(PrivateSearchResponse Private, CatalogEndpoints.CatalogSearchResponse Catalog);
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     private sealed record SearchInput

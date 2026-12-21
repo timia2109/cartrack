@@ -18,18 +18,18 @@ internal static class AuthenticationEndpoints
     {
         var auth = endpoints.MapGroup("/auth");
         auth.MapGet("/login", () => Results.Challenge(new AuthenticationProperties { RedirectUri = "/" },
-            [CarTrackAuthenticationNames.Oidc])).AllowAnonymous();
-        auth.MapGet("/csrf", GetCsrfToken).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        auth.MapPost("/logout", LogoutAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        endpoints.MapGet("/api/v1/me", GetMe).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        endpoints.MapPatch("/api/v1/me/preferences", SetLanguageAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        endpoints.MapPatch("/api/v1/me/preferences/theme", SetThemeAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
+            [CarTrackAuthenticationNames.Oidc])).AllowAnonymous().Produces(302);
+        auth.MapGet("/csrf", GetCsrfToken).RequireAuthorization(CarTrackAuthenticationNames.BrowserPolicy).Produces<CsrfResponse>();
+        auth.MapPost("/logout", LogoutAsync).RequireAuthorization(CarTrackAuthenticationNames.BrowserPolicy).Produces(302).ProducesProblem(400);
+        endpoints.MapGet("/api/v1/me", GetMe).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy).Produces<CurrentUserResponse>();
+        endpoints.MapPatch("/api/v1/me/preferences", SetLanguageAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy).Produces(204).ProducesProblem(400);
+        endpoints.MapPatch("/api/v1/me/preferences/theme", SetThemeAsync).RequireAuthorization(CarTrackAuthenticationNames.UserPolicy).Produces(204).ProducesProblem(400);
     }
 
     private static async Task<IResult> SetLanguageAsync(HttpContext context, ChangeLanguageRequest request,
         IUserPreferences preferences, CancellationToken cancellationToken)
     {
-        if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
+        if (AuthenticatedAccount.GetUser(context) is not { } user)
             return Results.Unauthorized();
 
         if (!CarTrackUser.IsSupportedLanguage(request.Language))
@@ -44,7 +44,7 @@ internal static class AuthenticationEndpoints
     private static async Task<IResult> SetThemeAsync(HttpContext context, ChangeThemeRequest request,
         IUserPreferences preferences, CancellationToken cancellationToken)
     {
-        if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
+        if (AuthenticatedAccount.GetUser(context) is not { } user)
             return Results.Unauthorized();
 
         if (!Enum.GetNames<UserTheme>().Contains(request.Theme, StringComparer.Ordinal) ||
@@ -59,27 +59,19 @@ internal static class AuthenticationEndpoints
 
     private static IResult GetMe(HttpContext context, IOptions<CarTrackSessionOptions> options, HistoryCalendar calendar)
     {
-        if (context.Items[CarTrackCookieEvents.SessionAccessKey] is not SessionAccess { User: { } user })
+        if (AuthenticatedAccount.GetUser(context) is not { } user)
             return Results.Unauthorized();
 
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new
-        {
-            user.Id,
-            user.DisplayName,
-            user.Language,
-            Theme = user.Theme.ToString(),
-            user.DefaultPlateCountryCode,
-            Today = calendar.Today,
-            IsAdmin = context.User.IsInRole(options.Value.AdminRole),
-        });
+        return Results.Ok(new CurrentUserResponse(user.Id, user.DisplayName, user.Language, user.Theme.ToString(),
+            user.DefaultPlateCountryCode, calendar.Today, context.User.IsInRole(options.Value.AdminRole)));
     }
 
     private static IResult GetCsrfToken(HttpContext context, IAntiforgery antiforgery)
     {
         var token = antiforgery.GetAndStoreTokens(context);
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new { token.RequestToken });
+        return Results.Ok(new CsrfResponse(token.RequestToken));
     }
 
     private static async Task<IResult> LogoutAsync(HttpContext context, IAntiforgery antiforgery,
@@ -102,6 +94,9 @@ internal static class AuthenticationEndpoints
         return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" },
             [CarTrackAuthenticationNames.Cookie, CarTrackAuthenticationNames.Oidc]);
     }
+
+    private sealed record CurrentUserResponse(Guid Id, string? DisplayName, string? Language, string Theme, string? DefaultPlateCountryCode, DateOnly Today, bool IsAdmin);
+    private sealed record CsrfResponse(string? RequestToken);
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     private sealed record ChangeThemeRequest

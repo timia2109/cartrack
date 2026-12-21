@@ -1,3 +1,4 @@
+using CarTrack.Api.Documentation;
 using CarTrack.Api.Authentication;
 using CarTrack.Application.Images;
 using Microsoft.AspNetCore.Http.Features;
@@ -10,11 +11,11 @@ internal static class VehicleImageEndpoints
     public static void MapVehicleImageEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/v1/vehicles/{id:guid}/images").RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        group.MapGet("", GetAsync);
-        group.MapGet("/{imageId:guid}/content", ContentAsync);
-        group.MapPost("/upload", UploadAsync);
-        group.MapPut("/{imageId:guid}/primary", PrimaryAsync);
-        group.MapDelete("/{imageId:guid}", RemoveAsync);
+        group.MapGet("", GetAsync).Produces<VehicleImageGallery>().Produces(404);
+        group.MapGet("/{imageId:guid}/content", ContentAsync).Produces<byte[]>(200, "image/webp").Produces(404);
+        group.MapPost("/upload", UploadAsync).WithVersionContract().Accepts<Stream>("application/octet-stream", "image/jpeg", "image/png", "image/webp", "image/heic").Produces<VehicleImageInfo>(201).ProducesProblem(413).ProducesProblem(415).Produces(404);
+        group.MapPut("/{imageId:guid}/primary", PrimaryAsync).WithVersionContract(requiresMatch: true).Produces<VehicleImageInfo>().ProducesProblem(409).Produces(404);
+        group.MapDelete("/{imageId:guid}", RemoveAsync).WithVersionContract(requiresMatch: true, returnsTag: false).Produces(204).ProducesProblem(409).Produces(404);
     }
 
     private static async Task<IResult> GetAsync(Guid id, HttpContext context, VehicleImageService service, CancellationToken cancellationToken)

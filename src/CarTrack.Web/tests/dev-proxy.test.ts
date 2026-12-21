@@ -4,6 +4,8 @@ import { createDevProxy, isBackendPath, parseLoopbackOrigin } from "../dev-proxy
 test("limits the development proxy to backend paths and loopback origins", () => {
   expect(isBackendPath("/api/v1/vehicles")).toBe(true);
   expect(isBackendPath("/api")).toBe(true);
+  expect(isBackendPath("/openapi/v1.json")).toBe(true);
+  expect(isBackendPath("/scalar/v1")).toBe(true);
   expect(isBackendPath("/signin-oidc")).toBe(true);
   expect(isBackendPath("/api-like-ui-route")).toBe(false);
   expect(isBackendPath("/garage")).toBe(false);

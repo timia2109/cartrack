@@ -1,3 +1,4 @@
+using CarTrack.Api.Documentation;
 using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.History;
@@ -13,10 +14,10 @@ internal static class DrivingEventEndpoints
     {
         var entries = endpoints.MapGroup("/api/v1/vehicles/{vehicleId:guid}/driving-events")
             .RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        entries.MapGet("", GetEntriesAsync);
-        entries.MapGet("/{id:guid}", GetEntryAsync);
-        entries.MapPost("", CreateEntryAsync);
-        entries.MapPut("/{id:guid}", UpdateEntryAsync);
+        entries.MapGet("", GetEntriesAsync).Produces<DrivingEventPageResponse>().ProducesProblem(400).Produces(404);
+        entries.MapGet("/{id:guid}", GetEntryAsync).WithVersionContract().Produces<DrivingEventResponse>().Produces(404);
+        entries.MapPost("", CreateEntryAsync).WithVersionContract().Produces<DrivingEventResponse>(201).ProducesProblem(409).Produces(404);
+        entries.MapPut("/{id:guid}", UpdateEntryAsync).WithVersionContract(requiresMatch: true).Produces<DrivingEventResponse>().Produces(404);
     }
 
     private static async Task<IResult> GetEntriesAsync(Guid vehicleId, HttpContext context, DrivingEventService entries,
@@ -32,7 +33,7 @@ internal static class DrivingEventEndpoints
         if (result is null)
             return Results.NotFound();
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new { Page = pageNumber, Limit = pageSize, result.Total, Events = result.Events.Select(entry => Detail(DrivingEventService.Result(entry))) });
+        return Results.Ok(new DrivingEventPageResponse(pageNumber, pageSize, result.Total, result.Events.Select(entry => Detail(DrivingEventService.Result(entry)))));
     }
 
     private static async Task<IResult> GetEntryAsync(Guid vehicleId, Guid id, HttpContext context, DrivingEventService entries,
@@ -103,17 +104,18 @@ internal static class DrivingEventEndpoints
         }
     }
 
-    private static object Detail(DrivingEventWriteResult result)
+    private static DrivingEventResponse Detail(DrivingEventWriteResult result)
     {
         var entry = result.Event;
-        return new
-        {
-            entry.Id, entry.VehicleId, entry.Version, Date = HistoricalDateInput.From(entry.Date), EndDate = HistoricalDateInput.From(entry.EndDate),
-            entry.StartOdometerKm, entry.EndOdometerKm, entry.ManualDistanceKm, DistanceKm = entry.Distance.Kilometers,
-            UsageType = entry.UsageType?.ToString(), entry.OtherUsageDescription, entry.Notes, entry.CreatedAt, entry.UpdatedAt,
-            result.Warnings,
-        };
+        return new(entry.Id, entry.VehicleId, entry.Version, HistoricalDateInput.From(entry.Date), HistoricalDateInput.From(entry.EndDate),
+            entry.StartOdometerKm, entry.EndOdometerKm, entry.ManualDistanceKm, entry.Distance.Kilometers, entry.UsageType?.ToString(),
+            entry.OtherUsageDescription, entry.Notes, entry.CreatedAt, entry.UpdatedAt, result.Warnings);
     }
+
+    private sealed record DrivingEventResponse(Guid Id, Guid VehicleId, Guid Version, HistoricalDateInput? Date, HistoricalDateInput? EndDate,
+        decimal? StartOdometerKm, decimal? EndOdometerKm, decimal? ManualDistanceKm, decimal? DistanceKm, string? UsageType,
+        string? OtherUsageDescription, string? Notes, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, IReadOnlyList<string> Warnings);
+    private sealed record DrivingEventPageResponse(int Page, int Limit, long Total, IEnumerable<DrivingEventResponse> Events);
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     internal sealed record DrivingEventInput

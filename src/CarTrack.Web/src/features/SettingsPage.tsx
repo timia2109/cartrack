@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useApi, useSession } from "../api";
 import { CatalogTypePreferencesPanel } from "../CatalogTypePreferencesPanel";
 import { CatalogSearchPanel } from "../CatalogSearchPanel";
+import { ApiKeysPanel } from "./ApiKeysPanel";
 import { CountrySelect } from "../components/CountrySelect";
 import { ErrorNotice, PageTitle } from "../components/Shared";
 
@@ -23,6 +24,7 @@ export function SettingsPage({ theme, catalogRefresh, typeRefresh, onTypesChange
       <div className="flex gap-3 flex-wrap items-end"><div className="w-full sm:w-80"><CountrySelect value={country} onChange={setCountry} allowDefault/></div><button type="button" className="btn btn-primary" disabled={!csrfToken || save.isPending || country === (user.defaultPlateCountryCode ?? "")} onClick={() => save.mutate(country)}>{t("save")}</button></div>
       {save.isError && <ErrorNotice error={save.error}/>}
     </section>
+    <ApiKeysPanel/>
     <CatalogTypePreferencesPanel csrfToken={csrfToken} refreshKey={catalogRefresh} onChanged={onTypesChanged}/>
     <CatalogSearchPanel refreshKey={catalogRefresh + typeRefresh}/>
   </>;

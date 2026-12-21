@@ -59,6 +59,14 @@ psql --set ON_ERROR_STOP=1 --dbname "$RESTORE_DB" \
   --command 'DELETE FROM public."UserSessions";'
 ```
 
+Persönliche API-Schlüssel werden als Prüfwerte mit Gültigkeitsmetadaten gesichert. Nach einer Wiederherstellung aus einer älteren Sicherung können zwischenzeitlich widerrufene Schlüssel wieder vorhanden sein. Auf der isolierten wiederhergestellten Datenbank alle wiederhergestellten API-Schlüssel vor der Freigabe widerrufen, wenn die Tabelle in der wiederhergestellten Schemaversion existiert:
+
+```sh
+psql -d "$RESTORE_DB" --command 'UPDATE public."PersonalApiKeys" SET "RevokedAt" = now() WHERE "RevokedAt" IS NULL;'
+```
+
+Benutzer erzeugen nach der Wiederherstellung neue Schlüssel in den Einstellungen. Diese Wiederherstellungsregel gilt unabhängig von der normalen Gültigkeit der Schlüssel bei Keycloak-Abmeldung oder Kontoentzug.
+
 Vor Freigabe den richtigen Zielnamen und die erfolgreich abgeschlossene Wiederherstellung prüfen. Die Sitzungsinvalidierung muss vor dem ersten Start der wiederhergestellten Instanz erfolgen. CarTrack mit der zur Sicherung passenden Anwendungsversion und dem Connection String der wiederhergestellten Datenbank starten, Readiness und erhaltene Daten prüfen und eine erneute Anmeldung verlangen. Auch bei einem Rollback auf diese Weise in eine neue Datenbank wiederherstellen und die passende Anwendungsversion verwenden. Die gesicherte Ausgangsdatenbank bleibt bis zur erfolgreichen Prüfung verfügbar.
 
 ## Lokale Vorschau vor dem Commit (ab Etappe 1 verfügbar)

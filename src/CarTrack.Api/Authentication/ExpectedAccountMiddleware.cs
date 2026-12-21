@@ -1,5 +1,3 @@
-using CarTrack.Application.Authentication;
-
 namespace CarTrack.Api.Authentication;
 
 // A mounted SPA binds requests to the account that supplied its in-memory state.
@@ -10,8 +8,8 @@ internal sealed class ExpectedAccountMiddleware(RequestDelegate next)
     {
         if (context.Request.Path.StartsWithSegments("/api/v1") && context.Request.Headers.TryGetValue("X-CarTrack-User", out var expected))
         {
-            var actual = context.Items[CarTrackCookieEvents.SessionAccessKey] as SessionAccess;
-            if (expected.Count != 1 || !Guid.TryParseExact(expected[0], "D", out var id) || actual?.User?.Id != id)
+            var actual = AuthenticatedAccount.GetUserId(context.User);
+            if (expected.Count != 1 || !Guid.TryParseExact(expected[0], "D", out var id) || actual != id)
             {
                 context.Response.Headers.CacheControl = "no-store";
                 await Results.Problem(statusCode: StatusCodes.Status401Unauthorized,

@@ -1,3 +1,4 @@
+using CarTrack.Api.Documentation;
 using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.History;
@@ -15,8 +16,8 @@ internal static class RecycleRestorationEndpoints
     public static void MapRecycleRestorationEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/v1/recycle-bin/{vehicleId:guid}/{kind}/{id:guid}").RequireAuthorization(CarTrackAuthenticationNames.UserPolicy);
-        group.MapGet("", DetailsAsync);
-        group.MapPost("/restore", RestoreAsync);
+        group.MapGet("", DetailsAsync).WithVersionContract().Produces<RestorationDetailsResponse>().Produces(404);
+        group.MapPost("/restore", RestoreAsync).WithVersionContract(requiresMatch: true, returnsTag: false).Produces<RestorationResponse>().Produces(404);
     }
 
     private static async Task<IResult> DetailsAsync(Guid vehicleId, string kind, Guid id, HttpContext context, IRecycleBinStore store,
@@ -35,15 +36,11 @@ internal static class RecycleRestorationEndpoints
             .ToDictionary(plate => plate.Id);
         var blocked = graph.DeletedParent(target);
         SetVersionHeaders(context, target.Entry.Version);
-        return Results.Ok(new
-        {
-            VehicleId = vehicleId, Id = id, Kind = kind, target.Entry.Version, BlockedByKind = blocked?.Kind.ToString(), BlockedById = blocked?.Entry.Id,
-            graph.Vehicle.ManufacturerName, graph.Vehicle.ModelName, graph.Vehicle.Nickname,
-            Records = selected.Select(node => Record(node, plates)),
-        });
+        return Results.Ok(new RestorationDetailsResponse(vehicleId, id, kind, target.Entry.Version, blocked?.Kind.ToString(), blocked?.Entry.Id,
+            graph.Vehicle.ManufacturerName, graph.Vehicle.ModelName, graph.Vehicle.Nickname, selected.Select(node => Record(node, plates))));
     }
 
-    private static object Record(RecycleNode node, IReadOnlyDictionary<Guid, LicensePlate> plates)
+    private static RestorationRecord Record(RecycleNode node, IReadOnlyDictionary<Guid, LicensePlate> plates)
     {
         object profile = node.Entry switch
         {
@@ -67,8 +64,13 @@ internal static class RecycleRestorationEndpoints
             PlateObservation observation => new { Plate = PlateEndpoints.Plate(plates[observation.LicensePlateId]) },
             _ => throw new InvalidOperationException("Unknown recycle bin record."),
         };
-        return new { node.Entry.Id, Kind = node.Kind.ToString(), node.ParentId, Profile = profile };
+        return new(node.Entry.Id, node.Kind.ToString(), node.ParentId, profile);
     }
+
+    private sealed record RestorationDetailsResponse(Guid VehicleId, Guid Id, string Kind, Guid Version, string? BlockedByKind, Guid? BlockedById,
+        string ManufacturerName, string ModelName, string? Nickname, IEnumerable<RestorationRecord> Records);
+    private sealed record RestorationRecord(Guid Id, string Kind, Guid? ParentId, object Profile);
+    private sealed record RestorationResponse(bool Restored, IReadOnlyList<string> Warnings);
 
     private static async Task<IResult> RestoreAsync(Guid vehicleId, string kind, Guid id, RestoreInput input, HttpContext context,
         RecycleRestorationService restoration, CancellationToken cancellationToken)
@@ -95,7 +97,7 @@ internal static class RecycleRestorationEndpoints
             if (result is null)
                 return Results.NotFound();
             context.Response.Headers.CacheControl = "no-store";
-            return result.Restored ? Results.Ok(new { result.Restored, result.Warnings }) : Results.Problem(statusCode: 409,
+            return result.Restored ? Results.Ok(new RestorationResponse(result.Restored, result.Warnings)) : Results.Problem(statusCode: 409,
                 extensions: new Dictionary<string, object?> { ["code"] = "restore_conflict", ["conflicts"] = result.Conflicts.Select(conflict => new
                 {
                     Kind = conflict.Kind.ToString(), conflict.Id, conflict.Code, conflict.ConflictingId, ConflictingKind = conflict.ConflictingKind?.ToString(),

@@ -1940,6 +1940,48 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Infrastructure.Persistence.Authentication.PersonalApiKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SecretHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SecretHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PersonalApiKeys", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_PersonalApiKeys_Expiry", "\"ExpiresAt\" IS NULL OR \"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_PersonalApiKeys_Name", "length(trim(\"Name\")) > 0");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Infrastructure.Persistence.Authentication.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2435,6 +2477,17 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("CarTrack.Domain.Vehicles.Vehicle", "Id", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Infrastructure.Persistence.Authentication.PersonalApiKey", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Users.CarTrackUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("CarTrack.Infrastructure.Persistence.Authentication.UserSession", b =>

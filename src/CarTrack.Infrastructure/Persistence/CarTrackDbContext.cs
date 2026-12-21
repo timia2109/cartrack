@@ -51,6 +51,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     public DbSet<CatalogProviderState> CatalogProviderStates => Set<CatalogProviderState>();
     public DbSet<CatalogSyncRun> CatalogSyncRuns => Set<CatalogSyncRun>();
     internal DbSet<UserSession> UserSessions => Set<UserSession>();
+    internal DbSet<PersonalApiKey> PersonalApiKeys => Set<PersonalApiKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -59,6 +60,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
         modelBuilder.ApplyConfiguration(new CarTrackUserConfiguration());
         modelBuilder.ApplyConfiguration(new UserCatalogVehicleTypePreferenceConfiguration());
         modelBuilder.ApplyConfiguration(new UserSessionConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonalApiKeyConfiguration());
         CatalogConfiguration.Configure(modelBuilder);
         modelBuilder.ApplyConfiguration(new VehicleConfiguration());
         modelBuilder.ApplyConfiguration(new VehicleTechnicalDetailsConfiguration());

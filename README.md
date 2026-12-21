@@ -138,7 +138,17 @@ The application needs only its internal HTTP port (8080 by default), with HTTPS 
 | `VehicleImages__WikimediaContact` | Public operator contact address or website; enables optional Wikimedia search |
 | `Telemetry__OtlpMetricsEndpoint` | Optional OTLP/HTTP metrics destination |
 
-Back up the PostgreSQL database before upgrading. It contains the private records, image data, catalog, and authentication key material. Protect backups, verify restoration against a separate database, and invalidate restored sessions before serving traffic. For additional configuration, operational procedures, and rollback instructions, see the [deployment guide](docs/DELIVERY.md).
+Back up the PostgreSQL database before upgrading. It contains the private records, image data, catalog, and authentication key material. Protect backups, verify restoration against a separate database, and invalidate restored sessions and revoke restored API keys before serving traffic. For additional configuration, operational procedures, and rollback instructions, see the [deployment guide](docs/DELIVERY.md).
+
+## Personal API
+
+Open the API reference at `/scalar` or download the OpenAPI definition at `/openapi/v1.json` on your installation. Both routes are publicly accessible. Sign in to CarTrack and create a personal API key in Settings. Copy the secret when it is first displayed, and send it as a Bearer credential for personal operations:
+
+```sh
+curl -H "Authorization: Bearer ${CARTRACK_API_KEY}" https://cartrack.example.invalid/api/v1/me
+```
+
+API keys remain valid independently of Keycloak sessions and account status until revoked or expired. Administrative functions and API key management require a regular browser session. Browser session writes also require a CSRF token from `/auth/csrf`. Scalar uses the locally hosted API definition and does not persist entered authentication credentials.
 
 ## Development
 
