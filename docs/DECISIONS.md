@@ -1,6 +1,6 @@
 # Entscheidungen und offene Fragen
 
-Stand 20.12.2026. Nutzerentscheidungen sind verbindlich. Seit der Delegation durch den Betreiber am 18.12.2026 werden eigenständig getroffene Umsetzungsentscheidungen mit Datum, Begründung und Prüfnachweis in IMPLEMENTATION-DECISIONS.md dokumentiert und dem Betreiber zur Abnahme vorgelegt.
+Stand 21.12.2026. Nutzerentscheidungen sind verbindlich. Seit der Delegation durch den Betreiber am 18.12.2026 werden eigenständig getroffene Umsetzungsentscheidungen mit Datum, Begründung und Prüfnachweis in IMPLEMENTATION-DECISIONS.md dokumentiert und dem Betreiber zur Abnahme vorgelegt.
 
 ## Festgelegt durch Nutzer / Gespräch
 
@@ -128,6 +128,23 @@ Stand 20.12.2026. Nutzerentscheidungen sind verbindlich. Seit der Delegation dur
 
 - 19.12.2026 – Betreiberabnahme des MVP und der delegierten Umsetzungsentscheidungen ausdrücklich bestätigt.
 - 20.12.2026 – Betreiber beauftragt die Behebung des ersten fehlgeschlagenen GitHub-CI-Laufs und die Veröffentlichung des ersten CarTrack-Images. Die abgenommene MVP-Version wird wie am 17.12.2026 vereinbart als `v1.0.0` über den geprüften CI-/Release-Prozess freigegeben.
+
+## Bestätigte Erweiterungen nach Version 1.0
+
+Die folgenden Nutzerentscheidungen sind in [POST-MVP.md](POST-MVP.md) fachlich ausgearbeitet. Sie erweitern die früheren Entscheidungen für die geplanten Funktionen.
+
+- 21.12.2026 – Dashboard-Kennzeichen zeitlich passend anzeigen. Bei aktuellen Fahrzeugen gilt das aktuelle Kennzeichen, bei historischen Fahrten das damals bekannte Kennzeichen. So bleibt die Anzeige auch nach einem Kennzeichenwechsel historisch konsistent.
+- 21.12.2026 – Persönliche API-Schlüssel vollständig für persönliche API-Funktionen zulassen, einschließlich berechtigter Zugriffe auf geteilte Fahrzeuge. Technische Administration und Schlüsselverwaltung erfordern eine reguläre Browser-Anmeldung. Automatisierungen können damit alle persönlichen Fahrzeugfunktionen nutzen, ohne eigene Schlüssel zu erzeugen.
+- 21.12.2026 – Mehrere benannte Schlüssel mit optionalem Ablaufdatum im Benutzerprofil verwalten, Wert bei Erstellung einmal anzeigen und einzeln widerrufen. Auf diese Weise können auch dauerhafte Automatisierungen eingerichtet werden.
+- 21.12.2026 – API-Schlüssel ausschließlich in CarTrack verwalten und unabhängig von Keycloak authentifizieren. Keine zusätzliche Offline-Autorisierung und kein Keycloak-Dienstkonto. Administratoren dürfen fremde Schlüssel nicht widerrufen. Die erklärte Konsequenz ist, dass ein gültiger Schlüssel bei einem Konto- oder Rollenentzug in Keycloak bis zu seinem eigenen Ablauf oder persönlichen Widerruf weiter gültig bleibt. Damit verbleibt die Schlüsselverwaltung vollständig beim jeweiligen Benutzer.
+- 21.12.2026 – Aktuellen Fahrzeugkilometerstand über eine einfache API lesen und aktualisieren. Jede neue Aktualisierung ergänzt die Historie, damit der bisherige Verlauf für Auswertungen erhalten bleibt.
+- 21.12.2026 – Exportiert und importiert werden Fahrzeugprofile mit technischen Daten und Bildern. FIN und Kennzeichen sind jeweils optional exportierbar. Persönliche Historie, Spitzname und Notizen bleiben privat. Alle Mitbesitzer dürfen das gemeinsame Profil exportieren. Der Export soll als installationsübergreifend portable Fahrzeugdatei dienen.
+- 21.12.2026 – Fahrzeugimport legt ausschließlich ein neues Fahrzeug an und bricht bei einem Konflikt ab. Vorhandene Profildaten werden dadurch nicht überschrieben.
+- 21.12.2026 – Beim gemeinsamen Besitz verwenden gleichberechtigte Mitbesitzer dasselbe physische Fahrzeugprofil mit gemeinsamen Kennzeichen, Kilometerständen und technischen Daten. Die Annahme der Einladung ist erforderlich. Persönliche Notizen und Spitzname bleiben je Benutzer individuell. Die gemeinsame Fahrzeugchronik zeigt die Fahrten mit Fahrerzuordnung, während die persönliche Statistik eigene Fahrten berücksichtigt.
+- 21.12.2026 – Jeder Mitbesitzer kann nur den eigenen Besitz beenden. Ehemalige Besitzer behalten ihren historischen Fahrzeugstand und ihre persönliche Historie. Erst der letzte Besitzer darf das Fahrzeug regulär löschen. So beeinträchtigt eine individuelle Besitzänderung die Historie anderer Benutzer nicht.
+- 21.12.2026 – Ein einzeln geteiltes Fahrereignis wird vom zugeordneten Fahrer bestätigt, seiner persönlichen Historie zugerechnet und anschließend ausschließlich durch ihn bearbeitet. Der Einladende sieht die Fahrt im Fahrzeugdetail. Der Fahrer erhält den Fahrzeugstand zum Fahrtzeitpunkt, ohne laufende Freigabe. Die Bestätigung schützt die persönliche Historie und die zeitpunktbezogene Kopie bewahrt den historischen Bezug.
+- 21.12.2026 – Bereits in CarTrack bekannte Benutzer werden bei beiden Freigabearten über eine Benutzersuche ausgewählt. Dadurch ist kein separater Austausch von Freigabecodes erforderlich.
+- 21.12.2026 – EEA als erste zusätzliche offene Quelle für technische Fahrzeugvarianten prüfen und bei belegter Machbarkeit integrieren. MeterApp enthält im geprüften Referenzstand keine strukturierten Motordaten. Bei abweichenden bereits gepflegten Werten je Feld eine Auswahl anbieten. Die technischen Angaben bleiben nachvollziehbar und unter Kontrolle des Benutzers. Abfrage, tatsächliches Datenformat und Importumfang der EEA sind vor Umsetzung noch zu verifizieren. Bei einem negativen Ergebnis die Anbieterwahl erneut abstimmen.
 
 ## Delegierte Umsetzungsentscheidungen
 

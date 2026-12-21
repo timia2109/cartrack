@@ -1,5 +1,7 @@
 # Fachliche Spezifikation
 
+Dieses Dokument beschreibt den freigegebenen MVP. Die am 21.12.2026 bestätigten, noch umzusetzenden [Erweiterungen nach Version 1.0](POST-MVP.md) präzisieren den zukünftigen Umfang und die Änderungen an den Zugriffs- und Besitzregeln.
+
 ## Ziel und Grenzen
 CarTrack dokumentiert die persönliche Geschichte tatsächlich gefahrener und besessener Autos, kein Fahrtenbuch. Keine GPS-Aufzeichnung, keine Aufzeichnung von Routen, keine Pflicht zur Erfassung täglicher Fahrten eigener Autos. Mehrere Benutzer mit privaten, getrennten Daten; gemeinsamer öffentlicher Modellkatalog innerhalb der Installation. Die erste Version benötigt keine kostenpflichtige Fahrzeug-API.
 
@@ -230,3 +232,5 @@ Auf dem Smartphone bietet die untere Navigationsleiste Dashboard, Garage, Schnel
 Persönlicher Datenexport und Kontolöschung sind für das MVP zurückgestellt. Einzelne Fahrzeuge und Historieneinträge lassen sich weiterhin über den persönlichen Papierkorb löschen. Die Sicherung und Wiederherstellung der PostgreSQL-Datenbank bleibt davon unberührt.
 
 Import persönlicher Daten, FIN-Decoder, PWA und weitere Datenanbieter: Vorschläge, Umfang vor Implementierung klären. FIN lokal speichern gehört zum MVP; automatische FIN-Decodierung nicht. Keine globale Fahrzeugdatenbank aus privaten FINs oder Kennzeichen aufbauen.
+
+Nach der MVP-Freigabe wurden der profilbezogene Fahrzeugexport und -import sowie die zusätzliche technische Katalogquelle EEA bestätigt. Die [Erweiterungsspezifikation](POST-MVP.md) enthält ihren begrenzten Umfang und die Abnahmekriterien. Ein vollständiger persönlicher Datenexport einschließlich Historie bleibt zurückgestellt.

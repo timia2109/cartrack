@@ -1,5 +1,7 @@
 # Softwarearchitektur
 
+Der aktuelle Stand beschreibt die MVP-Architektur. Der [technische Entwurf der Erweiterungen nach Version 1.0](POST-MVP.md#technischer-entwurf-vorschlag) sieht zusätzlich lokale API-Schlüssel, explizite Fahrzeugfreigaben, einen portablen Profilimport und einen weiteren Katalogadapter vor. Die folgenden Architekturvorgaben zum gemeinsamen Host, zur Datenbank und zur Browser-Anmeldung gelten weiterhin.
+
 ## Verbindlicher Rahmen
 Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL 16 ohne Extensions, ein EF Core DbContext-Typ, gemeinsame Migrationen. Der Host wendet ausstehende EF-Core-Migrationen beim Start selbst an. Erst nach erfolgreicher Schemaprüfung bzw. Migration wird die Anwendung bereit und darf der Katalogimport starten. Der Importer ist ein registrierter Hosted Service (`BackgroundService`), kein separater Prozess. Die SPA wird in Produktion von demselben Host unter derselben Origin ausgeliefert. Keycloak ist extern. Keine Pflicht zu Redis, Broker oder S3. Das MVP verwendet weder in der Entwicklung noch im Betrieb .NET Aspire.
 

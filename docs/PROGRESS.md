@@ -1068,3 +1068,10 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - Im neuen `main`-CI-Lauf 50619758713 traten im nativen Docker-Build zwei weitere Bun-Test-Timeouts auf. Die SPA-Tests erhalten deshalb ein einheitliches 30-Sekunden-Limit und DOM-Abfragen bis zu fünf Sekunden. Die beiden betroffenen Admin-Tests verwenden gezielte Bereichsabfragen und warten auf tatsächliche DOM-Entfernung beziehungsweise die abgeschlossene React-Aktion. Alle bisherigen fachlichen Prüfungen bleiben enthalten.
 - Lokaler Typecheck, alle 33 Bun-Tests und Produktionsbuild bestanden. Der Proxytest benötigt lokale Loopback-Portbindung und wurde deshalb einmal außerhalb der Sandbox wiederholt. Beide Docker-Frontend-Stages einschließlich ARM64 und emuliertem AMD64 liefen mit 33 erfolgreichen Tests und Produktionsbuild durch; die abschließend ergänzte direkte Abwesenheitsprüfung im Admin-Test bestand separat.
 - Commit: `fix: stabilize frontend checks during container builds`
+
+## 21.12.2026 — Erweiterungen nach Version 1.0 spezifiziert
+- Betreiber hat die fachlichen Anforderungen für zeitlich passende Dashboard-Kennzeichen, persönliche API-Schlüssel und Kilometerstands-API, portablen Fahrzeugprofilimport/-export, gemeinsamen Fahrzeugbesitz und einzeln geteilte Fahrten bestätigt.
+- Als erste zusätzliche technische Katalogquelle ist die EEA vorgesehen. Die Entscheidung setzt eine Machbarkeitsprüfung der tatsächlichen Abfrage und des effizienten Variantenimports voraus. Der Endpunktabruf wurde in der Spezifikationsrecherche noch nicht bestätigt.
+- Anforderungen, technische Entwurfsvorschläge und Abnahmekriterien in [POST-MVP.md](POST-MVP.md) festgeschrieben. Nutzerentscheidungen im Entscheidungslog ergänzt und bestehende Dokumentation mit dem zukünftigen Umfang verknüpft. Die Funktionen sind noch nicht implementiert. Die Umsetzungsplanung steht aus.
+- Dokumentationsdiff, Verweise auf die Erweiterungsspezifikation einschließlich Anker und hinzugefügte Inhalte auf versehentliche Geheimnisse geprüft. Nur Markdown-Dateien geändert.
+- Commit: `chore: document post-release requirements`

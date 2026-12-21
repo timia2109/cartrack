@@ -43,3 +43,7 @@ Vor Freigabe mit einem echten Keycloak prüfen, dass Rollenentzug und Kontodeakt
 
 ## MVP-Freigabe
 Sämtliche Abnahmekriterien in PRODUCT.md und CATALOG-SYNC.md erfüllt; Installation aus sauberer Umgebung dokumentiert und getestet. Isolation, Backup/Restore und Startmigration geprüft. Optionale Funktionen klar als nicht implementiert/disabled kennzeichnen. Veröffentlichung nur nach expliziter Freigabe.
+
+## Erweiterungen nach Version 1.0
+
+Die [fachliche Spezifikation nach dem MVP](POST-MVP.md) mit technischem Entwurf und Abnahmekriterien ist seit dem 21.12.2026 bestätigt. Die Umsetzung in Etappen ist noch zu planen. Für die zusätzliche EEA-Katalogquelle ist zunächst die dokumentierte Machbarkeitsprüfung erforderlich. Die anderen Erweiterungen können unabhängig von dieser Prüfung geplant werden.
