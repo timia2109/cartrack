@@ -11,6 +11,7 @@ using CarTrack.Domain.Users;
 using CarTrack.Domain.Vehicles;
 using CarTrack.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -23,9 +24,11 @@ public sealed class SharedVehicleProjectionTests(PostgresFixture postgres) : ICl
     [Fact]
     public async Task SharedMembersUpdateCommonResourcesAndDepartWithAnIndependentSnapshot()
     {
-        await using var host = CarTrackTestHost.Create(await postgres.CreateDatabaseAsync(Token));
-        using var client = host.CreateClient();
         var now = DateTimeOffset.UtcNow;
+        var clock = new AdvanceableClock(now);
+        await using var host = CarTrackTestHost.Create(await postgres.CreateDatabaseAsync(Token))
+            .WithWebHostBuilder(builder => builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock)));
+        using var client = host.CreateClient();
         await using var seed = host.Services.CreateAsyncScope();
         var db = seed.ServiceProvider.GetRequiredService<CarTrackDbContext>();
         var first = CarTrackUser.Create("https://example.invalid", "fixture-a", "Example first", now);
@@ -137,12 +140,51 @@ public sealed class SharedVehicleProjectionTests(PostgresFixture postgres) : ICl
             Assert.True(await purge.PurgeAsync(first.Id, original.Id, deleted.Kind, deleted.Id, purgePreview.Version, Token));
             Assert.Empty((await recycle.ReadAsync(second.Id, 0, 25, Token)).Entries);
         }
+        async Task<Guid> AddSharedPictureAsync()
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var historyLock = scope.ServiceProvider.GetRequiredService<IVehicleHistoryLock>();
+            await using var transaction = await historyLock.TryLockAsync(first.Id, original.Id, Token);
+            Assert.NotNull(transaction);
+            var images = scope.ServiceProvider.GetRequiredService<IVehicleImageStore>();
+            var extra = VehicleImage.CreateUpload(first.Id, original.Id, bytes, bytes, 1200, 600, now);
+            images.Add(extra);
+            await images.SaveAsync(Token);
+            await transaction.CommitAsync(Token);
+            return extra.Id;
+        }
+        var extraImageId = await AddSharedPictureAsync();
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var gallery = scope.ServiceProvider.GetRequiredService<VehicleImageService>();
+            var extra = Assert.Single((await gallery.ReadAsync(first.Id, original.Id, Token))!.Images, image => image.Id == extraImageId);
+            Assert.True(await gallery.RemoveAsync(first.Id, original.Id, extra.Id, extra.Version, Token));
+            var recycle = scope.ServiceProvider.GetRequiredService<RecycleBinService>();
+            var deleted = Assert.Single((await recycle.ReadAsync(second.Id, 0, 25, Token)).Entries);
+            var purge = scope.ServiceProvider.GetRequiredService<RecyclePurgeService>();
+            var preview = (await purge.PreviewAsync(second.Id, alias, deleted.Kind, deleted.Id, Token))!;
+            Assert.True(await purge.PurgeAsync(second.Id, alias, preview.Kind, preview.Id, preview.Version, Token));
+            Assert.Empty((await recycle.ReadAsync(first.Id, 0, 25, Token)).Entries);
+        }
+        extraImageId = await AddSharedPictureAsync();
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var gallery = scope.ServiceProvider.GetRequiredService<VehicleImageService>();
+            var extra = Assert.Single((await gallery.ReadAsync(first.Id, original.Id, Token))!.Images, image => image.Id == extraImageId);
+            Assert.True(await gallery.RemoveAsync(first.Id, original.Id, extra.Id, extra.Version, Token));
+        }
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var owners = scope.ServiceProvider.GetRequiredService<ISharedVehicleOwners>();
             Assert.Equal(2, (await owners.ReadAsync(second.Id, alias, Token))?.Owners.Count);
             var today = scope.ServiceProvider.GetRequiredService<HistoryCalendar>().Today;
-            Assert.True(await owners.EndAsync(second.Id, alias, new HistoricalDate(today.Year, today.Month, today.Day), Token));
+            var endDay = today.AddDays(1);
+            Assert.True(await owners.EndAsync(second.Id, alias, new HistoricalDate(endDay.Year, endDay.Month, endDay.Day), Token));
+            Assert.True((await owners.ReadAsync(second.Id, alias, Token))!.IsCurrentOwner);
+            clock.Advance(TimeSpan.FromDays(2));
+            var recycle = scope.ServiceProvider.GetRequiredService<RecycleBinService>();
+            Assert.Empty((await recycle.ReadAsync(second.Id, 0, 25, Token)).Entries);
+            Assert.Single((await recycle.ReadAsync(first.Id, 0, 25, Token)).Entries);
             Assert.False((await owners.ReadAsync(second.Id, alias, Token))!.IsCurrentOwner);
             Assert.Single((await owners.ReadAsync(first.Id, original.Id, Token))!.Owners);
         }
@@ -166,4 +208,11 @@ public sealed class SharedVehicleProjectionTests(PostgresFixture postgres) : ICl
             Assert.Single((await gallery.ReadAsync(second.Id, alias, Token))!.Images);
         }
     }
+    private sealed class AdvanceableClock(DateTimeOffset now) : TimeProvider
+    {
+        private DateTimeOffset current = now;
+        public override DateTimeOffset GetUtcNow() => current;
+        public void Advance(TimeSpan amount) => current += amount;
+    }
+
 }

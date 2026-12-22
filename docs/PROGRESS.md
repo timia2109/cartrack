@@ -1140,3 +1140,8 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 ## 21.12.2026 — Etappe 17: Wiederholte EEA-Quellenprüfung
 - Die öffentliche Discodata-Hilfeseite sowie beide begrenzten Abfragen wurden wiederholt. Alle Antworten blieben HTTP 503; die einzelnen Laufzeiten sind in [CATALOG-SYNC.md](CATALOG-SYNC.md) festgehalten. Der verifizierte Datenzugang für den Import fehlt weiterhin. Etappe 17 bleibt bis zur erfolgreichen Quellenprüfung beziehungsweise Anbieterentscheidung offen.
 - Commit: `chore: record repeated EEA source outage`
+
+## 21.12.2026 — Etappe 14: Geplantes Besitzende und gemeinsamer Papierkorb
+- Vor direkten Papierkorbabfragen und vor der persönlichen Papierkorbliste werden fällige gemeinsame Mitgliedschaften unter derselben physischen Fahrzeugsperre getrennt. Der ehemalige Besitzer verliert so sofort den Zugriff auf vor der Trennung gemeinsam gelöschte Ressourcen. Aktive Besitzer können diese weiterhin wiederherstellen und permanent löschen.
+- Release-Build (0 Warnungen/Fehler), beide erweiterten PostgreSQL-Fälle bestanden (2/2). Die kontrollierte Uhr überschreitet das geplante Besitzende; Bildwiederherstellung, synchronisierter Bild-/Kennzeichen-Purge, fremde Direkt-ID, historisches Bild und Messwerte wurden geprüft.
+- Commit: `fix: enforce scheduled ownership end in recycle bin`

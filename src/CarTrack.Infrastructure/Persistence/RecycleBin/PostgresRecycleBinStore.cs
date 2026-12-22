@@ -1,12 +1,13 @@
 using System.Data;
 using CarTrack.Application.RecycleBin;
+using CarTrack.Application.History;
 using CarTrack.Domain.Plates;
 using Npgsql;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarTrack.Infrastructure.Persistence.RecycleBin;
 
-internal sealed class PostgresRecycleBinStore(CarTrackDbContext db) : IRecycleBinStore
+internal sealed class PostgresRecycleBinStore(CarTrackDbContext db, IVehicleHistoryLock historyLock) : IRecycleBinStore
 {
     public async Task<RecycleGraph?> ReadGraphAsync(Guid userId, Guid vehicleId, bool tracked, CancellationToken cancellationToken)
     {
@@ -14,6 +15,7 @@ internal sealed class PostgresRecycleBinStore(CarTrackDbContext db) : IRecycleBi
             return (await LoadGraphsAsync(userId, [vehicleId], true, cancellationToken)).SingleOrDefault();
         if (db.Database.CurrentTransaction is not null)
             return (await LoadGraphsAsync(userId, [vehicleId], false, cancellationToken)).SingleOrDefault();
+        await RefreshSharedMembershipsAsync(userId, vehicleId, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var result = (await LoadGraphsAsync(userId, [vehicleId], false, cancellationToken)).SingleOrDefault();
         await transaction.CommitAsync(cancellationToken);
@@ -22,6 +24,7 @@ internal sealed class PostgresRecycleBinStore(CarTrackDbContext db) : IRecycleBi
 
     public async Task<IReadOnlyList<RecycleGraph>> ReadDeletedGraphsAsync(Guid userId, CancellationToken cancellationToken)
     {
+        await RefreshSharedMembershipsAsync(userId, null, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var vehicles = db.Vehicles.AsNoTracking().Where(row => row.UserId == userId);
         var events = db.DrivingEvents.AsNoTracking().Where(row => row.UserId == userId);
@@ -39,6 +42,18 @@ internal sealed class PostgresRecycleBinStore(CarTrackDbContext db) : IRecycleBi
         var graphs = await LoadGraphsAsync(userId, ids, false, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return graphs;
+    }
+
+    private async Task RefreshSharedMembershipsAsync(Guid userId, Guid? vehicleId, CancellationToken cancellationToken)
+    {
+        var shared = await db.Vehicles.AsNoTracking().Where(vehicle => vehicle.UserId == userId && vehicle.DeletedAt == null &&
+            (vehicleId == null || vehicle.Id == vehicleId) && db.Vehicles.Any(other => other.PhysicalVehicleId == vehicle.PhysicalVehicleId &&
+                other.Id != vehicle.Id && other.DeletedAt == null)).Select(vehicle => vehicle.Id).ToArrayAsync(cancellationToken);
+        foreach (var id in shared)
+        {
+            await using var membership = await historyLock.TryLockAsync(userId, id, cancellationToken);
+            if (membership is not null) await membership.CommitAsync(cancellationToken);
+        }
     }
 
     private async Task<RecycleGraph[]> LoadGraphsAsync(Guid userId, Guid[] vehicleIds, bool tracked, CancellationToken cancellationToken)
