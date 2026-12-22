@@ -13,6 +13,7 @@ public sealed class Vehicle : IRecyclableHistoryEntry
     public Guid UserId { get; private set; }
     public Guid PhysicalVehicleId { get; private set; }
     public PhysicalVehicle PhysicalIdentity { get; private set; } = null!;
+    public bool IsHistoricalSnapshot { get; private set; }
     public Guid Version { get; private set; }
     public string ManufacturerName { get; private set; } = null!;
     public string ModelName { get; private set; } = null!;
@@ -53,6 +54,40 @@ public sealed class Vehicle : IRecyclableHistoryEntry
         vehicle.ApplyProfile(profile, confirmHistoricalVin);
         vehicle.Touch(now);
         return vehicle;
+    }
+
+    public static Vehicle CreateSharedReference(Guid userId, Vehicle source, DateTimeOffset now)
+    {
+        if (userId == source.UserId || source.DeletedAt.HasValue)
+            throw new ArgumentException("A shared reference requires another active vehicle.");
+        var vehicle = new Vehicle
+        {
+            Id = Guid.CreateVersion7(), UserId = userId, CreatedAt = now.ToUniversalTime(),
+            PhysicalVehicleId = source.PhysicalVehicleId,
+        };
+        vehicle.ApplyProfile(source.GetProfile() with { Nickname = null, Notes = null }, true);
+        vehicle.Touch(now);
+        return vehicle;
+    }
+
+    public void SynchronizeSharedProfile(Vehicle source)
+    {
+        var shared = source.GetProfile() with { Nickname = Nickname, Notes = Notes };
+        if (shared != GetProfile())
+            ChangeProfile(shared, source.UpdatedAt, confirmHistoricalVin: true);
+    }
+
+    public void DetachPhysicalIdentity(DateTimeOffset now)
+    {
+        PhysicalIdentity = PhysicalVehicle.Create(Guid.CreateVersion7());
+        PhysicalVehicleId = PhysicalIdentity.Id;
+        MarkHistoricalSnapshot(now);
+    }
+
+    public void MarkHistoricalSnapshot(DateTimeOffset now)
+    {
+        IsHistoricalSnapshot = true;
+        Touch(now);
     }
 
     public void ChangeProfile(VehicleProfile profile, DateTimeOffset now, bool confirmHistoricalVin = false)

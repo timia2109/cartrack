@@ -26,4 +26,7 @@ public sealed class VehicleOdometerMeasurement
 
     public static DateTimeOffset NormalizeTime(DateTimeOffset timestamp) =>
         new(timestamp.UtcTicks - timestamp.UtcTicks % 10, TimeSpan.Zero);
+
+    public VehicleOdometerMeasurement CopyTo(Guid physicalVehicleId) =>
+        Create(physicalVehicleId, RecordedByUserId, RequestId, Kilometers, MeasuredAt);
 }

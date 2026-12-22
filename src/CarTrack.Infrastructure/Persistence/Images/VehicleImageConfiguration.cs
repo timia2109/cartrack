@@ -11,6 +11,7 @@ internal sealed class VehicleImageConfiguration : IEntityTypeConfiguration<Vehic
     {
         builder.ToTable("VehicleImages", table =>
         {
+            table.HasCheckConstraint("CK_VehicleImages_Deletion", "(\"DeletedAt\" IS NULL AND \"DeletionOperationId\" IS NULL) OR (\"DeletedAt\" IS NOT NULL AND \"DeletionOperationId\" IS NOT NULL AND NOT \"IsPrimary\")");
             table.HasCheckConstraint("CK_VehicleImages_Dimensions", "\"Width\" > 0 AND \"Height\" > 0");
             table.HasCheckConstraint("CK_VehicleImages_Source", """
                 ("Source" = 'Upload' AND "PublicContentId" IS NULL AND "PrivateWebp" IS NOT NULL AND "PrivateThumbnailWebp" IS NOT NULL
@@ -30,6 +31,7 @@ internal sealed class VehicleImageConfiguration : IEntityTypeConfiguration<Vehic
             .HasPrincipalKey(vehicle => new { vehicle.Id, vehicle.UserId }).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<PublicVehicleImageContent>().WithMany().HasForeignKey(image => image.PublicContentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(image => new { image.VehicleId, image.UserId });
+        builder.HasIndex(image => new { image.VehicleId, image.SharedImageId }).IsUnique();
         builder.HasIndex(image => image.VehicleId).IsUnique().HasFilter("\"IsPrimary\"");
     }
 }

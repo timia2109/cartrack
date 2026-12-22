@@ -5,6 +5,7 @@ using CarTrack.Api.History;
 using CarTrack.Application.Vehicles;
 using CarTrack.Application.History;
 using CarTrack.Application.Images;
+using CarTrack.Application.Sharing;
 using CarTrack.Domain.Vehicles;
 using static CarTrack.Api.Endpoints.PrivateEndpointSupport;
 
@@ -39,27 +40,28 @@ internal static class VehicleEndpoints
                 result.Plates.GetValueOrDefault(vehicle.Id), mainImages.TryGetValue(vehicle.Id, out var imageId) ? imageId : null))));
     }
 
-    private static async Task<IResult> GetVehicleAsync(Guid id, HttpContext context, VehicleService vehicles, CancellationToken cancellationToken)
+    private static async Task<IResult> GetVehicleAsync(Guid id, HttpContext context, VehicleService vehicles, ISharedVehicleOwners owners, CancellationToken cancellationToken)
     {
         if (GetUserId(context) is not { } userId)
             return Results.Unauthorized();
+        var ownership = await owners.ReadAsync(userId, id, cancellationToken);
         var vehicle = await vehicles.FindActiveAsync(userId, id, cancellationToken);
         if (vehicle is null)
             return Results.NotFound();
         SetVersionHeaders(context, vehicle.Version);
-        return Results.Ok(Detail(vehicle, []));
+        return Results.Ok(Detail(vehicle, [], ownership?.Owners.Count <= 1));
     }
 
-    private static Task<IResult> CreateVehicleAsync(VehicleInput input, HttpContext context, VehicleService vehicles,
+    private static Task<IResult> CreateVehicleAsync(VehicleInput input, HttpContext context, VehicleService vehicles, ISharedVehicleOwners owners,
         CancellationToken cancellationToken)
     {
         if (GetUserId(context) is not { } userId)
             return Task.FromResult(Results.Unauthorized());
         return WriteAsync(context, async () => await vehicles.CreateAsync(userId, input.ToProfile(), input.ConfirmHistoricalVin, cancellationToken),
-            created: true);
+            created: true, owners, cancellationToken);
     }
 
-    private static Task<IResult> UpdateVehicleAsync(Guid id, VehicleInput input, HttpContext context, VehicleService vehicles,
+    private static Task<IResult> UpdateVehicleAsync(Guid id, VehicleInput input, HttpContext context, VehicleService vehicles, ISharedVehicleOwners owners,
         CancellationToken cancellationToken)
     {
         if (GetUserId(context) is not { } userId)
@@ -67,10 +69,11 @@ internal static class VehicleEndpoints
         if (ReadVersion(context, "vehicle_version_required", "invalid_vehicle_version", out var version) is { } invalid)
             return Task.FromResult(invalid);
         return WriteAsync(context, () => vehicles.UpdateAsync(userId, id, version, input.ToProfile(), input.ConfirmHistoricalVin, cancellationToken),
-            created: false);
+            created: false, owners, cancellationToken);
     }
 
-    private static async Task<IResult> WriteAsync(HttpContext context, Func<Task<VehicleWriteResult?>> write, bool created)
+    private static async Task<IResult> WriteAsync(HttpContext context, Func<Task<VehicleWriteResult?>> write, bool created,
+        ISharedVehicleOwners owners, CancellationToken cancellationToken)
     {
         try
         {
@@ -78,7 +81,8 @@ internal static class VehicleEndpoints
             if (result is null)
                 return Results.NotFound();
             SetVersionHeaders(context, result.Vehicle.Version);
-            var response = Detail(result.Vehicle, result.Warnings);
+            var ownership = await owners.ReadAsync(result.Vehicle.UserId, result.Vehicle.Id, cancellationToken);
+            var response = Detail(result.Vehicle, result.Warnings, ownership?.Owners.Count <= 1);
             return created ? Results.Created($"/api/v1/vehicles/{result.Vehicle.Id}", response) : Results.Ok(response);
         }
         catch (DuplicateVehicleVinException duplicate)
@@ -106,18 +110,18 @@ internal static class VehicleEndpoints
         }
     }
 
-    private static VehicleResponse Detail(Vehicle vehicle, IReadOnlyList<string> warnings) => new(
+    private static VehicleResponse Detail(Vehicle vehicle, IReadOnlyList<string> warnings, bool canDelete) => new(
         vehicle.Id, vehicle.Version, vehicle.CreatedAt, vehicle.UpdatedAt, vehicle.ManufacturerName, vehicle.ModelName,
         vehicle.CatalogModelId, vehicle.CatalogGenerationId, vehicle.CatalogFaceliftId, vehicle.CatalogModelYearId,
         vehicle.VehicleType, vehicle.GenerationName, vehicle.FaceliftName, vehicle.SeriesCode, vehicle.ModelYear, vehicle.BuildYear,
         HistoricalDateInput.From(vehicle.FirstRegistration), vehicle.Color, vehicle.Trim, vehicle.Vin, vehicle.Hsn, vehicle.Tsn,
-        vehicle.Nickname, vehicle.Notes, warnings);
+        vehicle.Nickname, vehicle.Notes, warnings, vehicle.IsHistoricalSnapshot, canDelete);
 
     private sealed record VehicleResponse(Guid Id, Guid Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string ManufacturerName,
         string ModelName, Guid? CatalogModelId, Guid? CatalogGenerationId, Guid? CatalogFaceliftId, Guid? CatalogModelYearId,
         string? VehicleType, string? GenerationName, string? FaceliftName, string? SeriesCode, int? ModelYear, int? BuildYear,
         HistoricalDateInput? FirstRegistration, string? Color, string? Trim, string? Vin, string? Hsn, string? Tsn, string? Nickname,
-        string? Notes, IReadOnlyList<string> Warnings);
+        string? Notes, IReadOnlyList<string> Warnings, bool IsReadOnly, bool CanDelete);
     private sealed record VehicleListItem(Guid Id, Guid Version, string ManufacturerName, string ModelName, string? VehicleType, string? Nickname,
         int? ModelYear, int? BuildYear, DateTimeOffset UpdatedAt, CurrentPlateSummary? Plate, Guid? MainImageId);
     private sealed record VehicleListResponse(int Page, int Limit, long Total, IEnumerable<VehicleListItem> Vehicles);

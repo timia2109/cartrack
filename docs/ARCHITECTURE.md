@@ -1,6 +1,6 @@
 # Softwarearchitektur
 
-Der aktuelle Stand beschreibt die MVP-Architektur. Der [technische Entwurf der Erweiterungen nach Version 1.0](POST-MVP.md#technischer-entwurf-vorschlag) sieht zusätzlich lokale API-Schlüssel, öffentliche OpenAPI- und Scalar-Dokumentation auch in Produktion, explizite Fahrzeugfreigaben, einen portablen Profilimport, einen weiteren Katalogadapter und die Online-Web-App für den iPhone-Homescreen vor. Die folgenden Architekturvorgaben zum gemeinsamen Host, zur Datenbank und zur Browser-Anmeldung gelten weiterhin.
+Die Architektur umfasst die MVP-Basis und die nach Version 1.0 implementierten Erweiterungen. Die fachlichen Anforderungen stehen in [POST-MVP.md](POST-MVP.md), die Prüfergebnisse und offenen Abnahmepunkte in [PROGRESS.md](PROGRESS.md). Die Architekturvorgaben zum gemeinsamen Host, zur Datenbank und zur Browser-Anmeldung gelten weiterhin.
 
 ## Verbindlicher Rahmen
 Modularer Monolith, ein ASP.NET-Core-Host, ein Container-Image, PostgreSQL 16 ohne Extensions, ein EF Core DbContext-Typ, gemeinsame Migrationen. Der Host wendet ausstehende EF-Core-Migrationen beim Start selbst an. Erst nach erfolgreicher Schemaprüfung bzw. Migration wird die Anwendung bereit und darf der Katalogimport starten. Der Importer ist ein registrierter Hosted Service (`BackgroundService`), kein separater Prozess. Die SPA wird in Produktion von demselben Host unter derselben Origin ausgeliefert. Keycloak ist extern. Keine Pflicht zu Redis, Broker oder S3. Das MVP verwendet weder in der Entwicklung noch im Betrieb .NET Aspire.
@@ -118,6 +118,15 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | GET/POST/PUT/DELETE | /vehicles/{id}/driving-events[/{eventId}] | Ereignis verwalten |
 | GET/POST/PUT/DELETE | /vehicles/{id}/ownership-periods[/{periodId}] | Besitz verwalten |
 | GET/POST/PUT/DELETE | /vehicles/{id}/ownership-periods/{periodId}/odometer-readings[/{readingId}] | Kilometerstände verwalten |
+| GET/POST | /vehicles/{id}/odometer | Physische Kilometerstandshistorie lesen und eine Messung hinzufügen |
+| GET | /vehicles/{id}/owners | Aktuelle, berechtigte Mitbesitzer |
+| POST | /vehicles/{id}/ownership/end | Aktuellen gemeinsamen Besitz beenden |
+| GET | /sharing/users | Lokale Benutzer für Einladungen suchen |
+| GET/POST | /sharing/invitations | Persönliche Einladungen auflisten und erstellen |
+| POST | /sharing/invitations/{id}/accept, /decline, /cancel | Einladung beantworten oder zurückziehen |
+| GET | /vehicles/{id}/profile-export | Versioniertes Fahrzeugprofil als ZIP |
+| POST | /vehicles/profile-import | ZIP als neues lokales Fahrzeug importieren |
+| GET/POST/DELETE | /me/api-keys[/{id}] | Persönliche API-Schlüssel verwalten (Browser-Sitzung) |
 | GET/POST/PUT/DELETE | /vehicles/{id}/plate-assignments[/{assignmentId}] | bestätigte Zuordnung verwalten |
 | GET/POST/PUT/DELETE | /vehicles/{id}/driving-events/{eventId}/plate-observations[/{observationId}] | einzelne Beobachtungen verwalten |
 | POST | /search | globale lokale Suche mit privaten und öffentlichen Treffern |
@@ -145,7 +154,21 @@ Erst nach erfolgreicher Rollenprüfung legt der Host bei der ersten Anmeldung de
 
 Der Host verlangt für jeden Admin-Endpunkt beide Client-Rollen `user` und `admin` des konfigurierten CarTrack-Clients. Das gilt auch bei direkten API-Aufrufen. Die SPA zeigt den Administrationsbereich nur mit beiden Rollen. Die zusätzlichen Rechte beschränken sich auf den manuellen Katalogimport, die Einsicht in Importhistorie und bereinigte Fehler sowie die Anzeige von Systemstatus, Anwendungsversion und Git-Commit des Builds.
 
-Jede private Query und Mutation auf Benutzer scopen; auch Kindobjekte prüfen. Nutzer dürfen keine fremden Fahrzeuge/Kennzeichen verknüpfen. Unbefugte IDs ohne Informationsleck behandeln. Keine sensitiven Request-Bodies, Querystrings, FIN/Kennzeichen oder Tokens in Logs/Telemetry. Ein gemeinsamer Katalog enthält niemals private Daten.
+Jede private Query und Mutation auf den authentifizierten Benutzer scopen; auch Kindobjekte prüfen. Explizit angenommene Einladungen sind Grundlage für den Zugriff auf gemeinsame Fahrzeugdaten. Die anderen privaten IDs eines Mitbesitzers bleiben geschützt. Unbefugte IDs ohne Informationsleck behandeln. Keine sensitiven Request-Bodies, Querystrings, FIN/Kennzeichen oder Tokens in Logs/Telemetry. Ein gemeinsamer Katalog enthält niemals private Daten.
+
+### Persönliche API-Schlüssel und API-Dokumentation
+
+Benutzer erstellen und widerrufen persönliche Schlüssel über ihre Browser-Sitzung. PostgreSQL speichert den Hash des zufällig erzeugten Schlüssels, seinen Namen und die Lebenszykluszeitpunkte. Eine erfolgreiche Bearer-Authentifizierung verwendet dieselbe lokale Benutzer-ID wie eine Browser-Sitzung. Der Schlüssel gewährt Zugriff auf die persönlichen Routen und ist bis zu seinem Widerruf oder Ablauf unabhängig von Keycloak gültig. Schlüsselverwaltung und Administration erfordern eine Browser-Sitzung; CSRF gilt für deren Schreibzugriffe.
+
+Die öffentlichen Routen `/openapi/v1.json` und `/scalar` sind auch in Produktion verfügbar. Scalar lädt seine Assets lokal und hält eingegebene Zugangsdaten nur im laufenden Browserzustand. Die API-Vertragsinformationen umfassen die Bearer- und Browser-Authentifizierung, Versionskennung, Fehler und Dateiübertragungen.
+
+### Gemeinsame Fahrzeuge und Profiltransfer
+
+Eine gemeinsame physische Fahrzeug-ID verbindet die persönlichen Fahrzeugreferenzen aktiver Mitbesitzer. Die vorhandenen privaten Parent-/Child-Schlüssel bleiben erhalten. Profil-, Technik-, Kennzeichen- und Galeriedaten werden innerhalb der PostgreSQL-Transaktion zu den berechtigten Referenzen synchronisiert. Die physische Zeilensperre serialisiert Änderungen. Persönliche Fahrten, Besitzperioden, Spitznamen und Notizen bleiben kontobezogen. Die gemeinsame Chronik zeigt freigegebene Fahrtdaten mit Fahrerzuordnung.
+
+Beim Ende einer Mitgliedschaft wird eine historische Referenz mit eigenen Daten und Messständen abgetrennt. Einzeln freigegebene Fahrten verwenden separat gespeicherte historische Profilinformationen, bestätigte zeitlich passende Kennzeichen und bewusst ausgewählte Bilder. Gemeinsame Profiländerungen erreichen diese historischen Referenzen nicht mehr.
+
+Der [Profiltransfer](PROFILE-EXCHANGE.md) verwendet ein versioniertes ZIP. Der Export liest einen konsistenten Datenstand. Vor dem Import werden Einträge und Bilddateien einschließlich der nativen Dekodierung validiert. Das neue Fahrzeug, seine Technik, die Kennzeichenzuordnungen und Bilddaten werden atomar gespeichert.
 
 ### Laufende Sitzungen
 - Nach 7 Tagen Inaktivität endet die Sitzung. Aktivität verlängert die Inaktivitätsfrist automatisch, höchstens bis 30 Tage nach der ursprünglichen Anmeldung. Kürzere Keycloak-Grenzen gelten weiterhin. Alle drei Zeitlimits einschließlich des Prüfintervalls sind konfigurierbar.

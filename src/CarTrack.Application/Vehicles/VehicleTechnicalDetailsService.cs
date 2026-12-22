@@ -14,6 +14,8 @@ public sealed class VehicleTechnicalDetailsService(IVehicleTechnicalDetailsStore
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null)
             return null;
+        if (transaction.Vehicle.IsHistoricalSnapshot)
+            throw new TechnicalDetailsConflictException("historical_vehicle_readonly");
         var details = await store.FindActiveAsync(userId, vehicleId, cancellationToken);
         if (version is null)
         {

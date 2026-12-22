@@ -1,6 +1,6 @@
 # Datenmodell und Invarianten
 
-Dieses Dokument beschreibt das MVP-Datenmodell. Für den geplanten gemeinsamen Fahrzeugbesitz und die weiteren Funktionen gelten die [neuen fachlichen Anforderungen und der technische Entwurf](POST-MVP.md). Die künftige Migration muss insbesondere die bisherige private Fahrzeugreferenz, die persönlichen Historien und die gemeinsamen Profil- und Messwertdaten konsistent abbilden.
+Dieses Dokument beschreibt das Datenmodell einschließlich der nach Version 1.0 erweiterten physischen Fahrzeugidentität. Die [fachlichen Anforderungen](POST-MVP.md) und die [Abnahmenachweise](PROGRESS.md) dokumentieren Umfang und Prüfstand.
 
 Ein `CarTrackDbContext`, eine PostgreSQL-Datenbank, eine Migrationshistorie. Alle CarTrack-Tabellen einschließlich Benutzer, Sitzungen, Schlüsselring, Katalog, Importstatus und EF-Core-Migrationshistorie liegen im PostgreSQL-Schema `public`. Zeitpunkte UTC/DateTimeOffset, vollständig bekannte Kalendertage DateOnly. Pflichtfelder, Grenzwerte und genaue Typen vor Implementierung mit Nutzer klären, sofern nicht eindeutig.
 
@@ -11,6 +11,10 @@ Fachliche Tagesgrenzen verwenden die konfigurierbare Anwendungszeitzone (Standar
 ```mermaid
 erDiagram
     USER ||--o{ VEHICLE : owns_record
+    PHYSICAL_VEHICLE ||--o{ VEHICLE : groups
+    PHYSICAL_VEHICLE ||--o{ VEHICLE_ODOMETER_MEASUREMENT : tracks
+    USER ||--o{ PERSONAL_API_KEY : manages
+    VEHICLE ||--o{ SHARING_INVITATION : invites
     USER ||--o{ LICENSE_PLATE : records
     MANUFACTURER ||--o{ MODEL : makes
     MODEL ||--o{ MODEL_YEAR : includes
@@ -32,15 +36,20 @@ erDiagram
 | Entität | Felder / Bedeutung |
 |---|---|
 | User | Id (UUIDv7), Issuer, Subject, DisplayName?, Language?, Theme (System als Standard, Light oder Dark), DefaultPlateCountryCode?, CreatedAt, LastLoginAt. Eindeutig über (Issuer, Subject) |
-| Vehicle | Id, UserId, nullable CatalogModelId/GenerationId/FaceliftId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), VehicleType?, GenerationName?, FaceliftName?, SeriesCode?, Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, HSN?, TSN?, Nickname?, Notizen?, CreatedAt, UpdatedAt |
+| PhysicalVehicle | Stabile physische Fahrzeug-ID, gegebenenfalls erhaltene historische Besitzmesswerte |
+| Vehicle | Id, UserId, PhysicalVehicleId, IsHistoricalSnapshot, nullable CatalogModelId/GenerationId/FaceliftId/ModelYearId, Hersteller-/Modellname als gespeicherter Snapshot (manuell möglich), VehicleType?, GenerationName?, FaceliftName?, SeriesCode?, Modelljahr?, Baujahr?, Erstzulassung?, Farbe?, Trim?, VIN?, HSN?, TSN?, Nickname?, Notizen?, CreatedAt, UpdatedAt |
 | DrivingEvent | Id, VehicleId, Date?, EndDate?, StartOdometerKm?, EndOdometerKm?, ManualDistanceKm?, UsageType?, OtherUsageDescription? (nur bei Sonstige), Notes?; Datum ist fachlich, kein GPS/Tracking |
 | OwnershipPeriod | Id, VehicleId, From?, Until?, Status, OwnershipType?, OtherOwnershipDescription? (nur bei Sonstige), Notes? |
 | OdometerReading | Id, OwnershipPeriodId, Kilometerstand in km, Ablesedatum soweit bekannt, Zuordnung zur Übernahme, Zwischenablesung oder Abgabe |
+| VehicleOdometerMeasurement | Id, PhysicalVehicleId, Benutzerreferenz, Kilometerstand, bestimmbarer Ablesezeitpunkt, Wiederholungs-ID |
+| SharingInvitation | SenderId, RecipientId, VehicleId, PhysicalVehicleId, Art und Status, optional Fahrt-ID und Version, Empfänger-Fahrzeug-ID nach Annahme, Vorschau, Erstellungs- und Antwortzeitpunkt |
+| DriveInvitationSnapshot | Einladung, gespeicherte historische Profil- und Bilddaten, begrenzte Vorschau |
+| SharedDriveLink | PhysicalVehicleId, DrivingEventId, Referenz zur Anzeige einer Fahrt in der ursprünglichen Fahrzeugchronik |
 | LicensePlate | Id, UserId, CountryCode, DisplayValue, NormalizedValue (Suchwert), CanonicalValue? (eindeutig belegte Identität); partielle Eindeutigkeit von UserId+CountryCode+CanonicalValue |
-| PlateAssignment | Id, UserId, LicensePlateId, VehicleId, ValidFrom, ValidUntil?, IsPrimary, bestätigter Übergang ggf. mit Vorgänger-ID und Tag; ausschließlich bestätigte Zuordnung. |
+| PlateAssignment | Id, UserId, LicensePlateId, VehicleId, SharedAssignmentId, ValidFrom, ValidUntil?, IsPrimary, bestätigter Übergang ggf. mit Vorgänger-ID und Tag; ausschließlich bestätigte Zuordnung. |
 | PlateObservation | Id, UserId, LicensePlateId, DrivingEventId; Datum und Fahrzeug stammen aus dem Fahrereignis, keine erfundene Gültigkeitsperiode. |
 | TechnicalDetails | VehicleId (1:0..1), DisplacementCc?, PowerKw?, PowertrainType?, EnergySources?, Transmission?, DriveType?, EngineCode?, Cylinders?, TorqueNm?, GearCount?, BatteryCapacityKWh?, ElectricRangeKm?, ChargingPowerKw?, TopSpeedKmh?, Acceleration0To100KmhSeconds?, LengthMm?, WidthMm?, HeightMm?, WheelbaseMm?, CurbWeightKg?, GrossVehicleWeightRatingKg?, BodyStyle?, DoorCount?, SeatCount? |
-| VehicleImage | Id, VehicleId, SourceType (Upload oder Modellbild), IsPrimary, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, CreatedAt. Höchstens ein Hauptbild pro Fahrzeug. Herkunft und Lizenz für externe Bilder erhalten. |
+| VehicleImage | Id, VehicleId, SharedImageId, SourceType (Upload oder Modellbild), IsPrimary, SourceUrl?, Author?, LicenseName?, LicenseUrl?, Attribution?, CreatedAt. Höchstens ein Hauptbild pro Fahrzeug. Herkunft und Lizenz für externe Bilder erhalten. |
 
 Bei der ersten berechtigten Anmeldung erhalten `CreatedAt` und `LastLoginAt` den Anmeldezeitpunkt. Auch bei parallelen Erstanmeldungen entsteht genau ein Benutzer pro `(Issuer, Subject)`. Folgeanmeldungen aktualisieren `DisplayName` aus Keycloak und `LastLoginAt`. Die persönliche Sprachwahl (`de`, `en` oder ohne Auswahl die Browsersprache mit englischem Fallback) und `CreatedAt` bleiben erhalten. Die Benutzertabelle speichert keine Passwörter, E-Mail-Adressen oder Rollen.
 
@@ -48,11 +57,17 @@ Die Fahrzeugtypauswahl ist eine persönliche Einstellung des Benutzers. `UserCat
 
 Fahrzeugmodell ist nicht konkretes Auto. Ein manueller Eintrag erfordert mindestens Hersteller und Modell; Referenzen können fehlen. Keine Ableitung nicht vorhandener Motor-/Ausstattungsdaten. Freitext ggf. für nicht abgedeckte Fahrzeugtypen statt falscher Pflichtwerte.
 
+Die Migration legt für alle bisherigen Fahrzeuge eine eigene physische Identität unter ihrer vorhandenen Fahrzeug-ID an. Persönliche Historien, Löschgruppen und FK-Referenzen bleiben erhalten. Die Annahme gemeinsamer Besitz-Einladungen erzeugt eine weitere persönliche Referenz mit derselben physischen ID. Gemeinsame Profilressourcen werden in der physischen Transaktion synchronisiert. Die personenbezogenen Kennzeichen- und Bildreferenzen bleiben durch die gemeinsamen Zuordnungs-IDs identifizierbar. Historische Referenzen erhalten beim Besitzende eine eigene physische ID und behalten den zum Abtrennungszeitpunkt vorhandenen Datenstand.
+
+Eine akzeptierte Fahrteinladung ordnet die Fahrt dem Empfänger und dessen persönlicher Referenz zu. Deren historische Profilinformationen werden unabhängig von späteren Änderungen des gemeinsamen Fahrzeugs gespeichert. Die ursprüngliche Chronik kann die Fahrt weiterhin anhand einer expliziten Referenz anzeigen.
+
 ## Antriebsangaben
 Motorisierung, Energieträger, angetriebene Räder und Getriebe sind unabhängig voneinander optional. Für Energieträger sind mehrere unterschiedliche Werte möglich, für die übrigen Kategorien jeweils höchstens einer. Jede Kategorie erlaubt bei „Sonstige“ einen eigenen optionalen Freitext.
 
 ## Laufleistung je Besitzzeitraum
 Ablesungen gehören zum jeweiligen privaten Besitzzeitraum. Für laufenden Besitz die Differenz zwischen dem jüngsten bekannten Zwischenstand und dem Übernahmestand ausweisen, für beendeten Besitz die Differenz zwischen Abgabe und Übernahme. Fehlt ein erforderlicher Stand, bleibt die entsprechende Laufleistung unbekannt. Bei rückläufigen Ständen warnen und keine negative Laufleistung ausweisen. Weder Zwischenstände noch Strecken aus Fahrereignissen addieren.
+
+Die zusätzliche physische Messhistorie legt zeitlich bestimmbare Messungen am physischen Fahrzeug ab. Die gemeinsame Übersicht enthält zudem vorhandene persönliche Besitzmesswerte mit ihrer ursprünglichen zeitlichen Genauigkeit. Gleichlautende Wiederholungen einer Messanfrage sind idempotent, widersprüchliche Wiederholungen führen zum Konflikt.
 
 ## Grundlagen für Statistiken
 Fahrzeuge anhand ihrer privaten Fahrzeug-ID zählen. Mehrere Fahrereignisse oder Besitzzeiträume desselben Fahrzeugs erzeugen kein weiteres Fahrzeug. Fehlende Messwerte bleiben unbekannt. Bei jahresübergreifenden Abständen zwischen aufeinanderfolgenden datierten Kilometerständen die Differenz im Verhältnis der auf jedes Kalenderjahr entfallenden Zeitanteile aufteilen. Nur innerhalb belegter Messintervalle schätzen. Ablesungen und Originaldaten bleiben unverändert. Die Summe der ungerundeten Anteile entspricht der gemessenen Differenz.
@@ -105,6 +120,8 @@ Für private Uploads speichert PostgreSQL das optimierte WebP-Bild und die zugeh
 Die Tabelle `UserSessions` im bestehenden `CarTrackDbContext` enthält pro Sitzung einen Datensatz. `Id` identifiziert die Sitzung, `UserId` verweist auf den Benutzer. `EncryptedRefreshToken` enthält das mit ASP.NET Core Data Protection verschlüsselte Refresh-Token. `ClientRoles` enthält die zuletzt erfolgreich geprüften relevanten CarTrack-Client-Rollen. `CreatedAt`, `LastActivityAt`, `LastValidatedAt` und `ExpiresAt` erfassen Beginn, letzte Aktivität, letzte erfolgreiche Berechtigungsprüfung und Ablaufzeitpunkt. `RefreshAttemptStartedAt` hält einen begonnenen Erneuerungsversuch dauerhaft fest, bevor der Refresh-Token den Host verlässt. Unklare Token-Rotation und konkurrierender Logout dürfen weder zur erneuten Verwendung eines möglicherweise bereits rotierten Refresh-Tokens noch zur Reaktivierung einer gelöschten Sitzung führen. Es wird kein ID-Token für den Logout gespeichert.
 
 Die Tabelle `DataProtectionKeys` enthält den Schlüsselring von ASP.NET Core Data Protection. Sie gehört zum bestehenden `CarTrackDbContext` und wird über dessen gemeinsame EF-Core-Migrationen angelegt.
+
+`PersonalApiKeys` speichert Id, UserId, Name, SecretHash, CreatedAt, ExpiresAt und RevokedAt. Die zufällige Zugangskennung wird einmal im Erstellungsresultat ausgegeben. Ein Restore erfordert den Widerruf auch der im Backup noch gültigen Schlüssel, bevor erneut Traffic erlaubt wird.
 
 ## Datenbankregeln
 FKs/Indices, unique `(issuer, subject)`, private Parent-/Child-Ownership sicherstellen (ggf. Composite FK mit UserId für beide Seiten einer Zuordnung), Katalog-FKs kein Cascade auf private Fahrzeuge. Für den persönlichen Papierkorb Eigentümer, Löschzeitpunkt und Löschvorgangs-ID speichern. Gemeinsam gelöschte Einträge erhalten dieselbe ID; früher einzeln gelöschte Einträge behalten ihre ursprüngliche ID und Frist. Solange ein Fahrzeug gelöscht ist, seine Kindobjekte nur über den passenden Fahrzeug-Wiederherstellungsvorgang wiederherstellen. Einträge im Papierkorb bleiben bei der FIN- und Zeitraumprüfung außer Betracht. Bei Wiederherstellung die gesamte Auswahl einschließlich Korrekturen gegen den aktuellen Bestand und untereinander prüfen. Prüfung und Wiederherstellung erfolgen in einer Transaktion. Bei Konflikt, Fehler oder Abbruch bleiben alle betroffenen Daten unverändert. Indizes für UserId, Fahrzeugdatum, Kennzeichen-Suche, Modellnamen. Die Katalogsuche muss ohne PostgreSQL-Extensions funktionieren. Keine ungescopten globalen VIN/Kennzeichen-Lookups. EF-Migrationen beinhalten Constraints; Tests gegen echtes PostgreSQL, inklusive paralleler konkurrierender Änderungen.

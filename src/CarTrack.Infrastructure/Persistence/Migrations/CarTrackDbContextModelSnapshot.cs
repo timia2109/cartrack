@@ -1429,6 +1429,12 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                     b.Property<string>("Credit")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletionOperationId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Height")
                         .HasColumnType("integer");
 
@@ -1448,6 +1454,9 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasColumnType("bytea");
 
                     b.Property<Guid?>("PublicContentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SharedImageId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Source")
@@ -1481,10 +1490,15 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"IsPrimary\"");
 
+                    b.HasIndex("VehicleId", "SharedImageId")
+                        .IsUnique();
+
                     b.HasIndex("VehicleId", "UserId");
 
                     b.ToTable("VehicleImages", "public", t =>
                         {
+                            t.HasCheckConstraint("CK_VehicleImages_Deletion", "(\"DeletedAt\" IS NULL AND \"DeletionOperationId\" IS NULL) OR (\"DeletedAt\" IS NOT NULL AND \"DeletionOperationId\" IS NOT NULL AND NOT \"IsPrimary\")");
+
                             t.HasCheckConstraint("CK_VehicleImages_Dimensions", "\"Width\" > 0 AND \"Height\" > 0");
 
                             t.HasCheckConstraint("CK_VehicleImages_Source", "(\"Source\" = 'Upload' AND \"PublicContentId\" IS NULL AND \"PrivateWebp\" IS NOT NULL AND \"PrivateThumbnailWebp\" IS NOT NULL\n AND octet_length(\"PrivateWebp\") > 0 AND octet_length(\"PrivateThumbnailWebp\") > 0\n AND \"SourceTitle\" IS NULL AND \"SourceUrl\" IS NULL AND \"Author\" IS NULL AND \"LicenseName\" IS NULL AND \"LicenseUrl\" IS NULL AND \"Credit\" IS NULL AND \"Changes\" IS NULL)\nOR (\"Source\" = 'Wikimedia' AND \"PublicContentId\" IS NOT NULL AND \"PrivateWebp\" IS NULL AND \"PrivateThumbnailWebp\" IS NULL\n AND \"SourceTitle\" IS NOT NULL AND length(btrim(\"SourceTitle\")) > 0 AND \"SourceUrl\" IS NOT NULL AND length(btrim(\"SourceUrl\")) > 0\n AND \"Author\" IS NOT NULL AND length(btrim(\"Author\")) > 0 AND \"LicenseName\" IS NOT NULL AND length(btrim(\"LicenseName\")) > 0\n AND \"LicenseUrl\" IS NOT NULL AND length(btrim(\"LicenseUrl\")) > 0 AND \"Changes\" IS NOT NULL AND length(btrim(\"Changes\")) > 0)");
@@ -1551,6 +1565,9 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("LicensePlateId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("SharedAssignmentId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("TransitionFromAssignmentId")
                         .HasColumnType("uuid");
 
@@ -1593,6 +1610,9 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                     b.HasIndex("LicensePlateId", "UserId");
 
                     b.HasIndex("TransitionFromAssignmentId", "UserId");
+
+                    b.HasIndex("VehicleId", "SharedAssignmentId")
+                        .IsUnique();
 
                     b.HasIndex("VehicleId", "UserId");
 
@@ -1662,6 +1682,143 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.Sharing.DriveInvitationSnapshot", b =>
+                {
+                    b.Property<Guid>("InvitationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PreviewJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("InvitationId");
+
+                    b.ToTable("DriveInvitationSnapshots", "public");
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Sharing.SharedDriveLink", b =>
+                {
+                    b.Property<Guid>("PhysicalVehicleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DrivingEventId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("PhysicalVehicleId", "DrivingEventId");
+
+                    b.HasIndex("DrivingEventId");
+
+                    b.ToTable("SharedDriveLinks", "public");
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Sharing.SharingInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DateDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DateMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DateYear")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("DistanceKm")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<Guid?>("DrivingEventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DrivingEventVersion")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("EndDateDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EndDateMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EndDateYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("ManufacturerName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ModelName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PhysicalVehicleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecipientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RecipientVehicleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SenderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("UsageType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DrivingEventId")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 'Drive' AND \"Status\" = 'Pending'");
+
+                    b.HasIndex("PhysicalVehicleId", "RecipientId")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 'Ownership' AND \"Status\" = 'Pending'");
+
+                    b.HasIndex("RecipientId", "CreatedAt");
+
+                    b.HasIndex("SenderId", "CreatedAt");
+
+                    b.ToTable("SharingInvitations", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_SharingInvitations_Date", "CASE\n    WHEN \"DateYear\" IS NULL THEN \"DateMonth\" IS NULL AND \"DateDay\" IS NULL\n    WHEN \"DateYear\" NOT BETWEEN 1 AND 9999 THEN FALSE\n    WHEN \"DateMonth\" IS NULL THEN \"DateDay\" IS NULL\n    WHEN \"DateMonth\" NOT BETWEEN 1 AND 12 THEN FALSE\n    WHEN \"DateDay\" IS NULL THEN TRUE\n    ELSE \"DateDay\" BETWEEN 1 AND EXTRACT(DAY FROM (make_date(\"DateYear\", \"DateMonth\", 1) + INTERVAL '1 month - 1 day'))\nEND");
+
+                            t.HasCheckConstraint("CK_SharingInvitations_DifferentUsers", "\"SenderId\" <> \"RecipientId\"");
+
+                            t.HasCheckConstraint("CK_SharingInvitations_EndDate", "CASE\n    WHEN \"EndDateYear\" IS NULL THEN \"EndDateMonth\" IS NULL AND \"EndDateDay\" IS NULL\n    WHEN \"EndDateYear\" NOT BETWEEN 1 AND 9999 THEN FALSE\n    WHEN \"EndDateMonth\" IS NULL THEN \"EndDateDay\" IS NULL\n    WHEN \"EndDateMonth\" NOT BETWEEN 1 AND 12 THEN FALSE\n    WHEN \"EndDateDay\" IS NULL THEN TRUE\n    ELSE \"EndDateDay\" BETWEEN 1 AND EXTRACT(DAY FROM (make_date(\"EndDateYear\", \"EndDateMonth\", 1) + INTERVAL '1 month - 1 day'))\nEND");
+
+                            t.HasCheckConstraint("CK_SharingInvitations_Kind", "(\"Kind\" = 'Ownership' AND \"DrivingEventId\" IS NULL AND \"DrivingEventVersion\" IS NULL) OR\n(\"Kind\" = 'Drive' AND \"DrivingEventId\" IS NOT NULL AND \"DrivingEventVersion\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SharingInvitations_Status", "(\"Status\" = 'Pending' AND \"RespondedAt\" IS NULL AND \"RecipientVehicleId\" IS NULL) OR\n(\"Status\" IN ('Declined', 'Cancelled') AND \"RespondedAt\" IS NOT NULL AND \"RespondedAt\" >= \"CreatedAt\" AND \"RecipientVehicleId\" IS NULL) OR\n(\"Status\" = 'Accepted' AND \"RespondedAt\" IS NOT NULL AND \"RespondedAt\" >= \"CreatedAt\" AND \"RecipientVehicleId\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Users.CarTrackUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1698,6 +1855,9 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("System");
+
+                    b.Property<string>("UserName")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -1736,6 +1896,9 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("RetainedLegacyOdometerJson")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -1791,6 +1954,9 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Hsn")
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsHistoricalSnapshot")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("ManufacturerName")
                         .IsRequired()
@@ -2484,6 +2650,45 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("LicensePlateId", "UserId")
                         .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Sharing.DriveInvitationSnapshot", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Sharing.SharingInvitation", null)
+                        .WithOne()
+                        .HasForeignKey("CarTrack.Domain.Sharing.DriveInvitationSnapshot", "InvitationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Sharing.SharedDriveLink", b =>
+                {
+                    b.HasOne("CarTrack.Domain.History.DrivingEvent", null)
+                        .WithMany()
+                        .HasForeignKey("DrivingEventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CarTrack.Domain.Vehicles.PhysicalVehicle", null)
+                        .WithMany()
+                        .HasForeignKey("PhysicalVehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.Sharing.SharingInvitation", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Users.CarTrackUser", null)
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarTrack.Domain.Users.CarTrackUser", null)
+                        .WithMany()
+                        .HasForeignKey("SenderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -51,7 +51,7 @@ internal sealed class KeycloakOidcEvents(
         // Additional OIDC protocol validation (including nonce) happens after this event.
         // Keep the tokens only in the current request until TicketReceived is invoked.
         context.HttpContext.Items[LoginCandidateKey] = new LoginCandidate(context.SecurityToken.Issuer, subject,
-            context.Principal?.FindFirstValue("name"), response.AccessToken, response.RefreshToken);
+            context.Principal?.FindFirstValue("name"), context.Principal?.FindFirstValue("preferred_username"), response.AccessToken, response.RefreshToken);
         return Task.CompletedTask;
     }
 
@@ -77,7 +77,7 @@ internal sealed class KeycloakOidcEvents(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var user = await users.ProvisionAsync(login.Issuer, login.Subject, login.DisplayName,
-            timeProvider.GetUtcNow(), cancellationToken);
+            timeProvider.GetUtcNow(), cancellationToken, login.UserName);
         var session = await sessions.CreateAsync(user.Id, login.RefreshToken, roles, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -111,11 +111,12 @@ internal sealed class KeycloakOidcEvents(
         Results.Problem(statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = code })
             .ExecuteAsync(context);
 
-    private sealed class LoginCandidate(string issuer, string subject, string? displayName, string accessToken, string refreshToken)
+    private sealed class LoginCandidate(string issuer, string subject, string? displayName, string? userName, string accessToken, string refreshToken)
     {
         public string Issuer { get; } = issuer;
         public string Subject { get; } = subject;
         public string? DisplayName { get; } = displayName;
+        public string? UserName { get; } = userName;
         public string AccessToken { get; } = accessToken;
         public string RefreshToken { get; } = refreshToken;
     }

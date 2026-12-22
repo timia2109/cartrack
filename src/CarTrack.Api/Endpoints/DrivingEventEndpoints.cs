@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using CarTrack.Api.Authentication;
 using CarTrack.Api.History;
 using CarTrack.Application.History;
+using CarTrack.Application.Sharing;
 using CarTrack.Domain.History;
 using static CarTrack.Api.Endpoints.PrivateEndpointSupport;
 
@@ -33,7 +34,8 @@ internal static class DrivingEventEndpoints
         if (result is null)
             return Results.NotFound();
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new DrivingEventPageResponse(pageNumber, pageSize, result.Total, result.Events.Select(entry => Detail(DrivingEventService.Result(entry)))));
+        return Results.Ok(new DrivingEventPageResponse(pageNumber, pageSize, result.Total, result.Events.Select(entry =>
+            Detail(DrivingEventService.Result(entry), vehicleId, result.Drivers.GetValueOrDefault(entry.UserId), entry.UserId == userId && entry.VehicleId == vehicleId))));
     }
 
     private static async Task<IResult> GetEntryAsync(Guid vehicleId, Guid id, HttpContext context, DrivingEventService entries,
@@ -104,17 +106,18 @@ internal static class DrivingEventEndpoints
         }
     }
 
-    private static DrivingEventResponse Detail(DrivingEventWriteResult result)
+    private static DrivingEventResponse Detail(DrivingEventWriteResult result, Guid? visibleVehicleId = null, DirectoryUser? driver = null, bool canEdit = true)
     {
         var entry = result.Event;
-        return new(entry.Id, entry.VehicleId, entry.Version, HistoricalDateInput.From(entry.Date), HistoricalDateInput.From(entry.EndDate),
+        return new(entry.Id, visibleVehicleId ?? entry.VehicleId, entry.Version, HistoricalDateInput.From(entry.Date), HistoricalDateInput.From(entry.EndDate),
             entry.StartOdometerKm, entry.EndOdometerKm, entry.ManualDistanceKm, entry.Distance.Kilometers, entry.UsageType?.ToString(),
-            entry.OtherUsageDescription, entry.Notes, entry.CreatedAt, entry.UpdatedAt, result.Warnings);
+            canEdit ? entry.OtherUsageDescription : null, canEdit ? entry.Notes : null, entry.CreatedAt, entry.UpdatedAt, result.Warnings, driver, canEdit);
     }
 
     private sealed record DrivingEventResponse(Guid Id, Guid VehicleId, Guid Version, HistoricalDateInput? Date, HistoricalDateInput? EndDate,
         decimal? StartOdometerKm, decimal? EndOdometerKm, decimal? ManualDistanceKm, decimal? DistanceKm, string? UsageType,
-        string? OtherUsageDescription, string? Notes, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, IReadOnlyList<string> Warnings);
+        string? OtherUsageDescription, string? Notes, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, IReadOnlyList<string> Warnings,
+        DirectoryUser? Driver, bool CanEdit);
     private sealed record DrivingEventPageResponse(int Page, int Limit, long Total, IEnumerable<DrivingEventResponse> Events);
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

@@ -6,6 +6,9 @@ public sealed class PhysicalVehicle
     private PhysicalVehicle() { }
 
     public Guid Id { get; private set; }
+    public string? RetainedLegacyOdometerJson { get; private set; }
+
+    public void RetainLegacyOdometerReadings(string? readings) => RetainedLegacyOdometerJson = readings;
 
     internal static PhysicalVehicle Create(Guid id) => new() { Id = id };
 }

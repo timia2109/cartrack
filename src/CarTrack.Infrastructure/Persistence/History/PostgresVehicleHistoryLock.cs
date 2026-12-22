@@ -1,12 +1,13 @@
 using CarTrack.Application.History;
 using CarTrack.Application.Vehicles;
 using CarTrack.Domain.Vehicles;
+using CarTrack.Infrastructure.Persistence.Sharing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CarTrack.Infrastructure.Persistence.History;
 
-internal sealed class PostgresVehicleHistoryLock(CarTrackDbContext db, IVehicleStore vehicles) : IVehicleHistoryLock
+internal sealed class PostgresVehicleHistoryLock(CarTrackDbContext db, IVehicleStore vehicles, HistoryCalendar calendar) : IVehicleHistoryLock
 {
     public async Task<IVehicleHistoryTransaction> BeginNewAsync(Vehicle vehicle, CancellationToken cancellationToken)
     {
@@ -50,7 +51,10 @@ internal sealed class PostgresVehicleHistoryLock(CarTrackDbContext db, IVehicleS
                 FOR UPDATE
                 """).SingleOrDefaultAsync(cancellationToken);
             if (vehicle is not null)
+            {
+                await SharedMembershipLifecycle.RefreshAsync(db, physical.Id, calendar.Today, calendar.Now, cancellationToken);
                 return new HistoryTransaction(transaction, vehicle);
+            }
             await transaction.DisposeAsync();
             return null;
         }

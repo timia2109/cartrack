@@ -20,5 +20,5 @@ internal static class RecyclePreview
     public static RecycleCounts Count(IReadOnlyCollection<RecycleNode> nodes, bool hasTechnical, int imageCount) => new(
         nodes.Count(node => node.Kind == RecycleKind.Vehicle), nodes.Count(node => node.Kind == RecycleKind.DrivingEvent),
         nodes.Count(node => node.Kind == RecycleKind.OwnershipPeriod), nodes.Count(node => node.Kind == RecycleKind.OdometerReading),
-        nodes.Count(node => node.Kind == RecycleKind.PlateAssignment), nodes.Count(node => node.Kind == RecycleKind.PlateObservation), hasTechnical ? 1 : 0, imageCount);
+        nodes.Count(node => node.Kind == RecycleKind.PlateAssignment), nodes.Count(node => node.Kind == RecycleKind.PlateObservation), hasTechnical ? 1 : 0, imageCount + nodes.Count(node => node.Kind == RecycleKind.VehicleImage));
 }

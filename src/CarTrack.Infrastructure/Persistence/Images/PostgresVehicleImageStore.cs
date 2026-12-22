@@ -6,19 +6,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CarTrack.Infrastructure.Persistence.Images;
 
-internal sealed class PostgresVehicleImageStore(CarTrackDbContext db) : IVehicleImageStore
+internal sealed class PostgresVehicleImageStore(CarTrackDbContext db, TimeProvider? clock = null) : IVehicleImageStore
 {
     public Task<Vehicle?> FindActiveVehicleAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken) =>
         db.Vehicles.AsNoTracking().SingleOrDefaultAsync(vehicle => vehicle.UserId == userId && vehicle.Id == vehicleId && vehicle.DeletedAt == null, cancellationToken);
 
     public async Task<IReadOnlyList<VehicleImageInfo>?> ReadAsync(Guid userId, Guid vehicleId, CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken) : null;
         if (!await db.Vehicles.AnyAsync(vehicle => vehicle.UserId == userId && vehicle.Id == vehicleId && vehicle.DeletedAt == null, cancellationToken)) return null;
         var images = await ActiveImages(userId, vehicleId).AsNoTracking().Select(image => new VehicleImageInfo(image.Id, image.VehicleId, image.Version, image.Source,
             image.IsPrimary, image.CreatedAt, image.Width, image.Height, image.SourceTitle, image.SourceUrl, image.Author, image.LicenseName, image.LicenseUrl,
             image.Credit, image.Changes)).ToArrayAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
         return images;
     }
 
@@ -68,6 +69,13 @@ internal sealed class PostgresVehicleImageStore(CarTrackDbContext db) : IVehicle
 
     public async Task RemoveAsync(VehicleImage image, CancellationToken cancellationToken)
     {
+        var physicalId = await db.Vehicles.Where(row => row.Id == image.VehicleId).Select(row => row.PhysicalVehicleId).SingleAsync(cancellationToken);
+        if (await db.Vehicles.AnyAsync(row => row.PhysicalVehicleId == physicalId && row.Id != image.VehicleId && row.DeletedAt == null, cancellationToken))
+        {
+            image.Delete(Guid.CreateVersion7(), (clock ?? TimeProvider.System).GetUtcNow());
+            await SaveAsync(cancellationToken);
+            return;
+        }
         if (image.PublicContentId is { } contentId) await PublicImageContentLocks.LockAsync(db, [contentId], cancellationToken);
         db.VehicleImages.Remove(image);
         await SaveAsync(cancellationToken);
@@ -80,6 +88,6 @@ internal sealed class PostgresVehicleImageStore(CarTrackDbContext db) : IVehicle
         catch (DbUpdateConcurrencyException) { throw new VehicleImageException("image_version_conflict"); }
     }
 
-    private IQueryable<VehicleImage> ActiveImages(Guid userId, Guid vehicleId) => db.VehicleImages.Where(image => image.UserId == userId && image.VehicleId == vehicleId &&
+    private IQueryable<VehicleImage> ActiveImages(Guid userId, Guid vehicleId) => db.VehicleImages.Where(image => image.UserId == userId && image.VehicleId == vehicleId && image.DeletedAt == null &&
         db.Vehicles.Any(vehicle => vehicle.Id == vehicleId && vehicle.UserId == userId && vehicle.DeletedAt == null));
 }

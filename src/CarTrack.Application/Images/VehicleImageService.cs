@@ -35,6 +35,7 @@ public sealed class VehicleImageService(IVehicleImageStore store, IVehicleHistor
         var processed = await processor.ProcessAsync(data, cancellationToken);
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null) return null;
+        if (transaction.Vehicle.IsHistoricalSnapshot) throw new VehicleImageException("historical_vehicle_readonly");
         await CheckCapacityAsync(userId, vehicleId, cancellationToken);
         var image = VehicleImage.CreateUpload(userId, vehicleId, processed.Webp, processed.ThumbnailWebp, processed.Width, processed.Height, timeProvider.GetUtcNow());
         store.Add(image);
@@ -48,6 +49,7 @@ public sealed class VehicleImageService(IVehicleImageStore store, IVehicleHistor
         if (!options.Enabled) throw new VehicleImageException("images_disabled");
         var vehicle = await store.FindActiveVehicleAsync(userId, vehicleId, cancellationToken);
         if (vehicle is null) return null;
+        if (vehicle.IsHistoricalSnapshot) throw new VehicleImageException("historical_vehicle_readonly");
         await CheckCapacityAsync(userId, vehicleId, cancellationToken);
         return vehicle;
     }
@@ -58,6 +60,7 @@ public sealed class VehicleImageService(IVehicleImageStore store, IVehicleHistor
         if (!options.Enabled) throw new VehicleImageException("images_disabled");
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null) return null;
+        if (transaction.Vehicle.IsHistoricalSnapshot) throw new VehicleImageException("historical_vehicle_readonly");
         await CheckCapacityAsync(userId, vehicleId, cancellationToken);
         if (transaction.Vehicle.Version != expectedVehicleVersion) throw new VehicleImageException("wikimedia_selection_changed");
         var content = await store.ResolvePublicAsync(PublicVehicleImageContent.Create(processed.Webp, processed.ThumbnailWebp, processed.Width, processed.Height), cancellationToken);
@@ -72,6 +75,7 @@ public sealed class VehicleImageService(IVehicleImageStore store, IVehicleHistor
     {
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null) return null;
+        if (transaction.Vehicle.IsHistoricalSnapshot) throw new VehicleImageException("historical_vehicle_readonly");
         var image = await store.FindAsync(userId, vehicleId, imageId, cancellationToken);
         if (image is null) return null;
         if (image.Version != version) throw new VehicleImageException("image_version_conflict");
@@ -86,6 +90,7 @@ public sealed class VehicleImageService(IVehicleImageStore store, IVehicleHistor
     {
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null) return false;
+        if (transaction.Vehicle.IsHistoricalSnapshot) throw new VehicleImageException("historical_vehicle_readonly");
         var image = await store.FindAsync(userId, vehicleId, imageId, cancellationToken);
         if (image is null) return false;
         if (image.Version != version) throw new VehicleImageException("image_version_conflict");

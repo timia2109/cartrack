@@ -9,5 +9,6 @@ public interface IUserProvisioner
         string subject,
         string? displayName,
         DateTimeOffset loginTime,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? userName = null);
 }

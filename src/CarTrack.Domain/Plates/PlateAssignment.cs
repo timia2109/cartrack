@@ -19,6 +19,7 @@ public sealed class PlateAssignment : IRecyclableHistoryEntry
     public Guid UserId { get; private set; }
     public Guid VehicleId { get; private set; }
     public Guid LicensePlateId { get; private set; }
+    public Guid SharedAssignmentId { get; private set; }
     public Guid Version { get; private set; }
     public int ValidFromYear { get; private set; }
     public int? ValidFromMonth { get; private set; }
@@ -46,6 +47,7 @@ public sealed class PlateAssignment : IRecyclableHistoryEntry
             Id = Guid.CreateVersion7(), UserId = userId, VehicleId = vehicleId, LicensePlateId = licensePlateId, CreatedAt = now.ToUniversalTime(),
         };
         assignment.Apply(profile, transition);
+        assignment.SharedAssignmentId = assignment.Id;
         assignment.Touch(now);
         return assignment;
     }
@@ -106,6 +108,32 @@ public sealed class PlateAssignment : IRecyclableHistoryEntry
     public bool IsActiveOn(DateOnly date) => ValidFrom.Earliest <= date && (ValidUntil is null || date <= ValidUntil.Latest);
 
     public PlateAssignmentProfile GetProfile() => new() { ValidFrom = ValidFrom, ValidUntil = ValidUntil, IsPrimary = IsPrimary };
+
+    public PlateAssignment CopyTo(Guid userId, Guid vehicleId, Guid licensePlateId)
+    {
+        var copy = new PlateAssignment
+        {
+            Id = Guid.CreateVersion7(), UserId = userId, VehicleId = vehicleId, LicensePlateId = licensePlateId,
+            SharedAssignmentId = SharedAssignmentId, CreatedAt = CreatedAt,
+        };
+        copy.Apply(GetProfile(), null);
+        copy.DeletedAt = DeletedAt;
+        copy.DeletionOperationId = DeletionOperationId;
+        copy.Touch(UpdatedAt);
+        return copy;
+    }
+
+    public void SynchronizeFrom(PlateAssignment source, Guid plateId, PlateTransition? transition)
+    {
+        if (GetProfile() == source.GetProfile() && LicensePlateId == plateId && GetTransition() == transition &&
+            DeletedAt == source.DeletedAt && DeletionOperationId == source.DeletionOperationId)
+            return;
+        Apply(source.GetProfile(), transition);
+        LicensePlateId = plateId;
+        DeletedAt = source.DeletedAt;
+        DeletionOperationId = source.DeletionOperationId;
+        Touch(source.UpdatedAt);
+    }
     public PlateTransition? GetTransition() => TransitionFromAssignmentId is { } previous && TransitionOn is { } day
         ? new PlateTransition(previous, day) : null;
 

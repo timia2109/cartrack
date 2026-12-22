@@ -1,0 +1,15 @@
+# Austauschformat für Fahrzeugprofile
+
+Version 1 ist ein ZIP-Archiv mit einer UTF-8-JSON-Datei `profile.json` und optionalen optimierten WebP-Bilddateien. Es enthält keine CarTrack-Identifikatoren von Benutzern, Fahrzeugen oder Freigaben. Der Import erzeugt eine neue lokale Fahrzeug-ID.
+
+Das Manifest enthält `formatVersion` (1), `vehicle` (Hersteller und Modell, optionale Profilfelder einschließlich Baujahr, Erstzulassung, FIN), `technical` (optionales metrisches Technikprofil), `catalog` (optionale externe Provider-Identität), `plates` (Kennzeichenzuordnungen mit ihren belegten Gültigkeitsgrenzen) und `images` (Bildmetadaten). Historische Datumsfelder enthalten `year`, `month` und `day`, wobei die letzten beiden Werte fehlen oder null sein dürfen.
+
+Der optionale Katalogbezug enthält `provider`, `vehicleTypeId`, `makeId`, `modelId`, `year`, `generationId` und `faceliftId`. Diese Werte stammen aus dem externen Katalog. Beim Import werden sie anhand aktiver Modell- und Identitätsbeziehungen der lokalen Installation aufgelöst. Nicht auflösbare Referenzen entfallen. Die bereits gespeicherten Profilnamen dienen dabei weiterhin als Fallback.
+
+Für jeden Eintrag im Array `images` gehören genau zwei Dateien zum Archiv, nummeriert ab 0 (`images/0000.webp` und `images/0000-thumb.webp` usw.). Der Eintrag enthält `width`, `height`, `isPrimary` und gegebenenfalls `attribution` (Titel, Originalquelle, Autor, Lizenzname, Lizenz-URL, optionale Credits und Beschreibung der Änderungen). Der Import prüft beiderlei WebP-Daten einschließlich Abmessungen, Dateistruktur und Dekodierbarkeit. Bereits optimierte Bilddateien bleiben bytegleich. Die Metadaten unterliegen denselben Bild- und Lizenzregeln. Der Import lädt keine Bilder von externen Quellen nach.
+
+FIN und Kennzeichen müssen beim Export separat ausgewählt werden, ansonsten enthält das Manifest keine FIN und ein leeres Kennzeichenarray. Persönliche Notizen, Spitzname, Besitzperioden, Fahrten und Kilometerstandshistorie fehlen immer. Übergangsreferenzen auf Kennzeichenzuordnungen anderer Fahrzeuge werden nicht übertragen. Ein Import kann deshalb an Konflikten mit lokalen vorhandenen Zuordnungen scheitern.
+
+Die Archivgrenze beträgt 100 MB für die Eingabe und insgesamt auch für entpackte Einträge. Das Manifest darf höchstens 1 MB enthalten. Bildanzahl, Einzeldateigrößen und Abmessungen müssen die konfigurierten lokalen Bildgrenzen einhalten. Erlaubt sind ausschließlich die exakt erwarteten Manifest- und Bildpfade. Doppelte Pfade, unbekannte Manifestfelder und fremde Formatversionen werden abgelehnt. Die Dateien werden als Datenströme verarbeitet und nicht in einen Archiv-Dateisystempfad entpackt.
+
+`GET /api/v1/vehicles/{id}/profile-export?includeVin=true&includePlates=true` liefert `application/zip`. `POST /api/v1/vehicles/profile-import` akzeptiert ZIP-Rohdaten (`application/zip` oder `application/octet-stream`) und liefert HTTP 201 sowie die neue lokale Fahrzeug-ID im JSON-Feld `id`. Sämtliche privaten Schreibvorgänge erfolgen in einer Datenbanktransaktion. Im Fall eines Konflikts oder Abbruchs wird kein teilweise importiertes Fahrzeug angelegt.

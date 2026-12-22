@@ -57,6 +57,7 @@ internal static class PlateConfiguration
         assignments.Ignore(assignment => assignment.ValidFrom);
         assignments.Ignore(assignment => assignment.ValidUntil);
         assignments.HasIndex(assignment => new { assignment.UserId, assignment.VehicleId, assignment.DeletedAt });
+        assignments.HasIndex(assignment => new { assignment.VehicleId, assignment.SharedAssignmentId }).IsUnique();
         assignments.HasIndex(assignment => new { assignment.UserId, assignment.LicensePlateId, assignment.DeletedAt });
 
         var observations = modelBuilder.Entity<PlateObservation>();

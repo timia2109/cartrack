@@ -11,18 +11,21 @@ internal sealed class PostgresUserProvisioner(CarTrackDbContext db) : IUserProvi
         string subject,
         string? displayName,
         DateTimeOffset loginTime,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? userName = null)
     {
-        var user = CarTrackUser.Create(issuer, subject, displayName, loginTime);
+        var user = CarTrackUser.Create(issuer, subject, displayName, loginTime, userName);
 
         // The unique identity index arbitrates concurrent first logins.
         // Personal preferences are never part of a login update.
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO public."Users" ("Id", "Issuer", "Subject", "DisplayName", "CreatedAt", "LastLoginAt")
-            VALUES ({user.Id}, {user.Issuer}, {user.Subject}, {user.DisplayName}, {user.CreatedAt}, {user.LastLoginAt})
+            INSERT INTO public."Users" ("Id", "Issuer", "Subject", "DisplayName", "UserName", "CreatedAt", "LastLoginAt")
+            VALUES ({user.Id}, {user.Issuer}, {user.Subject}, {user.DisplayName}, {user.UserName}, {user.CreatedAt}, {user.LastLoginAt})
             ON CONFLICT ("Issuer", "Subject") DO UPDATE SET
                 "DisplayName" = CASE WHEN EXCLUDED."LastLoginAt" >= "Users"."LastLoginAt"
                                      THEN EXCLUDED."DisplayName" ELSE "Users"."DisplayName" END,
+                "UserName" = CASE WHEN EXCLUDED."LastLoginAt" >= "Users"."LastLoginAt"
+                                  THEN EXCLUDED."UserName" ELSE "Users"."UserName" END,
                 "LastLoginAt" = GREATEST("Users"."LastLoginAt", EXCLUDED."LastLoginAt")
             """, cancellationToken);
 

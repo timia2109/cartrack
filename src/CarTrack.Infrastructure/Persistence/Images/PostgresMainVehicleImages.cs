@@ -11,7 +11,7 @@ internal sealed class PostgresMainVehicleImages(CarTrackDbContext db) : IMainVeh
         if (vehicleIds.Count == 0) return new Dictionary<Guid, Guid>();
         var ids = vehicleIds.Distinct().ToArray();
         return await db.VehicleImages.AsNoTracking()
-            .Where(image => image.UserId == userId && ids.Contains(image.VehicleId) &&
+            .Where(image => image.UserId == userId && ids.Contains(image.VehicleId) && image.DeletedAt == null &&
                 db.Vehicles.Any(vehicle => vehicle.Id == image.VehicleId && vehicle.UserId == userId && vehicle.DeletedAt == null))
             .GroupBy(image => image.VehicleId)
             .Select(group => group.OrderByDescending(image => image.IsPrimary)

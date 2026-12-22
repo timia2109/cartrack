@@ -37,6 +37,8 @@ public sealed class VehicleOdometerService(IVehicleOdometerStore store, IVehicle
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null)
             return null;
+        if (transaction.Vehicle.IsHistoricalSnapshot)
+            throw new HistoryValidationException("historical_vehicle_readonly");
         var physicalId = transaction.Vehicle.PhysicalVehicleId;
         var existing = await store.FindRequestAsync(physicalId, userId, input.RequestId, cancellationToken);
         if (existing is not null)

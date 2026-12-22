@@ -151,6 +151,8 @@ Die folgenden Nutzerentscheidungen sind in [POST-MVP.md](POST-MVP.md) fachlich a
 
 ## Delegierte Umsetzungsentscheidungen
 
+- 21.12.2026 – Betreiber beauftragt die verbleibenden geplanten Umsetzungsetappen und delegiert die Detailentscheidungen an Codex zur späteren gesammelten Abnahme. Die konkreten Entscheidungen und noch offenen Nachweise werden in [IMPLEMENTATION-DECISIONS.md](IMPLEMENTATION-DECISIONS.md) dokumentiert.
+
 Die auf Grundlage der Delegation getroffenen Entscheidungen einschließlich Bildbibliothek, Versionskonflikten, Lizenzlieferumfang sowie technischer Prüfungen stehen in [IMPLEMENTATION-DECISIONS.md](IMPLEMENTATION-DECISIONS.md). Der Betreiber hat sie gesammelt abgenommen.
 
 ## Vor öffentlicher Freigabe

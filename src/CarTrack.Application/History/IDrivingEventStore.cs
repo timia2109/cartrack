@@ -1,8 +1,9 @@
 using CarTrack.Domain.History;
+using CarTrack.Application.Sharing;
 
 namespace CarTrack.Application.History;
 
-public sealed record DrivingEventPage(IReadOnlyList<DrivingEvent> Events, long Total);
+public sealed record DrivingEventPage(IReadOnlyList<DrivingEvent> Events, long Total, IReadOnlyDictionary<Guid, DirectoryUser> Drivers);
 
 public interface IDrivingEventStore
 {

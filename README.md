@@ -15,6 +15,9 @@ Designed for car enthusiasts and anyone who wants to document their automotive e
 - **Flexible vehicle profiles** — record VINs, technical specifications, powertrains, colors, and other details as you learn them. Historical dates can be entered as a year, month, or exact day.
 - **License plate history** — record observations during drives and confirmed plate assignments over time, including changes between vehicles.
 - **Personal statistics** — explore ownership duration, vehicles driven, distances, records, and annual trends. Personally recorded driving distance and vehicle mileage are calculated separately.
+- **Shared vehicles and drives** — invite registered CarTrack users to share ownership or assign an individual drive. Shared vehicle details and mileage are available to active co-owners. Each driver's personal history stays with that driver.
+- **Vehicle odometer history** — record timestamped odometer measurements from the detail page or through a personal API key, independently of personal driving distance.
+- **Portable vehicle profiles** — export or import a versioned ZIP with the profile, technical data, licensed images and optional VIN and plate assignments.
 - **Photo galleries** — upload JPEG, PNG, WebP, or HEIC photos, select a main image, or choose an attributed Wikimedia model image. Images are optimized and stored locally, with embedded EXIF metadata removed.
 - **Private recycle bin** — restore accidentally deleted records within a configurable retention period, with conflict checks before restoration.
 - **Responsive interface** — use CarTrack on desktop, tablet, or smartphone with light and dark themes and per-user language preferences.
@@ -34,7 +37,7 @@ CarTrack is a modular monolith. ASP.NET Core serves the API and the compiled Rea
 | Images | libvips, HEIC decoding, local WebP storage |
 | Deployment | One CarTrack Docker image for Linux AMD64 and ARM64 |
 
-Personal vehicle data is scoped to the signed-in user, including when accessed by administrators. Authentication tokens remain on the server. VINs and license plates are searched locally, while optional Wikimedia searches use public catalog information. The local catalog and stored photos remain usable when their upstream data or image providers are unavailable.
+Personal vehicle records are scoped to the authenticated user, including administrators. Accepted invitations grant explicitly defined access to shared records. Browser authentication tokens remain on the server. VINs and license plates are searched locally, while optional Wikimedia searches use public catalog information. The local catalog and stored photos remain usable when their upstream data or image providers are unavailable.
 
 ## Get started
 
@@ -140,7 +143,7 @@ The application needs only its internal HTTP port (8080 by default), with HTTPS 
 
 Back up the PostgreSQL database before upgrading. It contains the private records, image data, catalog, and authentication key material. Protect backups, verify restoration against a separate database, and invalidate restored sessions and revoke restored API keys before serving traffic. For additional configuration, operational procedures, and rollback instructions, see the [deployment guide](docs/DELIVERY.md).
 
-## Personal API
+## Personal API and profile exchange
 
 Open the API reference at `/scalar` or download the OpenAPI definition at `/openapi/v1.json` on your installation. Both routes are publicly accessible. Sign in to CarTrack and create a personal API key in Settings. Copy the secret when it is first displayed, and send it as a Bearer credential for personal operations:
 
@@ -149,6 +152,10 @@ curl -H "Authorization: Bearer ${CARTRACK_API_KEY}" https://cartrack.example.inv
 ```
 
 API keys remain valid independently of Keycloak sessions and account status until revoked or expired. Administrative functions and API key management require a regular browser session. Browser session writes also require a CSRF token from `/auth/csrf`. Scalar uses the locally hosted API definition and does not persist entered authentication credentials.
+
+Vehicle profiles can be exported as ZIP archives from a vehicle detail page. VIN and license plate assignments are optional export fields. Import the archive from the vehicle overview on the same or another installation to create a new vehicle. Images, technical details and license attribution travel with the profile. Personal notes, nicknames, driving events, ownership periods and odometer history are excluded. The format is versioned, and conflicts such as duplicate VINs abort the import.
+
+The odometer API also supports `GET` and `POST /api/v1/vehicles/{vehicleId}/odometer` to read the vehicle's latest determinable odometer value and submit a measurement. See the API reference for request fields and response schemas.
 
 ## Development
 

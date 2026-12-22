@@ -19,6 +19,8 @@ public sealed class PlateService(IPlateStore store, IVehicleHistoryLock historyL
         await using var transaction = await historyLock.TryLockAsync(userId, vehicleId, cancellationToken);
         if (transaction is null)
             return null;
+        if (transaction.Vehicle.IsHistoricalSnapshot)
+            throw new HistoryValidationException("historical_vehicle_readonly");
         var result = await WriteAssignmentWithinTransactionAsync(userId, vehicleId, assignmentId, version, selection, profile,
             confirmFrom, confirmTo, cancellationToken);
         if (result is not null)

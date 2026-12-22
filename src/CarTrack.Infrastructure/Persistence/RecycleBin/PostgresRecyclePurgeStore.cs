@@ -28,7 +28,10 @@ internal sealed class PostgresRecyclePurgeStore(CarTrackDbContext db, IRecycleBi
         var observations = from row in db.PlateObservations.AsNoTracking() join entry in events on row.DrivingEventId equals entry.Id
             where row.DeletedAt <= cutoff && row.DeletionOperationId != entry.DeletionOperationId
             select new ExpiredRecycleEntry { UserId = row.UserId, VehicleId = entry.VehicleId, Kind = RecycleKind.PlateObservation, Id = row.Id, Version = row.Version, DeletedAt = row.DeletedAt!.Value };
-        return await roots.Concat(drives).Concat(ownership).Concat(readings).Concat(assignments).Concat(observations)
+        var images = from row in db.VehicleImages.AsNoTracking() join vehicle in vehicles on row.VehicleId equals vehicle.Id
+            where row.DeletedAt <= cutoff && row.DeletionOperationId != vehicle.DeletionOperationId
+            select new ExpiredRecycleEntry { UserId = row.UserId, VehicleId = row.VehicleId, Kind = RecycleKind.VehicleImage, Id = row.Id, Version = row.Version, DeletedAt = row.DeletedAt!.Value };
+        return await roots.Concat(images).Concat(drives).Concat(ownership).Concat(readings).Concat(assignments).Concat(observations)
             .OrderBy(row => row.DeletedAt).ThenBy(row => row.Kind).ThenBy(row => row.Id).Take(limit).ToArrayAsync(cancellationToken);
     }
 
@@ -40,7 +43,7 @@ internal sealed class PostgresRecyclePurgeStore(CarTrackDbContext db, IRecycleBi
     {
         if (root.Entry.UserId != userId || nodes.Any(node => node.Entry.UserId != userId))
             throw new InvalidOperationException("Recycle bin ownership mismatch.");
-        Guid[] publicContentIds = root.Kind == RecycleKind.Vehicle ? await db.VehicleImages.Where(image => image.UserId == userId && image.VehicleId == root.Entry.Id && image.PublicContentId.HasValue)
+        Guid[] publicContentIds = root.Kind is RecycleKind.Vehicle or RecycleKind.VehicleImage ? await db.VehicleImages.Where(image => image.UserId == userId && (root.Kind == RecycleKind.Vehicle ? image.VehicleId == root.Entry.Id : image.Id == root.Entry.Id) && image.PublicContentId.HasValue)
             .Select(image => image.PublicContentId!.Value).Distinct().ToArrayAsync(cancellationToken) : [];
         await PublicImageContentLocks.LockAsync(db, publicContentIds, cancellationToken);
         var periodIds = nodes.Where(node => node.Kind == RecycleKind.OwnershipPeriod).Select(node => node.Entry.Id).ToArray();

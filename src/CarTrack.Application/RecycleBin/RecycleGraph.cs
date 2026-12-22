@@ -1,17 +1,18 @@
 using CarTrack.Domain.History;
+using CarTrack.Domain.Images;
 using CarTrack.Domain.Plates;
 using CarTrack.Domain.Vehicles;
 
 namespace CarTrack.Application.RecycleBin;
 
-public enum RecycleKind { Vehicle, DrivingEvent, OwnershipPeriod, OdometerReading, PlateAssignment, PlateObservation }
+public enum RecycleKind { Vehicle, DrivingEvent, OwnershipPeriod, OdometerReading, PlateAssignment, PlateObservation, VehicleImage }
 public sealed record RecycleNode(RecycleKind Kind, IRecyclableHistoryEntry Entry, Guid? ParentId, HistoricalDate? Date, Guid? PlateId = null);
 
 public sealed record RecycleImageReference(Guid Id, Guid Version);
 
 public sealed class RecycleGraph(Vehicle vehicle, VehicleTechnicalDetails? technicalDetails, IReadOnlyList<DrivingEvent> events,
     IReadOnlyList<OwnershipPeriod> periods, IReadOnlyList<OdometerReading> readings, IReadOnlyList<PlateAssignment> assignments,
-    IReadOnlyList<PlateObservation> observations, IReadOnlyList<RecycleImageReference> images)
+    IReadOnlyList<PlateObservation> observations, IReadOnlyList<RecycleImageReference> images, IReadOnlyList<VehicleImage>? deletedImages = null)
 {
     public Vehicle Vehicle { get; } = vehicle;
     public VehicleTechnicalDetails? TechnicalDetails { get; } = technicalDetails;
@@ -27,6 +28,7 @@ public sealed class RecycleGraph(Vehicle vehicle, VehicleTechnicalDetails? techn
         .Concat(periods.Select(entry => new RecycleNode(RecycleKind.OwnershipPeriod, entry, vehicle.Id, entry.From ?? entry.Until)))
         .Concat(readings.Select(entry => new RecycleNode(RecycleKind.OdometerReading, entry, entry.OwnershipPeriodId, entry.Date)))
         .Concat(assignments.Select(entry => new RecycleNode(RecycleKind.PlateAssignment, entry, vehicle.Id, entry.ValidFrom, entry.LicensePlateId)))
+        .Concat((deletedImages ?? []).Select(image => new RecycleNode(RecycleKind.VehicleImage, image, vehicle.Id, null)))
         .Concat(observations.Select(entry => new RecycleNode(RecycleKind.PlateObservation, entry, entry.DrivingEventId, null, entry.LicensePlateId)))
         .ToArray();
 

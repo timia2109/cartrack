@@ -1,4 +1,6 @@
 using CarTrack.Application.History;
+using CarTrack.Application.Images;
+using CarTrack.Domain.Images;
 using CarTrack.Application.Plates;
 using CarTrack.Application.Vehicles;
 using CarTrack.Domain.History;
@@ -7,7 +9,7 @@ using CarTrack.Domain.Plates;
 namespace CarTrack.Application.RecycleBin;
 
 public sealed class RecycleRestorationService(IRecycleBinStore store, IVehicleHistoryLock historyLock, IPlateStore plates,
-    IVehicleLookupStore lookup, HistoryCalendar calendar, TimeProvider timeProvider)
+    IVehicleLookupStore lookup, HistoryCalendar calendar, TimeProvider timeProvider, VehicleImageOptions imageOptions)
 {
     public async Task<RestoreResult?> RestoreAsync(Guid userId, Guid vehicleId, RecycleKind kind, Guid id, Guid version,
         RestoreRequest request, CancellationToken cancellationToken)
@@ -44,6 +46,8 @@ public sealed class RecycleRestorationService(IRecycleBinStore store, IVehicleHi
         var warnings = new HashSet<string>(StringComparer.Ordinal);
         var originalDrives = graph.Events.ToDictionary(entry => entry.Id, entry => (entry.Date, entry.EndDate, entry.OverlapConfirmed));
 
+        if (kind == RecycleKind.VehicleImage && graph.Images.Count >= imageOptions.MaxImagesPerVehicle)
+            return new RestoreResult(false, [new RestoreConflict(kind, id, "image_count_limit", null, null)], []);
         foreach (var node in selected)
             RestoreNode(node, request, correctedPlates, now);
         if (kind == RecycleKind.Vehicle && graph.Vehicle.Vin is { } vin &&
@@ -112,6 +116,9 @@ public sealed class RecycleRestorationService(IRecycleBinStore store, IVehicleHi
         {
             case CarTrack.Domain.Vehicles.Vehicle vehicle:
                 vehicle.Restore(now, request.Vin is { } vin ? vehicle.GetProfile() with { Vin = vin.Vin } : null, request.Vin?.ConfirmHistoricalVin ?? false);
+                break;
+            case VehicleImage image:
+                image.Restore();
                 break;
             case DrivingEvent entry:
                 var drive = request.Driving.SingleOrDefault(correction => correction.Id == entry.Id);

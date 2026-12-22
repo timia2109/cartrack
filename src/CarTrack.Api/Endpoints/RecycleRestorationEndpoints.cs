@@ -5,6 +5,7 @@ using CarTrack.Api.History;
 using CarTrack.Application.History;
 using CarTrack.Application.RecycleBin;
 using CarTrack.Domain.History;
+using CarTrack.Domain.Images;
 using CarTrack.Domain.Plates;
 using CarTrack.Domain.Vehicles;
 using static CarTrack.Api.Endpoints.PrivateEndpointSupport;
@@ -61,6 +62,7 @@ internal static class RecycleRestorationEndpoints
                 Plate = PlateEndpoints.Plate(plates[assignment.LicensePlateId]), ValidFrom = HistoricalDateInput.From(assignment.ValidFrom),
                 ValidUntil = HistoricalDateInput.From(assignment.ValidUntil), assignment.IsPrimary, assignment.TransitionFromAssignmentId, assignment.TransitionOn,
             },
+            VehicleImage image => new { Source = image.Source.ToString(), image.CreatedAt, image.Width, image.Height },
             PlateObservation observation => new { Plate = PlateEndpoints.Plate(plates[observation.LicensePlateId]) },
             _ => throw new InvalidOperationException("Unknown recycle bin record."),
         };

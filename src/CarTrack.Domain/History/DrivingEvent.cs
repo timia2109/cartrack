@@ -58,6 +58,17 @@ public sealed class DrivingEvent : IRecyclableHistoryEntry
         return entry;
     }
 
+    public DrivingEvent TransferToDriver(Guid driverId, Guid vehicleId, DateTimeOffset now)
+    {
+        EnsureActive();
+        if (driverId == Guid.Empty || vehicleId == Guid.Empty || driverId == UserId)
+            throw new ArgumentException("A different driver and personal vehicle reference are required.");
+        var entry = new DrivingEvent { Id = Id, UserId = driverId, VehicleId = vehicleId, CreatedAt = CreatedAt };
+        entry.Apply(GetProfile() with { Notes = null }, false, false);
+        entry.Touch(now);
+        return entry;
+    }
+
     public void Change(DrivingEventProfile profile, DateTimeOffset now, bool confirmManualReplacement = false, bool overlapConfirmed = false)
     {
         EnsureActive();

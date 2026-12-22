@@ -44,6 +44,8 @@ public sealed class VehicleService(IVehicleStore store, ICatalogModelReader cata
             throw new VehicleVersionConflictException();
 
         var prepared = await PrepareProfileAsync(profile, vehicle.GetProfile(), cancellationToken);
+        if (vehicle.IsHistoricalSnapshot && (prepared with { Nickname = vehicle.Nickname, Notes = vehicle.Notes }) != vehicle.GetProfile())
+            throw new VehicleValidationException("historical_vehicle_readonly");
         var warnings = ValidateDates(prepared);
         vehicle.ChangeProfile(prepared, timeProvider.GetUtcNow(), confirmHistoricalVin);
         await store.SaveAsync(vehicle, cancellationToken);
