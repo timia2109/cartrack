@@ -1,17 +1,17 @@
 import { expect, spyOn, test } from "bun:test";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
 import type { ReactNode } from "react";
 import { SessionProvider } from "../src/api";
-import { InviteButton, SharingPage } from "../src/features/SharingPage";
+import { InviteButton, SharedOwnershipSection, SharingPage } from "../src/features/SharingPage";
 import { initializeI18n } from "../src/i18n";
 
 async function renderSharing(children: ReactNode) {
   const i18n = await initializeI18n("en");
   await act(async () => render(<I18nextProvider i18n={i18n}>
-    <SessionProvider value={{ user: { id: "fixture-user", displayName: "Example", language: "en", theme: "System", isAdmin: false },
+    <SessionProvider value={{ user: { id: "fixture-user", displayName: "Example", today: "2025-01-04", language: "en", theme: "System", isAdmin: false },
       csrfToken: "fixture-token", onExpired() {}, onCountryChanged() {} }}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter>{children}</MemoryRouter>
@@ -98,5 +98,30 @@ test("includes confirmed historical profile and only explicitly selected photos 
     expect(await within(dialog).findByText("Invitation sent.")).toBeDefined();
     const post = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
     expect(JSON.parse(String(post[1]?.body))).toMatchObject({ confirmHistoricalProfile: true, imageIds: ["fixture-image-b"] });
+  } finally { fetchMock.mockRestore(); }
+});
+
+
+test("requires a deliberate profile choice before ending shared ownership retroactively", async () => {
+  const fetchMock = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (path: RequestInfo | URL, options?: RequestInit) => {
+    if (options?.method === "POST") return new Response(null, { status: 204 });
+    return Response.json({ owners: [{ id: "fixture-user", displayName: "Example", userName: null },
+      { id: "fixture-other", displayName: "Other owner", userName: null }], isCurrentOwner: true });
+  }, { preconnect: globalThis.fetch.preconnect }));
+  try {
+    await renderSharing(<SharedOwnershipSection vehicleId="fixture-vehicle"/>);
+    fireEvent.click(await screen.findByRole("button", { name: "End my ownership" }));
+    const dialog = screen.getByRole("dialog");
+    const date = within(dialog).getByLabelText("Date");
+    const finish = within(dialog).getByRole("button", { name: "End my ownership" }) as HTMLButtonElement;
+    fireEvent.change(date, { target: { value: "2025-01-02" } });
+    expect(finish.disabled).toBe(true);
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Keep only the manufacturer/ }));
+    expect(finish.disabled).toBe(false);
+    fireEvent.click(finish);
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, options]) => options?.method === "POST")).toBe(true));
+    const post = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
+    expect(post[0]).toBe("/api/v1/vehicles/fixture-vehicle/ownership/end");
+    expect(JSON.parse(String(post[1]?.body))).toEqual({ date: { year: 2025, month: 1, day: 2 }, confirmHistoricalProfile: false });
   } finally { fetchMock.mockRestore(); }
 });

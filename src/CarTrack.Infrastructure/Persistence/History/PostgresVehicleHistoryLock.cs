@@ -52,7 +52,7 @@ internal sealed class PostgresVehicleHistoryLock(CarTrackDbContext db, IVehicleS
                 """).SingleOrDefaultAsync(cancellationToken);
             if (vehicle is not null)
             {
-                await SharedMembershipLifecycle.RefreshAsync(db, physical.Id, calendar.Today, calendar.Now, cancellationToken);
+                await SharedMembershipLifecycle.RefreshAsync(db, physical.Id, calendar.Today, calendar.Now, calendar, cancellationToken);
                 return new HistoryTransaction(transaction, vehicle);
             }
             await transaction.DisposeAsync();

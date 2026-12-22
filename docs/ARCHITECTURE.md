@@ -120,7 +120,7 @@ Basis `/api/v1`; DTOs statt EF-Entitäten. Konsistente Validierungsfehler, pagin
 | GET/POST/PUT/DELETE | /vehicles/{id}/ownership-periods/{periodId}/odometer-readings[/{readingId}] | Kilometerstände verwalten |
 | GET/POST | /vehicles/{id}/odometer | Physische Kilometerstandshistorie lesen und eine Messung hinzufügen |
 | GET | /vehicles/{id}/owners | Aktuelle, berechtigte Mitbesitzer |
-| POST | /vehicles/{id}/ownership/end | Aktuellen gemeinsamen Besitz beenden |
+| POST | /vehicles/{id}/ownership/end | Aktuellen, geplanten oder rückwirkend bestätigten gemeinsamen Besitz beenden |
 | GET | /sharing/users | Lokale Benutzer für Einladungen suchen |
 | GET/POST | /sharing/invitations | Persönliche Einladungen auflisten und erstellen |
 | POST | /sharing/invitations/{id}/accept, /decline, /cancel | Einladung beantworten oder zurückziehen |
@@ -166,7 +166,7 @@ Die öffentlichen Routen `/openapi/v1.json` und `/scalar` sind auch in Produktio
 
 Eine gemeinsame physische Fahrzeug-ID verbindet die persönlichen Fahrzeugreferenzen aktiver Mitbesitzer. Die vorhandenen privaten Parent-/Child-Schlüssel bleiben erhalten. Profil-, Technik-, Kennzeichen- und Galeriedaten werden innerhalb der PostgreSQL-Transaktion zu den berechtigten Referenzen synchronisiert. Die physische Zeilensperre serialisiert Änderungen. Persönliche Fahrten, Besitzperioden, Spitznamen und Notizen bleiben kontobezogen. Die gemeinsame Chronik zeigt freigegebene Fahrtdaten mit Fahrerzuordnung.
 
-Beim Ende einer Mitgliedschaft wird eine historische Referenz mit eigenen Daten und Messständen abgetrennt. Einzeln freigegebene Fahrten verwenden separat gespeicherte historische Profilinformationen, bestätigte zeitlich passende Kennzeichen und bewusst ausgewählte Bilder. Gemeinsame Profiländerungen erreichen diese historischen Referenzen nicht mehr.
+Beim Ende einer Mitgliedschaft wird eine historische Referenz mit eigenen Daten und Messständen abgetrennt. Bei rückwirkendem Besitzende verlangt die Beendigungsroute `confirmHistoricalProfile` als bewusste Auswahl und nimmt optional `imageIds` für einzeln bestätigte historische Bilder entgegen. Ohne bestätigte technische Angaben bleibt das historische Profil auf Hersteller, Modell und persönliche Texte beschränkt. Kilometerstände und Kennzeichen werden zeitlich auf das Abgabedatum begrenzt. Die allgemeine Besitzperioden-API verweist bei rückwirkender oder undatierter Auflösung einer aktiven gemeinsamen Mitgliedschaft an die Beendigungsroute. Einzeln freigegebene Fahrten verwenden separat gespeicherte historische Profilinformationen, bestätigte zeitlich passende Kennzeichen und bewusst ausgewählte Bilder. Gemeinsame Profiländerungen erreichen diese historischen Referenzen nicht mehr.
 
 Der [Profiltransfer](PROFILE-EXCHANGE.md) verwendet ein versioniertes ZIP. Der Export liest einen konsistenten Datenstand. Vor dem Import werden Einträge und Bilddateien einschließlich der nativen Dekodierung validiert. Das neue Fahrzeug, seine Technik, die Kennzeichenzuordnungen und Bilddaten werden atomar gespeichert.
 

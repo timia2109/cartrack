@@ -29,7 +29,7 @@ internal static class SharedVehicleOwnerEndpoints
         if (GetUserId(context) is not { } userId) return Results.Unauthorized();
         try
         {
-            var ended = await owners.EndAsync(userId, vehicleId, input.Date.ToHistoricalDate(), cancellationToken);
+            var ended = await owners.EndAsync(userId, vehicleId, input.Date.ToHistoricalDate(), cancellationToken, input.ConfirmHistoricalProfile, input.ImageIds);
             return ended ? Results.NoContent() : Results.NotFound();
         }
         catch (SharingConflictException conflict) { return Problem(409, conflict.Code); }
@@ -38,5 +38,5 @@ internal static class SharedVehicleOwnerEndpoints
         catch (ArgumentException) { return Problem(400, "invalid_ownership_period"); }
     }
 
-    private sealed record EndOwnershipInput(HistoricalDateInput Date);
+    private sealed record EndOwnershipInput(HistoricalDateInput Date, bool? ConfirmHistoricalProfile = null, IReadOnlyList<Guid>? ImageIds = null);
 }

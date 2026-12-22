@@ -163,10 +163,17 @@ export function SharedOwnershipSection({ vehicleId }: { vehicleId: string }) {
   const query = useQuery({ queryKey: ["vehicle-owners", vehicleId], queryFn: ({ signal }) => api.get<Owners>(`${route}/owners`, signal) });
   const [end, setEnd] = useState(false);
   const [date, setDate] = useState(user.today ?? "");
+  const [historicalProfile, setHistoricalProfile] = useState<boolean>();
+  const [historicalImageIds, setHistoricalImageIds] = useState<string[]>([]);
+  const retrospective = !!user.today && date < user.today;
+  const historicalImages = useQuery({ queryKey: ["vehicle-images", vehicleId], queryFn: ({ signal }) =>
+    api.get<ImageGallery>(`${route}/images`, signal), enabled: end && retrospective && historicalProfile === true });
   const finish = useMutation({
     mutationFn: async () => {
       const [year, month, day] = date.split("-").map(Number);
-      return api.request(`${route}/ownership/end`, { method: "POST", body: { date: { year, month, day } } });
+      return api.request(`${route}/ownership/end`, { method: "POST", body: { date: { year, month, day },
+        confirmHistoricalProfile: retrospective ? historicalProfile : undefined,
+        imageIds: retrospective && historicalProfile ? historicalImageIds : undefined } });
     },
     onSuccess: async () => { setEnd(false); await client.invalidateQueries(); },
   });
@@ -178,14 +185,35 @@ export function SharedOwnershipSection({ vehicleId }: { vehicleId: string }) {
     <ul className="space-y-1">{query.data.owners.map(owner => <li key={owner.id}>{userLabel(owner) || t("unknown")}{owner.id === user.id && ` · ${t("sharing.you")}`}</li>)}</ul>
     {query.data.isCurrentOwner && <div className="flex flex-wrap gap-2">
       <InviteButton vehicleId={vehicleId}/>
-      {query.data.owners.length > 1 && <button type="button" className="btn btn-outline btn-sm" disabled={!csrfToken} onClick={() => { finish.reset(); setEnd(true); }}>{t("sharing.endOwnership")}</button>}
+      {query.data.owners.length > 1 && <button type="button" className="btn btn-outline btn-sm" disabled={!csrfToken} onClick={() => { finish.reset(); setDate(user.today ?? ""); setHistoricalProfile(undefined); setHistoricalImageIds([]); setEnd(true); }}>{t("sharing.endOwnership")}</button>}
     </div>}
     {end && <Modal title={t("sharing.endOwnership")} pending={finish.isPending} onClose={() => setEnd(false)}>
       <form className="space-y-3" onSubmit={event => { event.preventDefault(); finish.mutate(); }}>
         <p>{t("sharing.endDescription")}</p>
-        <label className="flex flex-col gap-1">{t("date")}<input type="date" min={user.today} className="input input-bordered w-full" required value={date} onChange={event => setDate(event.target.value)}/></label>
+        <label className="flex flex-col gap-1">{t("date")}<input type="date" className="input input-bordered w-full" required value={date} onChange={event => {
+          setDate(event.target.value); setHistoricalProfile(undefined); setHistoricalImageIds([]);
+        }}/></label>
+        {retrospective && <fieldset className="space-y-3 rounded-box border border-base-300 p-3">
+          <legend className="font-semibold">{t("sharing.snapshot")}</legend>
+          <p className="text-sm">{t("sharing.retroactiveEndDescription")}</p>
+          <label className="flex gap-2 items-start text-sm"><input type="radio" name="historical-profile" className="radio" checked={historicalProfile === true}
+            onChange={() => setHistoricalProfile(true)}/>{t("sharing.confirmDepartureProfile")}</label>
+          <label className="flex gap-2 items-start text-sm"><input type="radio" name="historical-profile" className="radio" checked={historicalProfile === false}
+            onChange={() => { setHistoricalProfile(false); setHistoricalImageIds([]); }}/>{t("sharing.keepBasicHistoricalProfile")}</label>
+          {historicalProfile === true && <>
+            <p className="text-sm">{t("sharing.selectPhotos")}</p>
+            {historicalImages.isPending ? <Loading/> : historicalImages.isError ? <ErrorNotice error={historicalImages.error}/> : <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {historicalImages.data?.images.map(image => <label key={image.id} className="p-2 rounded-lg border border-base-300 flex flex-col gap-2 cursor-pointer">
+                <PrivateVehicleImage vehicleId={vehicleId} imageId={image.id} className="aspect-video rounded-md"/>
+                <span className="text-xs flex gap-2 items-center"><input type="checkbox" className="checkbox checkbox-sm" checked={historicalImageIds.includes(image.id)}
+                  onChange={event => setHistoricalImageIds(ids => event.target.checked ? [...ids, image.id] : ids.filter(id => id !== image.id))}/>
+                  {image.sourceTitle ?? t("images.vehicleImage")}</span>
+              </label>)}
+            </div>}
+          </>}
+        </fieldset>}
         {finish.isError && <ErrorNotice error={finish.error}/>}
-        <button type="submit" className="btn btn-primary" disabled={!date || !csrfToken || finish.isPending}>{t("sharing.endOwnership")}</button>
+        <button type="submit" className="btn btn-primary" disabled={!date || !csrfToken || finish.isPending || (retrospective && historicalProfile === undefined)}>{t("sharing.endOwnership")}</button>
       </form>
     </Modal>}
   </section>;

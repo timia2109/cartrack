@@ -24,7 +24,10 @@
     "driver": "Fahrer: {{user}}",
     "you": "Du",
     "endOwnership": "Meinen Besitz beenden",
-    "endDescription": "Dein persönlicher Besitz endet. Deine historischen Fahrzeugdetails bleiben erhalten."
+    "endDescription": "Dein persönlicher Besitz endet. Deine historischen Fahrzeugdetails bleiben erhalten.",
+    "retroactiveEndDescription": "Bestätige für die rückwirkende Abgabe nur einen dir bekannten damaligen Profilstand. Spätere Kilometerstände und Kennzeichenzuordnungen werden nicht übernommen.",
+    "confirmDepartureProfile": "Ich bestätige, dass das aktuell erfasste Fahrzeugprofil und die technischen Angaben zum Besitzende zutrafen.",
+    "keepBasicHistoricalProfile": "Nur Hersteller und Modell übernehmen. Andere Profilangaben bleiben unbekannt."
   },
   "vehicleOdometer": {
     "title": "Fahrzeug-Kilometerstand",
@@ -310,7 +313,7 @@
     "invalid_odometer_measurement": "Gib einen gültigen, nicht negativen Kilometerstand ein.",
     "sharing_vehicle_conflict": "Der Empfänger hat bereits ein kollidierendes Fahrzeugprofil.",
     "shared_plate_conflict": "Ein gemeinsames Kennzeichen kollidiert mit einer anderen Zuordnung.",
-    "shared_ownership_end_requires_current_or_future_day": "Das Besitzende muss heute oder später liegen.",
+    "shared_ownership_end_requires_current_or_future_day": "Für ein unabhängig gepflegtes Fahrzeug muss dieses Besitzende heute oder später liegen.",
     "invalid_sharing_search": "Gib einen Suchbegriff mit 2 bis 100 Zeichen ein.",
     "invalid_sharing_invitation": "Prüfe das ausgewählte Fahrzeug und den Empfänger.",
     "sharing_already_linked": "Dieser Benutzer hat bereits eine Referenz auf das Fahrzeug.",
@@ -428,7 +431,10 @@
     "purge_preview_required": "Lade vor dem Löschen die aktuelle Löschvorschau.",
     "invalid_purge_preview": "Die Löschvorschau ist ungültig. Lade sie erneut.",
     "deletion_preview_required": "Lade vor dem Löschen die aktuelle Löschvorschau.",
-    "invalid_deletion_preview": "Die Löschvorschau ist ungültig. Lade sie erneut."
+    "invalid_deletion_preview": "Die Löschvorschau ist ungültig. Lade sie erneut.",
+    "shared_ownership_historical_confirmation_required": "Beende den Besitz über „Meinen Besitz beenden“ und bestätige den historischen Fahrzeugstand.",
+    "shared_ownership_end_requires_exact_day": "Das Besitzende muss tagesgenau angegeben werden.",
+    "invalid_historical_image_selection": "Wähle ausschließlich bestätigte Bilder deines Fahrzeugs aus."
   },
   "warnings": {
     "reversed_odometer_readings": "Der neue Kilometerstand ist niedriger als ein früherer.",

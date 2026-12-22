@@ -65,7 +65,8 @@ public sealed partial class KeycloakAuthenticationTests
     [Fact]
     public async Task OwnershipInvitationsRequireRecipientConsentAndDoNotExposeOriginalPrivateIds()
     {
-        await using var host = CreateHost(await postgres.CreateDatabaseAsync(CancellationToken), new TestClock());
+        var clock = new TestClock();
+        await using var host = CreateHost(await postgres.CreateDatabaseAsync(CancellationToken), clock);
         using var owner = CreateBrowserClient(host);
         using var recipient = CreateBrowserClient(host);
         using var foreign = CreateBrowserClient(host);
@@ -83,7 +84,7 @@ public sealed partial class KeycloakAuthenticationTests
         Assert.False(found.TryGetProperty("subject", out _));
         Assert.False(found.TryGetProperty("issuer", out _));
         using var vehicle = await WriteVehicleAsync(owner, HttpMethod.Post, "/api/v1/vehicles",
-            new { manufacturerName = "Fictional", modelName = "Coupe", notes = "Fictional private note" }, ownerCsrf);
+            new { manufacturerName = "Fictional", modelName = "Coupe", color = "Blue", notes = "Fictional private note" }, ownerCsrf);
         Assert.Equal(HttpStatusCode.Created, vehicle.StatusCode);
         var vehicleId = (await vehicle.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("id").GetGuid();
         var route = $"/api/v1/vehicles/{vehicleId}";
@@ -121,5 +122,19 @@ public sealed partial class KeycloakAuthenticationTests
         Assert.Equal(2, owners.GetProperty("owners").GetArrayLength());
         using var repeated = await bearer.PostAsync($"{invitations}/{id}/accept", null, CancellationToken);
         Assert.Equal(personalId, (await repeated.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("vehicleId").GetGuid());
+        var today = DateOnly.Parse((await GetMeAsync(bearer)).GetProperty("today").GetString()!);
+        var date = new { year = today.Year, month = today.Month, day = today.Day };
+        clock.Advance(TimeSpan.FromDays(2));
+        var endRoute = $"/api/v1/vehicles/{personalId}/ownership/end";
+        using (var missing = await bearer.PostAsJsonAsync(endRoute, new { date }, CancellationToken))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, missing.StatusCode);
+            Assert.Equal("shared_ownership_historical_confirmation_required", (await missing.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("code").GetString());
+        }
+        using (var ended = await bearer.PostAsJsonAsync(endRoute, new { date, confirmHistoricalProfile = false }, CancellationToken))
+            Assert.Equal(HttpStatusCode.NoContent, ended.StatusCode);
+        var frozen = await bearer.GetFromJsonAsync<JsonElement>($"/api/v1/vehicles/{personalId}", CancellationToken);
+        Assert.True(frozen.GetProperty("isReadOnly").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, frozen.GetProperty("color").ValueKind);
     }
 }

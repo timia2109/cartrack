@@ -24,7 +24,10 @@
     "driver": "Driver: {{user}}",
     "you": "You",
     "endOwnership": "End my ownership",
-    "endDescription": "Your personal ownership ends. You retain your historical vehicle details."
+    "endDescription": "Your personal ownership ends. You retain your historical vehicle details.",
+    "retroactiveEndDescription": "For a retrospective departure, confirm only a vehicle profile that you know was valid at that time. Later odometer readings and plate assignments are omitted.",
+    "confirmDepartureProfile": "I confirm that the currently recorded vehicle profile and technical details were accurate at the departure date.",
+    "keepBasicHistoricalProfile": "Keep only the manufacturer and model. Other profile details remain unknown."
   },
   "vehicleOdometer": {
     "title": "Vehicle odometer",
@@ -310,7 +313,7 @@
     "invalid_odometer_measurement": "Enter a valid non-negative odometer measurement.",
     "sharing_vehicle_conflict": "The recipient already has a conflicting vehicle profile.",
     "shared_plate_conflict": "A shared license plate conflicts with another assignment.",
-    "shared_ownership_end_requires_current_or_future_day": "The ownership end date must be today or later.",
+    "shared_ownership_end_requires_current_or_future_day": "For an independently managed vehicle, this end date must be today or later.",
     "invalid_sharing_search": "Enter a search term between 2 and 100 characters.",
     "invalid_sharing_invitation": "Check the selected vehicle and recipient.",
     "sharing_already_linked": "This user already has a reference to the vehicle.",
@@ -428,7 +431,10 @@
     "purge_preview_required": "Load the current deletion preview before deleting.",
     "invalid_purge_preview": "The deletion preview is invalid. Reload it.",
     "deletion_preview_required": "Load the current deletion preview before deleting.",
-    "invalid_deletion_preview": "The deletion preview is invalid. Reload it."
+    "invalid_deletion_preview": "The deletion preview is invalid. Reload it.",
+    "shared_ownership_historical_confirmation_required": "Use “End my ownership” and confirm the historical vehicle profile.",
+    "shared_ownership_end_requires_exact_day": "Specify the ownership end as an exact day.",
+    "invalid_historical_image_selection": "Select only confirmed images from your own vehicle."
   },
   "warnings": {
     "reversed_odometer_readings": "The new odometer reading is lower than a previous reading.",

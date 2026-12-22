@@ -1,5 +1,7 @@
 using System.Text.Json;
 using CarTrack.Application.History;
+using CarTrack.Application.Sharing;
+using CarTrack.Domain.History;
 using CarTrack.Domain.Vehicles;
 using CarTrack.Domain.Sharing;
 using CarTrack.Infrastructure.Persistence.History;
@@ -7,9 +9,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CarTrack.Infrastructure.Persistence.Sharing;
 
+internal sealed record HistoricalOwnershipDeparture(DateOnly Date, bool ConfirmProfile, Guid[] ImageIds);
+
 internal static class SharedMembershipLifecycle
 {
-    public static async Task RefreshAsync(CarTrackDbContext db, Guid physicalId, DateOnly today, DateTimeOffset now, CancellationToken cancellationToken)
+    internal static async Task ValidateOwnershipChangeAsync(CarTrackDbContext db, Vehicle member, DateOnly today, CancellationToken cancellationToken)
+    {
+        var periods = await db.OwnershipPeriods.Where(row => row.VehicleId == member.Id && row.UserId == member.UserId && row.DeletedAt == null)
+            .ToArrayAsync(cancellationToken);
+        var changes = db.ChangeTracker.Entries<OwnershipPeriod>().Where(entry => entry.Entity.VehicleId == member.Id).ToArray();
+        if (periods.Concat(changes.Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity))
+            .Any(period => period.DeletedAt is null && period.IsCurrentOn(today))) return;
+        // A retroactive or undated end through a generic history edit cannot establish what the profile looked like then.
+        if (changes.Any(entry => entry.State == EntityState.Modified && ((OwnershipPeriod)entry.OriginalValues.ToObject()).IsCurrentOn(today) &&
+            (entry.Entity.DeletedAt is not null || entry.Entity.Until is not { Precision: HistoricalDatePrecision.Day } until || until.Earliest < today)))
+            throw new SharingConflictException("shared_ownership_historical_confirmation_required");
+    }
+
+    public static async Task RefreshAsync(CarTrackDbContext db, Guid physicalId, DateOnly today, DateTimeOffset now, HistoryCalendar calendar, CancellationToken cancellationToken)
     {
         var members = await db.Vehicles.Where(row => row.PhysicalVehicleId == physicalId && row.DeletedAt == null)
             .OrderBy(row => row.Id).ToArrayAsync(cancellationToken);
@@ -20,10 +37,10 @@ internal static class SharedMembershipLifecycle
         var due = members.Where(member => !periods.Any(period => period.VehicleId == member.Id && period.IsCurrentOn(today))).ToArray();
         // If every membership ends at once, keep one final independent physical reference.
         foreach (var member in due.Take(members.Length - 1))
-            await DetachAsync(db, member, now, cancellationToken);
+            await DetachAsync(db, member, now, calendar, cancellationToken);
     }
 
-    private static async Task DetachAsync(CarTrackDbContext db, Vehicle member, DateTimeOffset now, CancellationToken cancellationToken)
+    internal static async Task DetachAsync(CarTrackDbContext db, Vehicle member, DateTimeOffset now, HistoryCalendar calendar, CancellationToken cancellationToken, HistoricalOwnershipDeparture? departure = null)
     {
         var physical = await db.PhysicalVehicles.SingleAsync(row => row.Id == member.PhysicalVehicleId, cancellationToken);
         var points = await new PostgresVehicleOdometerStore(db).ReadAsync(member.UserId, member.Id, cancellationToken)
@@ -43,12 +60,28 @@ internal static class SharedMembershipLifecycle
         db.SharedDriveLinks.AddRange(drives.Except(linked).Select(id => SharedDriveLink.Create(physical.Id, id)));
         member.DetachPhysicalIdentity(now);
         db.PhysicalVehicles.Add(member.PhysicalIdentity);
-        member.PhysicalIdentity.RetainLegacyOdometerReadings(JsonSerializer.Serialize(legacy));
-        db.VehicleOdometerMeasurements.AddRange(measurements.Select(row => row.CopyTo(member.PhysicalVehicleId)));
-        var deletedImages = await db.VehicleImages.Where(row => row.VehicleId == member.Id && row.UserId == member.UserId && row.DeletedAt != null).ToArrayAsync(cancellationToken);
-        db.VehicleImages.RemoveRange(deletedImages);
-        var discarded = await db.PlateAssignments.Where(row => row.VehicleId == member.Id && row.UserId == member.UserId && row.DeletedAt != null)
-            .ToArrayAsync(cancellationToken);
+        var historicalReadings = departure is null ? legacy : legacy.Where(row => row.Date?.ToHistoricalDate().Latest <= departure.Date).ToArray();
+        member.PhysicalIdentity.RetainLegacyOdometerReadings(JsonSerializer.Serialize(historicalReadings));
+        db.VehicleOdometerMeasurements.AddRange(measurements.Where(row => departure is null || calendar.DateOf(row.MeasuredAt) <= departure.Date)
+            .Select(row => row.CopyTo(member.PhysicalVehicleId)));
+        var images = await db.VehicleImages.Where(row => row.VehicleId == member.Id && row.UserId == member.UserId).ToArrayAsync(cancellationToken);
+        db.VehicleImages.RemoveRange(images.Where(row => row.DeletedAt != null || departure is not null && !departure.ImageIds.Contains(row.Id)));
+        if (departure is { ConfirmProfile: false })
+        {
+            member.ChangeProfile(new VehicleProfile { ManufacturerName = member.ManufacturerName, ModelName = member.ModelName,
+                Nickname = member.Nickname, Notes = member.Notes }, now);
+            var technical = await db.VehicleTechnicalDetails.SingleOrDefaultAsync(row => row.VehicleId == member.Id && row.UserId == member.UserId, cancellationToken);
+            if (technical is not null) db.VehicleTechnicalDetails.Remove(technical);
+        }
+        var assignments = await db.PlateAssignments.Where(row => row.VehicleId == member.Id && row.UserId == member.UserId).ToArrayAsync(cancellationToken);
+        var discarded = assignments.Where(row => row.DeletedAt != null || departure is not null && row.ValidFrom.Latest > departure.Date).ToArray();
+        if (departure is not null)
+            foreach (var assignment in assignments.Except(discarded))
+            {
+                var profile = assignment.GetProfile();
+                assignment.Change(profile with { ValidUntil = profile.ValidUntil?.Latest > departure.Date ? null : profile.ValidUntil,
+                    IsPrimary = false }, now, assignment.GetTransition());
+            }
         var discardedIds = discarded.Select(row => row.Id).ToArray();
         if (discardedIds.Length > 0)
         {

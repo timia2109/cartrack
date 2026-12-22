@@ -25,6 +25,11 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var changes = await SharedProjectionSynchronizer.CollectAsync(this, cancellationToken);
+        foreach (var change in changes.Where(change => change.Resources.HasFlag(SharedProjectionSynchronizer.Resources.Ownership)))
+        {
+            var activeCalendar = calendar ?? throw new InvalidOperationException("Shared membership requires the application calendar.");
+            await SharedMembershipLifecycle.ValidateOwnershipChangeAsync(this, change.Source, activeCalendar.Today, cancellationToken);
+        }
         var saved = await base.SaveChangesAsync(cancellationToken);
         foreach (var change in changes)
         {
@@ -33,7 +38,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
             {
                 var activeCalendar = calendar ?? throw new InvalidOperationException("Shared membership requires the application calendar.");
                 await SharedMembershipLifecycle.RefreshAsync(this, change.Source.PhysicalVehicleId,
-                    activeCalendar.Today, activeCalendar.Now, cancellationToken);
+                    activeCalendar.Today, activeCalendar.Now, activeCalendar, cancellationToken);
             }
         }
         return saved;
