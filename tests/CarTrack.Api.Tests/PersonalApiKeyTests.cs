@@ -126,6 +126,15 @@ public sealed partial class KeycloakAuthenticationTests
         Assert.Contains(vehicle.GetProperty("put").GetProperty("parameters").EnumerateArray(), header => header.GetProperty("name").GetString() == "If-Match" && header.GetProperty("required").GetBoolean());
         Assert.True(vehicle.GetProperty("get").GetProperty("responses").GetProperty("200").GetProperty("headers").TryGetProperty("ETag", out _));
         Assert.True(vehicle.GetProperty("get").GetProperty("responses").GetProperty("200").GetProperty("content").GetProperty("application/json").TryGetProperty("schema", out _));
+        var export = paths.GetProperty("/api/v1/vehicles/{id}/profile-export").GetProperty("get");
+        Assert.Equal("binary", export.GetProperty("responses").GetProperty("200").GetProperty("content")
+            .GetProperty("application/zip").GetProperty("schema").GetProperty("format").GetString());
+        var import = paths.GetProperty("/api/v1/vehicles/profile-import").GetProperty("post");
+        Assert.Equal("binary", import.GetProperty("requestBody").GetProperty("content").GetProperty("application/zip")
+            .GetProperty("schema").GetProperty("format").GetString());
+        Assert.Contains(import.GetProperty("security").EnumerateArray(), choice => choice.TryGetProperty("personalKey", out _));
+        Assert.True(import.GetProperty("responses").TryGetProperty("409", out _));
+        Assert.True(import.GetProperty("responses").TryGetProperty("413", out _));
         Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("/openapi/missing.json", CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/v1/me", CancellationToken)).StatusCode);
     }

@@ -1,4 +1,6 @@
 using System.Net;
+using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -302,6 +304,57 @@ public sealed partial class KeycloakAuthenticationTests(PostgresFixture postgres
         gallery = await owner.GetFromJsonAsync<JsonElement>(route, CancellationToken);
         Assert.Equal(images[0].Id, gallery.GetProperty("mainImageId").GetGuid());
         Assert.Equal(images.Count - 1, gallery.GetProperty("images").GetArrayLength());
+
+        // Exercise the real decoder for a portable roundtrip with the runtime image, including a
+        // structurally valid but undecodable WebP that passes the archive's header checks.
+        var exportRoute = $"/api/v1/vehicles/{vehicleId}/profile-export";
+        using (var denied = await other.GetAsync(exportRoute, CancellationToken))
+            Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        var archiveBytes = await owner.GetByteArrayAsync(exportRoute, CancellationToken);
+        async Task<HttpResponseMessage> ImportArchive(byte[] bytes)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/vehicles/profile-import") { Content = new ByteArrayContent(bytes) };
+            request.Content.Headers.ContentType = new("application/zip");
+            request.Headers.Add("X-CSRF-TOKEN", otherCsrf);
+            return await other.SendAsync(request, CancellationToken);
+        }
+        using var buffer = new MemoryStream();
+        using (var originalArchive = new ZipArchive(new MemoryStream(archiveBytes)))
+        using (var corruptArchive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var manifest = JsonDocument.Parse(originalArchive.GetEntry("profile.json")!.Open());
+            var firstImage = manifest.RootElement.GetProperty("images")[0];
+            foreach (var originalEntry in originalArchive.Entries)
+            {
+                using var output = corruptArchive.CreateEntry(originalEntry.FullName).Open();
+                using var input = originalEntry.Open();
+                if (originalEntry.FullName == "images/0000.webp")
+                {
+                    // Copy just the RIFF and VP8 header, with consistent chunk and container lengths.
+                    var fixture = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "VehicleImages", "portable.webp"), CancellationToken);
+                    var invalid = fixture[..30];
+                    BinaryPrimitives.WriteUInt32LittleEndian(invalid.AsSpan(4, 4), 22);
+                    BinaryPrimitives.WriteUInt32LittleEndian(invalid.AsSpan(16, 4), 10);
+                    BinaryPrimitives.WriteUInt16LittleEndian(invalid.AsSpan(26, 2), firstImage.GetProperty("width").GetUInt16());
+                    BinaryPrimitives.WriteUInt16LittleEndian(invalid.AsSpan(28, 2), firstImage.GetProperty("height").GetUInt16());
+                    await output.WriteAsync(invalid, CancellationToken);
+                }
+                else await input.CopyToAsync(output, CancellationToken);
+            }
+        }
+        using (var invalid = await ImportArchive(buffer.ToArray()))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            var problem = await invalid.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal("image_invalid_format", problem.GetProperty("code").GetString());
+        }
+        var otherVehicles = await other.GetFromJsonAsync<JsonElement>("/api/v1/vehicles", CancellationToken);
+        Assert.Equal(0, otherVehicles.GetProperty("total").GetInt64());
+        using var imported = await ImportArchive(archiveBytes);
+        Assert.Equal(HttpStatusCode.Created, imported.StatusCode);
+        var importedId = (await imported.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("id").GetGuid();
+        var importedGallery = await other.GetFromJsonAsync<JsonElement>($"/api/v1/vehicles/{importedId}/images", CancellationToken);
+        Assert.Equal(images.Count - 1, importedGallery.GetProperty("images").GetArrayLength());
     }
 
     [Fact]

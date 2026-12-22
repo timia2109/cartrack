@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
@@ -148,6 +149,12 @@ public sealed partial class KeycloakAuthenticationTests
         using (var plateConflict = await Import(await Export("?includePlates=true")))
             Assert.Equal(HttpStatusCode.Conflict, plateConflict.StatusCode);
         using (var malformed = await Import([1, 2, 3])) Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+        var checksumMismatch = exported.ToArray();
+        var centralDirectoryOffset = BinaryPrimitives.ReadInt32LittleEndian(checksumMismatch.AsSpan(checksumMismatch.Length - 6, 4));
+        Assert.Equal(0x02014b50, BinaryPrimitives.ReadInt32LittleEndian(checksumMismatch.AsSpan(centralDirectoryOffset, 4)));
+        checksumMismatch[centralDirectoryOffset + 16] ^= 1;
+        using (var invalidChecksum = await Import(checksumMismatch))
+            Assert.Equal(HttpStatusCode.BadRequest, invalidChecksum.StatusCode);
         byte[] InvalidArchive(string entryPath, int bytes)
         {
             using var buffer = new MemoryStream();

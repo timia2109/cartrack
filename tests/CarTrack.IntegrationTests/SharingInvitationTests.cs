@@ -2,6 +2,7 @@ using CarTrack.Application.Sharing;
 using CarTrack.Application.History;
 using CarTrack.Application.Images;
 using CarTrack.Application.RecycleBin;
+using CarTrack.Application.Statistics;
 using CarTrack.Domain.Images;
 using CarTrack.Application.Users;
 using CarTrack.Domain.History;
@@ -38,7 +39,7 @@ public sealed class SharingInvitationTests(PostgresFixture postgres) : IClassFix
         Assert.Equal(second.Id, updated.Id);
 
         var vehicle = Vehicle.Create(first.Id, new VehicleProfile { ManufacturerName = "Fictional", ModelName = "Coupe",
-            Notes = "Fictional private notes" }, now);
+            Notes = "Fictional private notes", Vin = "FIXTURE42" }, now, confirmHistoricalVin: true);
         var unowned = Vehicle.Create(first.Id, new VehicleProfile { ManufacturerName = "Fictional", ModelName = "Roadster" }, now);
         var period = OwnershipPeriod.Create(first.Id, vehicle.Id, new OwnershipProfile { From = new HistoricalDate(2025, 1, 1) }, now);
         var drive = DrivingEvent.Create(first.Id, vehicle.Id, new DrivingEventProfile { Date = new HistoricalDate(2025, 1, 2),
@@ -138,6 +139,38 @@ public sealed class SharingInvitationTests(PostgresFixture postgres) : IClassFix
         var captured = Assert.Single((await gallery.ReadAsync(third.Id, snapshotVehicle.Id, cancellationToken))!.Images);
         Assert.Equal(pictureBytes, await gallery.ReadContentAsync(third.Id, snapshotVehicle.Id, captured.Id, false, cancellationToken));
         Assert.Null(await gallery.ReadContentAsync(first.Id, snapshotVehicle.Id, captured.Id, false, cancellationToken));
+        await using (var coownerScope = host.Services.CreateAsyncScope())
+        {
+            var otherDrive = DrivingEvent.Create(first.Id, vehicle.Id,
+                new DrivingEventProfile { Date = new HistoricalDate(2025, 1, 3), ManualDistanceKm = 55 }, now);
+            var coownerDb = coownerScope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            coownerDb.DrivingEvents.Add(otherDrive);
+            await coownerDb.SaveChangesAsync(cancellationToken);
+            var sharing = coownerScope.ServiceProvider.GetRequiredService<ISharingStore>();
+            var coownerInvite = (await sharing.CreateAsync(first.Id, new SharingInviteInput(vehicle.Id, second.Id, otherDrive.Id, true), cancellationToken))!.Value;
+            var coownerSnapshotId = (await sharing.AcceptAsync(second.Id, coownerInvite,
+                coownerScope.ServiceProvider.GetRequiredService<ISharingAcceptance>(), cancellationToken))!.Value;
+            Assert.Equal(coownerSnapshotId, await sharing.AcceptAsync(second.Id, coownerInvite,
+                coownerScope.ServiceProvider.GetRequiredService<ISharingAcceptance>(), cancellationToken));
+            var live = await coownerDb.Vehicles.AsNoTracking().SingleAsync(row => row.Id == recipientVehicle, cancellationToken);
+            var historical = await coownerDb.Vehicles.AsNoTracking().SingleAsync(row => row.Id == coownerSnapshotId, cancellationToken);
+            Assert.True(historical.IsHistoricalSnapshot);
+            Assert.Equal("FIXTURE42", live.Vin);
+            Assert.Null(historical.Vin);
+            Assert.Equal(otherDrive.Id, Assert.Single((await chronology.ReadActiveAsync(second.Id, coownerSnapshotId, 0, 25, cancellationToken))!.Events).Id);
+            Assert.Equal(2, (await chronology.ReadActiveAsync(second.Id, recipientVehicle, 0, 25, cancellationToken))!.Events.Count);
+            var statistics = coownerScope.ServiceProvider.GetRequiredService<IPersonalStatisticsStore>();
+            var filter = new StatisticsFilter(null, null, null, null, null, StatisticsOwnershipScope.All);
+            var today = coownerScope.ServiceProvider.GetRequiredService<HistoryCalendar>().Today;
+            var senderTotals = PersonalStatisticsCalculator.Calculate(await statistics.ReadAsync(first.Id, cancellationToken), filter, today).Totals;
+            var coownerTotals = PersonalStatisticsCalculator.Calculate(await statistics.ReadAsync(second.Id, cancellationToken), filter, today).Totals;
+            var driverTotals = PersonalStatisticsCalculator.Calculate(await statistics.ReadAsync(third.Id, cancellationToken), filter, today).Totals;
+            Assert.Equal(0, senderTotals.DrivingEvents);
+            Assert.Equal(1, coownerTotals.DrivingEvents);
+            Assert.Equal(55m, coownerTotals.PersonalDistanceKm);
+            Assert.Equal(1, driverTotals.DrivingEvents);
+            Assert.Equal(42m, driverTotals.PersonalDistanceKm);
+        }
         await using (var cleanup = host.Services.CreateAsyncScope())
         {
             var owners = cleanup.ServiceProvider.GetRequiredService<ISharedVehicleOwners>();

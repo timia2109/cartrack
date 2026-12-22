@@ -23,6 +23,7 @@ internal sealed class VehicleProfileArchive(CarTrackDbContext db, VehicleService
     public const int MaxArchiveBytes = 100_000_000;
     private const int MaxManifestBytes = 1_000_000;
     private const string Manifest = "profile.json";
+    private static readonly uint[] CrcTable = CreateCrcTable();
     private readonly JsonSerializerOptions serializer = new(json.Value.SerializerOptions) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
     public async Task<byte[]?> ExportAsync(Guid userId, Guid vehicleId, bool includeVin, bool includePlates, CancellationToken cancellationToken)
@@ -162,10 +163,34 @@ internal sealed class VehicleProfileArchive(CarTrackDbContext db, VehicleService
         try
         {
             var data = await LimitedImageRead.ReadAsync(stream, limit, entry.Length, cancellationToken);
-            if (data.LongLength != entry.Length) throw Invalid();
+            if (data.LongLength != entry.Length || ZipChecksum(data) != entry.Crc32) throw Invalid();
             return data;
         }
         catch (VehicleImageException) { throw Limit(); }
+    }
+
+    // CRC-32 (ISO-HDLC), as used by ZIP. ZipArchive exposes the stored checksum;
+    // verify it against the actual decompressed bytes before interpreting an entry.
+    private static uint ZipChecksum(ReadOnlySpan<byte> data)
+    {
+        var remainder = uint.MaxValue;
+        foreach (var value in data)
+            remainder = (remainder >> 8) ^ CrcTable[(byte)(remainder ^ value)];
+        return ~remainder;
+    }
+
+    private static uint[] CreateCrcTable()
+    {
+        const uint polynomial = 0xedb88320;
+        var table = new uint[256];
+        for (uint value = 0; value < table.Length; value++)
+        {
+            var remainder = value;
+            for (var bit = 0; bit < 8; bit++)
+                remainder = (remainder >> 1) ^ ((remainder & 1) == 1 ? polynomial : 0);
+            table[value] = remainder;
+        }
+        return table;
     }
 
     private static ProfileArchiveException Invalid() => new("invalid_profile_archive");

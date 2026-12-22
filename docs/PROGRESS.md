@@ -1145,3 +1145,9 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - Vor direkten Papierkorbabfragen und vor der persönlichen Papierkorbliste werden fällige gemeinsame Mitgliedschaften unter derselben physischen Fahrzeugsperre getrennt. Der ehemalige Besitzer verliert so sofort den Zugriff auf vor der Trennung gemeinsam gelöschte Ressourcen. Aktive Besitzer können diese weiterhin wiederherstellen und permanent löschen.
 - Release-Build (0 Warnungen/Fehler), beide erweiterten PostgreSQL-Fälle bestanden (2/2). Die kontrollierte Uhr überschreitet das geplante Besitzende; Bildwiederherstellung, synchronisierter Bild-/Kennzeichen-Purge, fremde Direkt-ID, historisches Bild und Messwerte wurden geprüft.
 - Commit: `fix: enforce scheduled ownership end in recycle bin`
+
+## 21.12.2026 — Etappen 15–16: Erweiterte Transfer- und Archivprüfungen
+- Die ZIP-Einträge werden zusätzlich gegen die CRC32-Prüfsumme des Verzeichniseintrags validiert. Ein verändertes Manifest-CRC führt zum vollständigen Abbruch. Die OpenAPI-Tests prüfen die ZIP-Medientypen, Antwortschemata, Statuscodes und den persönlichen Bearer-Zugriff. Nativer WebP-Decoder und bereitgestelltes Produktionsimage wurden mithilfe einer portablen Bilddatei geprüft.
+- Ein zusätzlicher PostgreSQL-Fall überträgt eine Fahrt an einen bereits aktiven Mitbesitzer desselben Fahrzeugs einschließlich FIN-Kollision mit dessen lebendem Profil. Wiederholte Annahme liefert dieselbe Fahrtprojektion. Die Chronik zeigt beide Fahrer; Fahrtenzahl und persönliche Fahrstrecke verbleiben beim jeweiligen Fahrer.
+- Release-Build (0 Warnungen/Fehler), 2/2 gezielte ZIP-/OpenAPI-/Keycloak-Tests (20,2 s), 1/1 erweiterter PostgreSQL-Transferfall und nativer AMD64-Bilddecoder-Containerfall bestanden. Die abschließende Gesamtprüfung steht in Etappe 18.
+- Commit: `fix: validate portable archive checksums and transfer coverage`
