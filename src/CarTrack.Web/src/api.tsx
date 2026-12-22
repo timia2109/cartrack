@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-type Options = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; raw?: Blob; version?: string; signal?: AbortSignal };
+type Options = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; raw?: Blob; contentType?: string; version?: string; signal?: AbortSignal };
 export type ApiResult<T> = { data: T; version: string | null };
 
 type Session = { user: CurrentUser; csrfToken?: string; onExpired: () => void; onCountryChanged: (countryCode: string | null) => void };
@@ -31,7 +31,7 @@ export function useSession() {
 export function useApi() {
   const { csrfToken, onExpired, user } = useSession();
   return useMemo(() => {
-    async function request<T>(path: string, options: Options = {}): Promise<ApiResult<T>> {
+    async function send(path: string, options: Options = {}): Promise<Response> {
       const method = options.method ?? "GET";
       const headers = new Headers({ "X-CarTrack-User": user.id });
       if (method !== "GET") {
@@ -39,7 +39,7 @@ export function useApi() {
         headers.set("X-CSRF-TOKEN", csrfToken);
       }
       if (options.version) headers.set("If-Match", options.version);
-      if (options.raw) headers.set("Content-Type", "application/octet-stream");
+      if (options.raw) headers.set("Content-Type", options.contentType ?? "application/octet-stream");
       else if (options.body !== undefined) headers.set("Content-Type", "application/json");
       const response = await fetch(path, { method, headers, body: options.raw ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
         signal: options.signal, cache: "no-store", credentials: "same-origin" });
@@ -49,12 +49,19 @@ export function useApi() {
         try { error = await response.json() as Problem; } catch { /* A response may be empty. */ }
         throw new ApiError(response.status, error);
       }
+      return response;
+    }
+    async function request<T>(path: string, options: Options = {}): Promise<ApiResult<T>> {
+      const response = await send(path, options);
       return { data: response.status === 204 ? undefined as T : await response.json() as T, version: response.headers.get("ETag") };
     }
     async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
       return (await request<T>(path, { signal })).data;
     }
-    return { request, get };
+    async function download(path: string, signal?: AbortSignal): Promise<Blob> {
+      return (await send(path, { signal })).blob();
+    }
+    return { request, get, download };
   }, [csrfToken, onExpired, user.id]);
 }
 

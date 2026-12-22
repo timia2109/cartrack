@@ -40,6 +40,157 @@ public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<
         await AssertNoHorizontalOverflowAsync(page);
     }
 
+    [Fact]
+    public async Task OwnershipInvitationCanBeAcceptedAcrossDesktopAndMobileAccounts()
+    {
+        await using var host = await fixture.StartHostAsync(TestContext.Current.CancellationToken);
+        await using var ownerContext = await fixture.OpenBrowserAsync(mobile: false);
+        await using var recipientContext = await fixture.OpenBrowserAsync(mobile: true);
+        var owner = await ownerContext.NewPageAsync();
+        var recipient = await recipientContext.NewPageAsync();
+        await LoginAsync(owner, "basic");
+        await LoginAsync(recipient, "parallel-user"); // Provision the recipient through the normal OIDC login.
+        await owner.GotoAsync(fixture.Origin + "/capture");
+        await owner.GetByRole(AriaRole.Textbox, new() { Name = "Manufacturer", Exact = true }).FillAsync("Fictional");
+        await owner.GetByRole(AriaRole.Textbox, new() { Name = "Model", Exact = true }).FillAsync("Sharing fixture");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(owner.GetByRole(AriaRole.Heading, new() { Name = "Fictional Sharing fixture" })).ToBeVisibleAsync();
+        var originalRoute = owner.Url;
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Record ownership", Exact = true }).ClickAsync();
+        var ownership = owner.GetByRole(AriaRole.Dialog, new() { Name = "Record ownership" });
+        await FillDateAsync(ownership, "From", 2021, 1, 1);
+        await ownership.GetByRole(AriaRole.Combobox, new() { Name = "Ownership type", Exact = true }).SelectOptionAsync("Ownership");
+        await ownership.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(ownership).ToBeHiddenAsync();
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Invite a co-owner", Exact = true }).ClickAsync();
+        var invitation = owner.GetByRole(AriaRole.Dialog, new() { Name = "Invite a co-owner" });
+        await invitation.GetByRole(AriaRole.Searchbox, new() { Name = "Search name or username" }).FillAsync("parallel-user");
+        await invitation.GetByRole(AriaRole.Radio).CheckAsync();
+        await invitation.GetByRole(AriaRole.Button, new() { Name = "Send invitation" }).ClickAsync();
+        await Expect(invitation.GetByText("Invitation sent.")).ToBeVisibleAsync();
+        await recipient.GetByRole(AriaRole.Combobox, new() { Name = "Language", Exact = true }).SelectOptionAsync("de");
+        await Expect(recipient.Locator("html")).ToHaveAttributeAsync("lang", "de");
+        await recipient.GotoAsync(fixture.Origin + "/invitations");
+        await Expect(recipient.GetByRole(AriaRole.Heading, new() { Name = "Fictional Sharing fixture" })).ToBeVisibleAsync();
+        await Expect(recipient.GetByRole(AriaRole.Link, new() { Name = "Fahrzeug öffnen" })).ToHaveCountAsync(0);
+        await recipient.GetByRole(AriaRole.Button, new() { Name = "Annehmen", Exact = true }).ClickAsync();
+        await Expect(recipient.GetByText("Angenommen", new() { Exact = true })).ToBeVisibleAsync();
+        await recipient.GetByRole(AriaRole.Link, new() { Name = "Fahrzeug öffnen" }).ClickAsync();
+        await Expect(recipient.GetByRole(AriaRole.Heading, new() { Name = "Fictional Sharing fixture" })).ToBeVisibleAsync();
+        Assert.NotEqual(originalRoute, recipient.Url);
+        await Expect(recipient.GetByRole(AriaRole.Heading, new() { Name = "Aktuelle Besitzer" })).ToBeVisibleAsync();
+        await AssertNoHorizontalOverflowAsync(recipient);
+        await ScreenshotAsync(recipient, "shared-garage-mobile");
+
+        await recipient.GetByRole(AriaRole.Button, new() { Name = "Fahrzeugmesswert erfassen" }).ClickAsync();
+        var measurement = recipient.GetByRole(AriaRole.Dialog, new() { Name = "Fahrzeugmesswert erfassen" });
+        await measurement.GetByRole(AriaRole.Spinbutton, new() { Name = "Kilometerstand (km)" }).FillAsync("12345");
+        await measurement.GetByRole(AriaRole.Button, new() { Name = "Speichern" }).ClickAsync();
+        await Expect(measurement).ToBeHiddenAsync();
+        await owner.GotoAsync(originalRoute);
+        await Expect(owner.GetByText("12,345 km", new() { Exact = true }).First).ToBeVisibleAsync();
+
+        await recipient.GetByRole(AriaRole.Button, new() { Name = "Meinen Besitz beenden" }).ClickAsync();
+        var end = recipient.GetByRole(AriaRole.Dialog, new() { Name = "Meinen Besitz beenden" });
+        await end.GetByRole(AriaRole.Button, new() { Name = "Meinen Besitz beenden" }).ClickAsync();
+        await Expect(end).ToBeHiddenAsync();
+        await Expect(recipient.GetByText("Historisches Fahrzeugprofil", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(recipient.GetByRole(AriaRole.Button, new() { Name = "Fahrzeugmesswert erfassen" })).ToHaveCountAsync(0);
+        await owner.ReloadAsync();
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Edit profile" }).ClickAsync();
+        var profile = owner.GetByRole(AriaRole.Dialog, new() { Name = "Edit profile" });
+        await profile.GetByRole(AriaRole.Textbox, new() { Name = "Color", Exact = true }).FillAsync("Fictional blue");
+        await profile.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(profile).ToBeHiddenAsync();
+        await Expect(owner.GetByText("Fictional blue", new() { Exact = true })).ToBeVisibleAsync();
+        await recipient.ReloadAsync();
+        await Expect(recipient.GetByText("Historisches Fahrzeugprofil", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(recipient.GetByText("Fictional blue", new() { Exact = true })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task DriveInvitationTransfersPersonalHistoryWithoutGrantingTheOriginalVehicle()
+    {
+        await using var host = await fixture.StartHostAsync(TestContext.Current.CancellationToken);
+        await using var ownerContext = await fixture.OpenBrowserAsync(mobile: false);
+        await using var driverContext = await fixture.OpenBrowserAsync(mobile: true);
+        var owner = await ownerContext.NewPageAsync();
+        var driver = await driverContext.NewPageAsync();
+        await LoginAsync(owner, "basic");
+        await LoginAsync(driver, "parallel-user");
+        await owner.GotoAsync(fixture.Origin + "/capture");
+        await owner.GetByRole(AriaRole.Textbox, new() { Name = "Manufacturer", Exact = true }).FillAsync("Fictional");
+        await owner.GetByRole(AriaRole.Textbox, new() { Name = "Model", Exact = true }).FillAsync("Drive fixture");
+        await FillDateAsync(owner.Locator("body"), "Date", 2021, 1, 2);
+        await owner.GetByRole(AriaRole.Spinbutton, new() { Name = "Manual distance (km)", Exact = true }).FillAsync("23");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(owner.GetByRole(AriaRole.Heading, new() { Name = "Fictional Drive fixture" })).ToBeVisibleAsync();
+        var originalRoute = owner.Url;
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Propose another driver", Exact = true }).ClickAsync();
+        var proposal = owner.GetByRole(AriaRole.Dialog, new() { Name = "Propose another driver" });
+        await proposal.GetByRole(AriaRole.Searchbox, new() { Name = "Search name or username" }).FillAsync("parallel-user");
+        await proposal.GetByRole(AriaRole.Radio).CheckAsync();
+        await proposal.GetByRole(AriaRole.Button, new() { Name = "Send invitation" }).ClickAsync();
+        await Expect(proposal.GetByText("Invitation sent.")).ToBeVisibleAsync();
+        await driver.GotoAsync(fixture.Origin + "/invitations");
+        await Expect(driver.GetByRole(AriaRole.Heading, new() { Name = "Fictional Drive fixture" })).ToBeVisibleAsync();
+        await driver.GetByRole(AriaRole.Button, new() { Name = "Accept", Exact = true }).ClickAsync();
+        await Expect(driver.GetByText("Accepted", new() { Exact = true })).ToBeVisibleAsync();
+        await driver.GetByRole(AriaRole.Link, new() { Name = "Open vehicle" }).ClickAsync();
+        await Expect(driver.GetByText("Historical vehicle profile", new() { Exact = true })).ToBeVisibleAsync();
+        Assert.NotEqual(originalRoute, driver.Url);
+        await Expect(driver.GetByRole(AriaRole.Button, new() { Name = "Edit drive", Exact = true })).ToBeVisibleAsync();
+        await Expect(driver.GetByRole(AriaRole.Button, new() { Name = "Edit profile", Exact = true })).ToHaveCountAsync(0);
+        await driver.GotoAsync(fixture.Origin + "/history");
+        await Expect(driver.GetByRole(AriaRole.Heading, new() { Name = "Fictional Drive fixture" })).ToBeVisibleAsync();
+        await owner.GotoAsync(originalRoute);
+        await Expect(owner.GetByText("Driver:", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(owner.GetByRole(AriaRole.Button, new() { Name = "Edit drive", Exact = true })).ToHaveCountAsync(0);
+        await AssertNoHorizontalOverflowAsync(driver);
+    }
+
+    [Fact]
+    public async Task ProfileArchiveDownloadsAndImportsThroughTheBrowser()
+    {
+        await using var host = await fixture.StartHostAsync(TestContext.Current.CancellationToken);
+        await using var ownerContext = await fixture.OpenBrowserAsync(mobile: false);
+        await using var recipientContext = await fixture.OpenBrowserAsync(mobile: true);
+        var owner = await ownerContext.NewPageAsync();
+        var recipient = await recipientContext.NewPageAsync();
+        await LoginAsync(owner, "basic");
+        await LoginAsync(recipient, "parallel-user");
+        await owner.GotoAsync(fixture.Origin + "/capture");
+        await owner.GetByRole(AriaRole.Textbox, new() { Name = "Manufacturer", Exact = true }).FillAsync("Fictional");
+        await owner.GetByRole(AriaRole.Textbox, new() { Name = "Model", Exact = true }).FillAsync("Portable fixture");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(owner.GetByRole(AriaRole.Heading, new() { Name = "Fictional Portable fixture" })).ToBeVisibleAsync();
+        var originalRoute = owner.Url;
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Edit profile" }).ClickAsync();
+        var profile = owner.GetByRole(AriaRole.Dialog, new() { Name = "Edit profile" });
+        await profile.GetByRole(AriaRole.Textbox, new() { Name = "Color", Exact = true }).FillAsync("Fictional red");
+        await profile.GetByRole(AriaRole.Textbox, new() { Name = "Notes", Exact = true }).FillAsync("Personal fictional note");
+        await profile.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Expect(profile).ToBeHiddenAsync();
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Export vehicle profile" }).ClickAsync();
+        var export = owner.GetByRole(AriaRole.Dialog, new() { Name = "Export vehicle profile" });
+        await Expect(export.GetByRole(AriaRole.Checkbox, new() { Name = "Include VIN" })).Not.ToBeCheckedAsync();
+        await Expect(export.GetByRole(AriaRole.Checkbox, new() { Name = "Include license plates" })).Not.ToBeCheckedAsync();
+        var download = await owner.RunAndWaitForDownloadAsync(() => export.GetByRole(AriaRole.Button, new() { Name = "Download ZIP" }).ClickAsync());
+        var archivePath = await download.PathAsync();
+        Assert.Null(await download.FailureAsync());
+
+        await recipient.GotoAsync(fixture.Origin + "/vehicles");
+        await recipient.GetByRole(AriaRole.Button, new() { Name = "Import vehicle profile" }).ClickAsync();
+        var import = recipient.GetByRole(AriaRole.Dialog, new() { Name = "Import vehicle profile" });
+        await import.GetByLabel("ZIP archive").SetInputFilesAsync(archivePath);
+        await import.GetByRole(AriaRole.Button, new() { Name = "Import vehicle profile" }).ClickAsync();
+        await Expect(recipient.GetByRole(AriaRole.Heading, new() { Name = "Fictional Portable fixture" })).ToBeVisibleAsync();
+        Assert.NotEqual(originalRoute, recipient.Url);
+        await Expect(recipient.GetByText("Fictional red", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(recipient.GetByText("Personal fictional note", new() { Exact = true })).ToHaveCountAsync(0);
+        await AssertNoHorizontalOverflowAsync(recipient);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

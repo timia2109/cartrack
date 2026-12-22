@@ -11,7 +11,9 @@ import { VehicleProfileEditor } from "./VehicleProfileEditor";
 import { TechnicalProfileEditor, categoryName, convertedMetric, type TechnicalDetails } from "./TechnicalProfileEditor";
 import { DeleteRecordButton } from "../components/DeleteRecordButton";
 import { VehicleImageGallery } from "./VehicleImageGallery";
+import { VehicleExportButton } from "./VehicleProfileExchange";
 import { VehicleOdometerSection } from "./VehicleOdometerSection";
+import { SharedOwnershipSection } from "./SharingPage";
 
 import { PlateHistorySection, OwnershipHistorySection, DrivingHistorySection } from "./VehicleHistorySections";
 
@@ -37,19 +39,21 @@ export function VehicleDetailsPage() {
   const date = (value: HistoricalDate | null) => formatDate(value, language, t("unknown"));
   return <div className="space-y-5">
     <PageTitle title={`${item.manufacturerName} ${item.modelName}`}><div className="flex gap-2 flex-wrap"><Link to="/capture" state={{ existingVehicleId: item.id, mode: "driving" }} className="btn btn-primary"><Plus size={18}/>{t("capture")}</Link><Link to="/capture" state={{ existingVehicleId: item.id, mode: "ownership" }} className="btn btn-outline"><KeyRound size={18}/>{t("addOwnership")}</Link></div></PageTitle>
-    <div className="flex flex-wrap gap-2"><button className="btn btn-outline" type="button" disabled={!csrfToken} onClick={() => setEditProfile(true)}><Pencil size={17}/>{t("editProfile")}</button><DeleteRecordButton vehicleId={id} route={route} onDeleted={() => navigate("/vehicles")}/></div>
-    {editProfile && <VehicleProfileEditor vehicle={item} onClose={() => setEditProfile(false)} onSaved={setWarnings}/>}
+    <div className="flex flex-wrap gap-2"><button className="btn btn-outline" type="button" disabled={!csrfToken} onClick={() => setEditProfile(true)}><Pencil size={17}/>{t(item.isReadOnly ? "sharing.personalProfile" : "editProfile")}</button><VehicleExportButton vehicleId={id}/>{item.canDelete !== false && <DeleteRecordButton vehicleId={id} route={route} onDeleted={() => navigate("/vehicles")}/>}</div>
+    {item.isReadOnly && <p className="badge badge-outline">{t("sharing.historicalProfile")}</p>}
+    {editProfile && <VehicleProfileEditor vehicle={item} personalOnly={item.isReadOnly} onClose={() => setEditProfile(false)} onSaved={setWarnings}/>}
     {warnings.length > 0 && <div role="status" className="alert alert-warning">{warnings.map(warning => <p key={warning}>{t(`warnings.${warning}`, { defaultValue: t("savedWithWarnings") })}</p>)}</div>}
     <section className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start">
-      <VehicleImageGallery key={id} vehicleId={id} catalogModelId={item.catalogModelId}/>
+      <VehicleImageGallery key={id} vehicleId={id} catalogModelId={item.catalogModelId} readOnly={item.isReadOnly}/>
       <dl className="grid grid-cols-2 gap-3 p-5 rounded-box border border-base-300 bg-base-100">{([['nickname',item.nickname],['vehicleType',item.vehicleType],['generation',item.generationName],['facelift',item.faceliftName],['seriesCode',item.seriesCode],['trim',item.trim],['buildYear',item.buildYear],['modelYear',item.modelYear],['firstRegistration',item.firstRegistration ? date(item.firstRegistration) : null],['color',item.color],['vin',item.vin],['hsn',item.hsn],['tsn',item.tsn]] as const).map(([field,value]) => value != null && value !== "" && <div key={field}><dt className="text-xs opacity-70">{t(field)}</dt><dd className="font-medium break-words">{value}</dd></div>)}{item.notes && <div className="col-span-2"><dt className="text-xs opacity-70">{t("notes")}</dt><dd className="whitespace-pre-wrap break-words">{item.notes}</dd></div>}</dl>
     </section>
-    <section className="rounded-box border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 className="text-lg font-semibold">{t("technicalDetails")}</h2><button className="btn btn-sm btn-outline" type="button" disabled={!csrfToken || details.isPending || details.isError} onClick={() => setEditTechnical(true)}><Pencil size={16}/>{t("editTechnical")}</button></div>
-      {editTechnical && <TechnicalProfileEditor vehicleId={id} details={details.data ?? null} onClose={() => setEditTechnical(false)}/>}
+    <section className="rounded-box border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 className="text-lg font-semibold">{t("technicalDetails")}</h2>{!item.isReadOnly && <button className="btn btn-sm btn-outline" type="button" disabled={!csrfToken || details.isPending || details.isError} onClick={() => setEditTechnical(true)}><Pencil size={16}/>{t("editTechnical")}</button>}</div>
+      {editTechnical && !item.isReadOnly && <TechnicalProfileEditor vehicleId={id} details={details.data ?? null} onClose={() => setEditTechnical(false)}/>}
       {details.isPending ? <Loading/> : details.isError ? <ErrorNotice error={details.error}/> : details.data ? <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">{Object.entries(details.data.profile).filter(([,value]) => value != null && (!Array.isArray(value) || value.length > 0)).map(([key,value]) => <div key={key}><dt className="text-xs opacity-75">{t(`technical.${key}`, { defaultValue: key })}</dt><dd className="font-medium">{Array.isArray(value) ? value.map(item => t(`stats.category.${categoryName(String(item))}`, { defaultValue: String(item) })).join(", ") : typeof value === "number" ? convertedMetric(key, value, language) : t(`stats.category.${categoryName(String(value))}`, { defaultValue: String(value) })}</dd></div>)}</dl> : <p className="text-sm opacity-75">{t("noData")}</p>}
     </section>
-    <PlateHistorySection vehicleId={id}/>
-    <VehicleOdometerSection vehicleId={id}/>
+    <PlateHistorySection vehicleId={id} readOnly={item.isReadOnly}/>
+    <SharedOwnershipSection vehicleId={id}/>
+    <VehicleOdometerSection vehicleId={id} readOnly={item.isReadOnly}/>
     <OwnershipHistorySection vehicleId={id}/>
     <DrivingHistorySection vehicleId={id}/>
   </div>;

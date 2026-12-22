@@ -8,6 +8,7 @@ import { ErrorNotice, Loading, Pagination } from "../components/Shared";
 import { dateBounds, formatDate, formatNumber } from "../format";
 import type { DrivingEntry, HistoricalDate, OdometerReading, OwnershipEntry, Page, Plate, PlateAssignmentEntry, PlateObservationEntry } from "../types";
 import { DrivingEventEditor, OwnershipEditor, PlateAssignmentEditor, PlateObservationEditor, ReadingEditor } from "./HistoryRecordEditors";
+import { InviteButton } from "./SharingPage";
 
 type Editor<T> = { record?: T };
 function usePlates(vehicleId: string) {
@@ -19,17 +20,17 @@ function Section({ title, children, actions }: { title: string; children: React.
 function EditButton({ label, click }: { label: string; click: () => void }) { const { csrfToken } = useSession(); return <button type="button" className="btn btn-outline btn-sm" disabled={!csrfToken} onClick={click}><Pencil size={15}/>{label}</button>; }
 function AddButton({ label, click }: { label: string; click: () => void }) { const { csrfToken } = useSession(); return <button type="button" className="btn btn-primary btn-sm" disabled={!csrfToken} onClick={click}><Plus size={16}/>{label}</button>; }
 
-export function PlateHistorySection({ vehicleId }: { vehicleId: string }) {
+export function PlateHistorySection({ vehicleId, readOnly = false }: { vehicleId: string; readOnly?: boolean }) {
   const { t, i18n } = useTranslation("app"); const { data, isPending, isError, error, refetch } = usePlates(vehicleId);
   const [editor, setEditor] = useState<Editor<PlateAssignmentEntry>>(); const [warnings, setWarnings] = useState<string[]>([]);
   const language = i18n.resolvedLanguage ?? "en";
   const known = [...new Map((data ?? []).map(item => [item.plate.id, item.plate])).values()];
-  return <Section title={t("plateHistory")} actions={<AddButton label={t("addAssignment")} click={() => setEditor({})}/>}>
-    <Warnings warnings={warnings}/>{editor && <PlateAssignmentEditor vehicleId={vehicleId} record={editor.record} choices={known} onClose={() => setEditor(undefined)} onWarnings={setWarnings}/>}
+  return <Section title={t("plateHistory")} actions={!readOnly && <AddButton label={t("addAssignment")} click={() => setEditor({})}/>}>
+    <Warnings warnings={warnings}/>{editor && !readOnly && <PlateAssignmentEditor vehicleId={vehicleId} record={editor.record} choices={known} onClose={() => setEditor(undefined)} onWarnings={setWarnings}/>}
     {isPending ? <Loading/> : isError ? <ErrorNotice error={error} retry={() => void refetch()}/> : !data.length ? <p className="text-sm opacity-75">{t("noData")}</p> : <ul className="divide-y divide-base-300">{data.map(assignment => <li className="py-3" key={assignment.id}>
       <div className="flex flex-wrap justify-between gap-2"><div><strong>{assignment.plate.countryCode} · {assignment.plate.displayValue}</strong><p className="text-sm opacity-75">{formatDate(assignment.validFrom, language, t("unknown"))} – {assignment.validUntil ? formatDate(assignment.validUntil, language, t("unknown")) : t("openEnded")}</p></div><div className="flex gap-1 items-start">{assignment.isPrimary && <span className="badge badge-primary">{t("mainPlate")}</span>}{assignment.isActive && <span className="badge badge-outline">{t("current")}</span>}</div></div>
       {assignment.transitionOn && <p className="text-sm text-primary">{t("confirmedTransition")}</p>}
-      <div className="flex flex-wrap gap-2 mt-2"><EditButton label={t("editAssignment")} click={() => setEditor({record: assignment})}/><DeleteRecordButton compact vehicleId={vehicleId} kind="PlateAssignment" id={assignment.id} route={`/api/v1/vehicles/${vehicleId}/plate-assignments/${assignment.id}`}/></div>
+      {!readOnly && <div className="flex flex-wrap gap-2 mt-2"><EditButton label={t("editAssignment")} click={() => setEditor({record: assignment})}/><DeleteRecordButton compact vehicleId={vehicleId} kind="PlateAssignment" id={assignment.id} route={`/api/v1/vehicles/${vehicleId}/plate-assignments/${assignment.id}`}/></div>}
     </li>)}</ul>}
   </Section>;
 }
@@ -87,11 +88,12 @@ function DrivingRow({ entry, vehicleId, edit, choices }: { entry: DrivingEntry; 
   const language = i18n.resolvedLanguage ?? "en"; const date = (value: HistoricalDate | null) => formatDate(value, language, t("unknown"));
   const number = (value?: number | null) => value == null ? t("unknown") : `${formatNumber(value, language, "—")} km`;
   return <li className="py-4"><div className="flex flex-wrap justify-between gap-2"><strong>{date(entry.date)}{entry.endDate && ` – ${date(entry.endDate)}`}</strong><strong>{number(entry.distanceKm)}</strong></div>
+    {entry.driver && <p className="text-sm font-medium">{t("sharing.driver", { user: entry.driver.displayName ?? entry.driver.userName ?? t("unknown") })}</p>}
     <p className="text-sm opacity-75">{entry.usageType ? t(`usageTypes.${entry.usageType}`) : t("unknownUsage")}{entry.otherUsageDescription ? ` · ${entry.otherUsageDescription}` : ""}</p>
     <div className="text-sm mt-2 flex flex-wrap gap-3">{entry.startOdometerKm != null && <span>{t("startOdometer")}: {number(entry.startOdometerKm)}</span>}{entry.endOdometerKm != null && <span>{t("endOdometer")}: {number(entry.endOdometerKm)}</span>}{entry.manualDistanceKm != null && <span>{t("manualDistance")}: {number(entry.manualDistanceKm)}</span>}</div>
     {entry.notes && <p className="text-sm whitespace-pre-wrap break-words">{entry.notes}</p>}<Warnings warnings={entry.warnings ?? []}/>
-    <div className="flex gap-2 flex-wrap mt-2"><EditButton label={t("editDrive")} click={edit}/><DeleteRecordButton compact vehicleId={vehicleId} kind="DrivingEvent" id={entry.id} route={`/api/v1/vehicles/${vehicleId}/driving-events/${entry.id}`}/><button type="button" className="btn btn-ghost btn-sm" aria-expanded={observations} onClick={() => setObservations(value => !value)}>{t("lookup.observations")}</button></div>
-    {observations && <ObservationSection vehicleId={vehicleId} eventId={entry.id} choices={choices}/>}
+    {entry.canEdit !== false && <div className="flex gap-2 flex-wrap mt-2"><EditButton label={t("editDrive")} click={edit}/><DeleteRecordButton compact vehicleId={vehicleId} kind="DrivingEvent" id={entry.id} route={`/api/v1/vehicles/${vehicleId}/driving-events/${entry.id}`}/><InviteButton vehicleId={vehicleId} drivingEventId={entry.id}/><button type="button" className="btn btn-ghost btn-sm" aria-expanded={observations} onClick={() => setObservations(value => !value)}>{t("lookup.observations")}</button></div>}
+    {observations && entry.canEdit !== false && <ObservationSection vehicleId={vehicleId} eventId={entry.id} choices={choices}/>}
   </li>;
 }
 

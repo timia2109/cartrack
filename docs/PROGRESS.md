@@ -1131,3 +1131,8 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - Portabler ZIP-Export und transaktionaler Import mit optionaler FIN/Kennzeichen, lokalem Katalogabgleich, optimierten Bildern und Attribution. Private Texte, Freigaben, Personenreferenzen und Historie werden nicht übertragen. Dokumentiert in [PROFILE-EXCHANGE.md](PROFILE-EXCHANGE.md).
 - Release-Build (0 Warnungen/Fehler), 2 reale PostgreSQL-Integrationstests für die Einladungs-, Profil-, Papierkorb-, Bildsnapshot- und Purge-Szenarien, 2 Keycloak-/API-Prüfungen mit Bearer und Cookie sowie ZIP-/Backup-Roundtrip-Prüfungen gegen zwei getrennte PostgreSQL-Datenbanken (2/2) bestanden. Vollständige kombinierte Abnahme folgt in Etappe 18.
 - Commit: `feat: add shared ownership and portable historical profiles`
+
+## 21.12.2026 — Etappen 14–16: Bedienoberfläche und Browserprüfung
+- Benutzerverzeichnis, eingehende und ausgehende Einladungen, Fahrerzuordnung, Besitzliste, Besitzende, historischer Profilstand, gemeinsamer Bildpapierkorb und portabler ZIP-Austausch in der deutsch- und englischsprachigen SPA integriert.
+- Bun-Typecheck, 42/42 Tests mit 272 Assertions und Produktionsbuild bestanden. 7/7 echte Chromium-Fälle mit PostgreSQL und Keycloak (42,296 s, keine Überspringung) einschließlich Eigentümerwechsel, gemeinsamer Messwerte, eingefrorenem Besitzstand, Fahrteinladung und ZIP-Download/-Import. Der Mobilablauf wurde in deutscher Sprache geprüft und ein Screenshot visuell kontrolliert.
+- Commit: `feat: add sharing and profile exchange interface`

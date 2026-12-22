@@ -83,7 +83,7 @@ export function RestorationDialog({ entry, onClose }: { entry: RecycleEntry; onC
       setDrafts(current => {
         const next = [...current];
         for (const conflict of error.problem.conflicts!) {
-          if (conflict.code === "restore_parent_first") continue;
+          if (conflict.code === "restore_parent_first" || conflict.kind === "VehicleImage") continue;
           const previous = next.findIndex(draft => draft.id === conflict.id);
           if (previous >= 0) {
             if (next[previous]!.conflictingId !== conflict.conflictingId) next[previous] = { ...next[previous]!, conflictingId: conflict.conflictingId, transition: "" };

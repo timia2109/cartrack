@@ -45,6 +45,7 @@ function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<
       default:
         if (path.endsWith("/images")) return Response.json({ enabled: true, maxUploadBytes: 20_000_000, maxImages: 20, mainImageId: null, images: [] });
         if (path.endsWith("/odometer")) return Response.json({ kilometers: null, ambiguous: false, readings: [] });
+        if (path.endsWith("/owners")) return Response.json({ owners: [], isCurrentOwner: false });
         throw new Error(`Unexpected request: ${path}`);
     }
   }, { preconnect: globalThis.fetch.preconnect }));
@@ -527,6 +528,32 @@ test("capture rechecks old navigation snapshots against the active account befor
   expect(fetchMock.mock.calls.some(([path, options]) => path === route && new Headers(options?.headers).get("X-CarTrack-User") === "fixture")).toBe(true);
 });
 
+test("renders historical profile and foreign driver without exposing shared profile or drive mutations", async () => {
+  const id = "fixture-historical", route = `/api/v1/vehicles/${id}`;
+  mockSignedIn("en", false, {
+    [route]: [Response.json({ id, manufacturerName: "Example", modelName: "Classic", isReadOnly: true, canDelete: false, warnings: [] })],
+    [`${route}/technical-details`]: [Response.json({ profile: { powerKw: 70 }, version: "fixture-technical-version" })],
+    [`${route}/plate-assignments`]: [Response.json([])],
+    [`${route}/ownership-periods?page=1&limit=25`]: [Response.json({ page: 1, limit: 25, total: 0, periods: [] })],
+    [`${route}/driving-events?page=1&limit=25`]: [Response.json({ page: 1, limit: 25, total: 1, events: [
+      { id: "fixture-drive", canEdit: false, driver: { id: "other", displayName: "Example Driver" }, date: { year: 2020 }, distanceKm: 50, warnings: [] },
+    ] })],
+  });
+  await renderApp("en", `/vehicles/${id}`);
+  expect(await screen.findByText("Historical vehicle profile")).toBeDefined();
+  expect(await screen.findByText("Driver: Example Driver")).toBeDefined();
+  for (const name of ["Edit profile", "Edit technical details", "Add plate assignment", "Record vehicle reading", "Edit drive",
+    "Propose another driver", "Add photos", "Find model images", "Move to recycle bin"]) {
+    expect(screen.queryByRole("button", { name })).toBeNull();
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Edit personal details" }));
+  const personal = screen.getByRole("dialog", { name: "Edit personal details" });
+  expect(within(personal).getByRole("textbox", { name: "Nickname" })).toBeDefined();
+  expect(within(personal).getByRole("textbox", { name: "Notes" })).toBeDefined();
+  expect(within(personal).queryByRole("textbox", { name: "Manufacturer" })).toBeNull();
+  expect(within(personal).queryByRole("textbox", { name: "VIN" })).toBeNull();
+});
+
 test("edits vehicle and technical profiles independently using versioned requests and metric conversion", async () => {
   const id = "fixture-edit-car", route = `/api/v1/vehicles/${id}`;
   const base = { id, version: "profile-version", manufacturerName: "Example", modelName: "Raven", nickname: null, vehicleType: null, buildYear: null, modelYear: null,
@@ -639,6 +666,7 @@ test("uploads private images as raw bytes and imports only the explicitly select
     if (path === route) return Response.json(vehicle);
     if (path === route + "/technical-details") return new Response(null, { status: 404 });
     if (path === route + "/odometer") return Response.json({ kilometers: null, ambiguous: false, readings: [] });
+    if (path === route + "/owners") return Response.json({ owners: [], isCurrentOwner: false });
     if (path === route + "/plate-assignments") return Response.json([]);
     if (path.startsWith(route + "/driving-events")) return Response.json({ page: 1, limit: 25, total: 0, events: [] });
     if (path.startsWith(route + "/ownership-periods")) return Response.json({ page: 1, limit: 25, total: 0, periods: [] });

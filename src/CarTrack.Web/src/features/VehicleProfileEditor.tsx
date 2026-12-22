@@ -24,7 +24,7 @@ const nullableYear = (text: string) => {
   return value;
 };
 
-export function VehicleProfileEditor({ vehicle, onClose, onSaved }: { vehicle: VehicleDetail; onClose: () => void; onSaved: (warnings: string[]) => void }) {
+export function VehicleProfileEditor({ vehicle, onClose, onSaved, personalOnly = false }: { vehicle: VehicleDetail; onClose: () => void; onSaved: (warnings: string[]) => void; personalOnly?: boolean }) {
   const { t } = useTranslation("app");
   const api = useApi();
   const { user, csrfToken } = useSession();
@@ -38,7 +38,7 @@ export function VehicleProfileEditor({ vehicle, onClose, onSaved }: { vehicle: V
   const [confirmVin, setConfirmVin] = useState(false);
   const [error, setError] = useState<string>();
   const { register, watch, setValue, handleSubmit } = useForm<Form>({ defaultValues: Object.fromEntries(fields.map(field => [field, vehicle[field] == null ? "" : String(vehicle[field])])) as Form });
-  const model = useQuery({ queryKey: ["catalog-model", catalog], enabled: !!catalog, queryFn: ({ signal }) => api.get<ModelDetails>(`/api/v1/catalog/models/${catalog}`, signal) });
+  const model = useQuery({ queryKey: ["catalog-model", catalog], enabled: !!catalog && !personalOnly, queryFn: ({ signal }) => api.get<ModelDetails>(`/api/v1/catalog/models/${catalog}`, signal) });
   const write = useMutation({ mutationFn: async (body: unknown) => (await api.request<VehicleDetail>(`/api/v1/vehicles/${vehicle.id}`, { method: "PUT", body, version: `"${vehicle.version}"` })).data,
     onSuccess: async result => { client.setQueryData(["vehicle", vehicle.id], result); await client.invalidateQueries(); onSaved(result.warnings); onClose(); } });
   function choose(selected: CatalogModelSummary) {
@@ -48,6 +48,16 @@ export function VehicleProfileEditor({ vehicle, onClose, onSaved }: { vehicle: V
   function submit(form: Form) {
     setError(undefined);
     try {
+      if (personalOnly) {
+        write.mutate({
+          ...Object.fromEntries(texts.map(field => [field, vehicle[field] ?? null])),
+          nickname: form.nickname.trim() || null, notes: form.notes.trim() || null,
+          firstRegistration: vehicle.firstRegistration, buildYear: vehicle.buildYear, modelYear: vehicle.modelYear,
+          catalogModelId: vehicle.catalogModelId, catalogGenerationId: vehicle.catalogGenerationId,
+          catalogFaceliftId: vehicle.catalogFaceliftId, catalogModelYearId: vehicle.catalogModelYearId,
+        });
+        return;
+      }
       const names = requiredNames.parse(form);
       const profile = Object.fromEntries(texts.map(field => [field, form[field].trim() || null]));
       const modelYear = year ? model.data?.modelYears.find(item => item.id === year)?.year ?? nullableYear(form.modelYear) : nullableYear(form.modelYear);
@@ -59,8 +69,9 @@ export function VehicleProfileEditor({ vehicle, onClose, onSaved }: { vehicle: V
   const historicalVin = vin !== (vehicle.vin ?? "") && vin !== "" && !/^[A-HJ-NPR-Z0-9]{17}$/.test(vin);
   const labels: Partial<Record<Field,string>> = { manufacturerName: "manufacturer", modelName: "model", generationName: "generation", faceliftName: "facelift" };
   function input(field: Field) { return <label className="flex flex-col gap-1 text-sm font-medium" key={field}>{t(labels[field] ?? field)}<input {...register(field)} className="input input-bordered w-full" type={field === "buildYear" || field === "modelYear" ? "number" : "text"}/></label>; }
-  return <Modal title={t("editProfile")} onClose={onClose} pending={write.isPending} wide>
+  return <Modal title={t(personalOnly ? "sharing.personalProfile" : "editProfile")} onClose={onClose} pending={write.isPending} wide>
     <form onSubmit={handleSubmit(submit)} className="space-y-4">
+      {personalOnly ? input("nickname") : <>
       <div className="flex flex-wrap gap-2"><button className="btn btn-outline btn-sm" type="button" onClick={() => setCatalogOpen(value => !value)}>{t("catalogSearch")}</button>{catalog && <button className="btn btn-ghost btn-sm" type="button" onClick={() => { setCatalog(""); setGeneration(""); setFacelift(""); setYear(""); }}>{t("unlinkCatalog")}</button>}</div>
       {catalogOpen && <CatalogSearchPanel refreshKey={0} onSelectModel={choose}/>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{fields.filter(field => field !== "notes" && (field !== "modelYear" || !year)).map(input)}</div>
@@ -70,8 +81,9 @@ export function VehicleProfileEditor({ vehicle, onClose, onSaved }: { vehicle: V
         <label className="text-sm">{t("facelift")}<select className="select select-bordered w-full" value={facelift} onChange={event => setFacelift(event.target.value)}><option value="">{t("unknown")}</option>{model.data.identities.filter(item => item.kind === "visual" && (item.isAvailableForSelection || item.id === facelift) && (!generation || belongsToGeneration(model.data!.identities, item.id, generation) || item.id === facelift)).map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
       </div>}
       <HistoryDateFields label={t("firstRegistration")} value={date} onChange={setDate} today={user.today}/>
+      </>}
       <label className="flex flex-col gap-1 text-sm">{t("notes")}<textarea {...register("notes")} className="textarea textarea-bordered w-full"/></label>
-      {historicalVin && <label className="flex items-center gap-2"><input type="checkbox" className="checkbox" checked={confirmVin} onChange={event => setConfirmVin(event.target.checked)}/>{t("confirmHistoricalVin")}</label>}
+      {!personalOnly && historicalVin && <label className="flex items-center gap-2"><input type="checkbox" className="checkbox" checked={confirmVin} onChange={event => setConfirmVin(event.target.checked)}/>{t("confirmHistoricalVin")}</label>}
       {error && <p className="alert alert-error" role="alert">{t(`errors.${error}`, { defaultValue: t("error") })}</p>}{write.isError && <ErrorNotice error={write.error}/>}
       {write.error instanceof ApiError && write.error.problem.existingVehicleId && <a className="link link-primary" href={`/vehicles/${write.error.problem.existingVehicleId}`}>{t("useExistingVehicle")}</a>}
       <div className="flex justify-end gap-2"><button className="btn" type="button" disabled={write.isPending} onClick={onClose}>{t("cancel")}</button><button className="btn btn-primary" type="submit" disabled={!csrfToken || write.isPending}>{t("save")}</button></div>

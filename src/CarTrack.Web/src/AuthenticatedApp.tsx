@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BarChart3, CarFront, History, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, Trash2, Warehouse } from "lucide-react";
+import { BarChart3, CarFront, History, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, Trash2, Warehouse, Users } from "lucide-react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { SessionProvider, type CurrentUser, useSession, ApiError } from "./api";
@@ -13,6 +13,7 @@ import { GlobalSearch } from "./features/GlobalSearch";
 import { GaragePage, HistoryPage, VehicleListPage } from "./features/HistoryPages";
 import { RecyclePage } from "./features/RecyclePage";
 import { SettingsPage } from "./features/SettingsPage";
+import { SharingPage } from "./features/SharingPage";
 import { StatisticsPage } from "./features/StatisticsPage";
 import { VehicleDetailsPage } from "./features/VehicleDetailsPage";
 
@@ -21,6 +22,7 @@ const links = [
   { key: "dashboard", to: "/", icon: LayoutDashboard }, { key: "garage", to: "/garage", icon: Warehouse },
   { key: "vehicles", to: "/vehicles", icon: CarFront }, { key: "history", to: "/history", icon: History },
   { key: "statistics", to: "/statistics", icon: BarChart3 }, { key: "recycle", to: "/recycle-bin", icon: Trash2 },
+  { key: "invitations", to: "/invitations", icon: Users },
   { key: "settings", to: "/settings", icon: Settings }, { key: "admin", to: "/admin", icon: ShieldCheck },
 ] as const;
 
@@ -66,6 +68,7 @@ function Shell({ language, theme, logout, footer, notices }: Props) {
           <Route path="/history" element={<HistoryPage/>}/><Route path="/statistics" element={<StatisticsPage/>}/>
           <Route path="/recycle-bin" element={<RecyclePage/>}/>
           <Route path="/settings" element={<SettingsPage theme={theme} catalogRefresh={catalogRefresh} typeRefresh={typeRefresh} onTypesChanged={refreshTypes}/>}/>
+          <Route path="/invitations" element={<SharingPage/>}/>
           <Route path="/admin" element={user.isAdmin ? <><h1 className="text-3xl font-semibold mb-5">{t("nav.admin")}</h1><AdminStatusPanel/><CatalogImportPanel csrfToken={csrfToken} onCatalogChanged={refreshCatalog}/><CatalogStatusPanel refreshKey={catalogRefresh}/></> : <Navigate to="/" replace/>}/>
           <Route path="*" element={<Navigate to="/" replace/>}/>
         </Routes>

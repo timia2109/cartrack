@@ -4,6 +4,7 @@ export type Plate = { id: string; countryCode: string; displayValue: string; has
 export type VehicleSummary = { id: string; manufacturerName: string; modelName: string; nickname?: string | null; vehicleType?: string | null;
   modelYear?: number | null; buildYear?: number | null; plate?: CurrentPlate | null; mainImageId?: string | null; version?: string };
 export type VehicleDetail = VehicleSummary & { version: string; catalogModelId: string | null; catalogGenerationId: string | null;
+  isReadOnly?: boolean; canDelete?: boolean;
   catalogFaceliftId: string | null; catalogModelYearId: string | null; generationName: string | null; faceliftName: string | null;
   seriesCode: string | null; firstRegistration: HistoricalDate | null; color: string | null; trim: string | null; vin: string | null;
   hsn: string | null; tsn: string | null; notes: string | null; warnings: string[] };
@@ -31,6 +32,7 @@ export type Statistics = {
 export const ownershipTypes = ["Ownership", "Financing", "Leasing", "CarSubscription", "CompanyCar", "LongTermRental", "FamilyVehicle", "LongTermLoan", "Other"] as const;
 export const usageTypes = ["OwnVehicle", "RentalCar", "CarSharing", "CompanyCar", "PoolVehicle", "PrivateLoan", "TestDrive", "WorkshopReplacement", "DrivingSchool", "Event", "Other"] as const;
 export type DrivingEntry = { id: string; version: string; date: HistoricalDate | null; endDate: HistoricalDate | null; distanceKm: number | null;
+  driver?: { id: string; displayName: string | null; userName: string | null }; canEdit?: boolean;
   startOdometerKm: number | null; endOdometerKm: number | null; manualDistanceKm: number | null; usageType: string | null; otherUsageDescription: string | null; notes: string | null; warnings: string[] };
 export type OdometerReading = { id: string; version: string; kind: string; kilometers: number; date: HistoricalDate | null };
 export type OwnershipEntry = { id: string; version: string; from: HistoricalDate | null; until: HistoricalDate | null; status: string; recordedStatus: string;

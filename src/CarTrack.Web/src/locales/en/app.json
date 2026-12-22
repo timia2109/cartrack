@@ -1,4 +1,48 @@
 {
+  "sharing": {
+    "inviteOwner": "Invite a co-owner",
+    "proposeDriver": "Propose another driver",
+    "snapshot": "Vehicle at the time of this drive",
+    "snapshotDescription": "Only known historical vehicle details are included by default.",
+    "confirmHistoricalProfile": "I confirm that the currently recorded vehicle profile and technical details were accurate at the time of this drive.",
+    "selectPhotos": "Select any photos that depict the vehicle as it was at the time of the drive.",
+    "selectedPhotos_one": "{{count}} selected photo",
+    "selectedPhotos_other": "{{count}} selected photos",
+    "searchUsers": "Search name or username",
+    "send": "Send invitation",
+    "sent": "Invitation sent.",
+    "empty": "You have no invitations.",
+    "status": { "Pending": "Pending", "Accepted": "Accepted", "Declined": "Declined", "Cancelled": "Cancelled" },
+    "kind": { "Ownership": "Shared ownership", "Drive": "Shared drive" },
+    "direction": { "Incoming": "From {{user}}", "Outgoing": "To {{user}}" },
+    "accept": "Accept",
+    "decline": "Decline",
+    "cancel": "Withdraw invitation",
+    "owners": "Current owners",
+    "historicalProfile": "Historical vehicle profile",
+    "personalProfile": "Edit personal details",
+    "driver": "Driver: {{user}}",
+    "you": "You",
+    "endOwnership": "End my ownership",
+    "endDescription": "Your personal ownership ends. You retain your historical vehicle details."
+  },
+  "vehicleOdometer": {
+    "title": "Vehicle odometer",
+    "add": "Record vehicle reading",
+    "measurement": "Vehicle reading",
+    "measuredAt": "Measurement time (optional, defaults to now)",
+    "ambiguous": "The chronological order of readings is uncertain. The latest value cannot be determined."
+  },
+  "exchange": {
+    "export": "Export vehicle profile",
+    "import": "Import vehicle profile",
+    "exportDescription": "The ZIP archive contains the vehicle profile and images. Personal notes, nickname and history are excluded.",
+    "includeVin": "Include VIN",
+    "includePlates": "Include license plates",
+    "download": "Download ZIP",
+    "importDescription": "Import a CarTrack ZIP profile to create a new vehicle with its images.",
+    "archive": "ZIP archive"
+  },
   "loading": "Loading …",
   "saving": "Saving …",
   "error": "The request could not be completed.",
@@ -113,6 +157,7 @@
   "cancel": "Cancel",
   "confirmPurge": "Confirm permanent deletion",
   "nav": {
+    "invitations": "Invitations",
     "dashboard": "Dashboard",
     "garage": "Garage",
     "vehicles": "Vehicles",
@@ -247,7 +292,8 @@
     "OwnershipPeriod": "Ownership period",
     "OdometerReading": "Odometer reading",
     "PlateAssignment": "Plate assignment",
-    "PlateObservation": "Plate observation"
+    "PlateObservation": "Plate observation",
+    "VehicleImage": "Vehicle image"
   },
   "counts": {
     "vehicles": "Vehicles",
@@ -260,6 +306,20 @@
     "images": "Images"
   },
   "errors": {
+    "historical_vehicle_readonly": "The historical vehicle profile is read-only.",
+    "invalid_odometer_measurement": "Enter a valid non-negative odometer measurement.",
+    "sharing_vehicle_conflict": "The recipient already has a conflicting vehicle profile.",
+    "shared_plate_conflict": "A shared license plate conflicts with another assignment.",
+    "shared_ownership_end_requires_current_or_future_day": "The ownership end date must be today or later.",
+    "invalid_sharing_search": "Enter a search term between 2 and 100 characters.",
+    "invalid_sharing_invitation": "Check the selected vehicle and recipient.",
+    "sharing_already_linked": "This user already has a reference to the vehicle.",
+    "sharing_invitation_exists": "An invitation for this resource is already pending.",
+    "sharing_invitation_resolved": "This invitation has already been resolved.",
+    "sharing_source_changed": "The original vehicle or drive has changed. Request a new invitation.",
+    "odometer_request_conflict": "This measurement ID has already been used with different values.",
+    "invalid_profile_archive": "The ZIP archive is invalid or its profile format is unsupported.",
+    "profile_archive_limit": "The ZIP archive exceeds the allowed size or file limits.",
     "csrf_unavailable": "The session is still being checked.",
     "invalid_statistics_filter": "Check the filters and year values.",
     "manufacturer_model_required": "Manufacturer and model are required.",
@@ -368,18 +428,16 @@
     "purge_preview_required": "Load the current deletion preview before deleting.",
     "invalid_purge_preview": "The deletion preview is invalid. Reload it.",
     "deletion_preview_required": "Load the current deletion preview before deleting.",
-    "invalid_deletion_preview": "The deletion preview is invalid. Reload it.",
-    "invalid_odometer_measurement": "Enter a valid non-negative odometer measurement.",
-    "odometer_request_conflict": "This measurement ID has already been used with different values."
+    "invalid_deletion_preview": "The deletion preview is invalid. Reload it."
   },
   "warnings": {
+    "reversed_odometer_readings": "The new odometer reading is lower than a previous reading.",
+    "ambiguous_odometer_order": "The chronological order of odometer readings is uncertain.",
     "registration_before_build_year": "First registration predates the build year.",
     "reversed_odometer": "The ending odometer is below the starting reading.",
     "overlapping_driving_events": "The drive overlaps another drive.",
     "ownership_possible_overlap": "The ownership periods may overlap.",
-    "plate_interval_possible_overlap": "The plate assignments may overlap.",
-    "reversed_odometer_readings": "The new odometer reading is lower than a previous reading.",
-    "ambiguous_odometer_order": "The chronological order of odometer readings is uncertain."
+    "plate_interval_possible_overlap": "The plate assignments may overlap."
   },
   "technical": {
     "displacementCc": "Displacement (cc)",
@@ -460,7 +518,7 @@
     "uploading": "Processing photos …",
     "search": "Find model images",
     "formats": "JPEG, PNG, WebP or HEIC, up to {{size}} MB per file.",
-    "confirmDelete": "This image will be permanently removed from your gallery. Delete it?",
+    "confirmDelete": "Remove this image from the vehicle gallery?",
     "noPreview": "Preview unavailable",
     "select": "Select image",
     "noResults": "No suitable images with a verified license were found."
@@ -482,12 +540,5 @@
     "expires": "Expires {{date}}",
     "noExpiry": "No expiry",
     "revoke": "Revoke"
-  },
-  "vehicleOdometer": {
-    "title": "Vehicle odometer",
-    "add": "Record vehicle reading",
-    "measurement": "Vehicle reading",
-    "measuredAt": "Measurement time (optional, defaults to now)",
-    "ambiguous": "The chronological order of readings is uncertain. The latest value cannot be determined."
   }
 }

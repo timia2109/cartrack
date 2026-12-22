@@ -23,7 +23,7 @@ function AttributionDetails({ item }: { item: Attribution }) {
   </div>;
 }
 
-export function VehicleImageGallery({ vehicleId, catalogModelId }: { vehicleId: string; catalogModelId?: string | null }) {
+export function VehicleImageGallery({ vehicleId, catalogModelId, readOnly = false }: { vehicleId: string; catalogModelId?: string | null; readOnly?: boolean }) {
   const { t, i18n } = useTranslation("app");
   const { csrfToken } = useSession();
   const api = useApi();
@@ -59,8 +59,8 @@ export function VehicleImageGallery({ vehicleId, catalogModelId }: { vehicleId: 
     <PrivateVehicleImage vehicleId={vehicleId} imageId={active?.id} thumbnail={false} alt={active?.sourceTitle ?? t("images.vehicleImage")} className="h-52 sm:h-80 rounded-box"/>
     {active && <div className="flex flex-wrap gap-2 justify-between items-start">
       <div className="min-w-0 flex-1">{active.source === "Wikimedia" ? <AttributionDetails item={active}/> : <p className="text-sm opacity-75">{t("images.private")}</p>}</div>
-      <button type="button" className="btn btn-sm" disabled={!csrfToken || primary.isPending} onClick={() => primary.mutate(active)}><Star size={16} fill={active.isPrimary ? "currentColor" : "none"}/>{t(active.isPrimary ? "images.clearPrimary" : "images.setPrimary")}</button>
-      <button type="button" className="btn btn-sm btn-error btn-outline" disabled={!csrfToken || remove.isPending} onClick={() => { remove.reset(); setDeleting(active); }}><Trash2 size={16}/>{t("images.delete")}</button>
+      {!readOnly && <><button type="button" className="btn btn-sm" disabled={!csrfToken || primary.isPending} onClick={() => primary.mutate(active)}><Star size={16} fill={active.isPrimary ? "currentColor" : "none"}/>{t(active.isPrimary ? "images.clearPrimary" : "images.setPrimary")}</button>
+      <button type="button" className="btn btn-sm btn-error btn-outline" disabled={!csrfToken || remove.isPending} onClick={() => { remove.reset(); setDeleting(active); }}><Trash2 size={16}/>{t("images.delete")}</button></>}
     </div>}
     {data.images.length > 1 && <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">{data.images.map(image => <button key={image.id} type="button" className={`relative rounded-box overflow-hidden border-2 ${active?.id === image.id ? "border-primary" : "border-transparent"}`} onClick={() => setSelected(image.id)} aria-label={image.sourceTitle ?? t("images.vehicleImage")} aria-pressed={active?.id === image.id}>
       <PrivateVehicleImage vehicleId={vehicleId} imageId={image.id} className="aspect-[4/3]"/>
@@ -69,7 +69,7 @@ export function VehicleImageGallery({ vehicleId, catalogModelId }: { vehicleId: 
     {primary.isError && <ErrorNotice error={primary.error}/>}
     {upload.isError && <ErrorNotice error={upload.error}/>}
     {uploadError && <p role="alert" className="text-error text-sm">{uploadError}</p>}
-    <div className="flex flex-wrap gap-2">
+    {!readOnly && <><div className="flex flex-wrap gap-2">
       <input ref={input} type="file" accept=".jpeg,.jpg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="sr-only" tabIndex={-1} aria-label={t("images.upload")} onChange={event => {
         const files = Array.from(event.target.files ?? []);
         event.target.value = "";
@@ -82,12 +82,12 @@ export function VehicleImageGallery({ vehicleId, catalogModelId }: { vehicleId: 
       <button type="button" className="btn btn-primary" disabled={!canAdd} onClick={() => input.current?.click()}><ImagePlus size={18}/>{upload.isPending ? t("images.uploading") : t("images.upload")}</button>
       <button type="button" className="btn btn-outline" disabled={!canAdd || !catalogModelId} onClick={() => { setSearchOpen(true); add.reset(); search.mutate(); }}><Search size={18}/>{t("images.search")}</button>
     </div>
-    <p className="text-xs opacity-70">{t(data.enabled ? "images.formats" : "errors.images_disabled", { size })}{data.enabled && !catalogModelId && ` · ${t("errors.wikimedia_catalog_required")}`}</p>
-    {deleting && <Modal title={t("images.delete")} onClose={() => setDeleting(null)} pending={remove.isPending}>
+    <p className="text-xs opacity-70">{t(data.enabled ? "images.formats" : "errors.images_disabled", { size })}{data.enabled && !catalogModelId && ` · ${t("errors.wikimedia_catalog_required")}`}</p></>}
+    {deleting && !readOnly && <Modal title={t("images.delete")} onClose={() => setDeleting(null)} pending={remove.isPending}>
       <p>{t("images.confirmDelete")}</p>{remove.isError && <ErrorNotice error={remove.error}/>}
       <div className="flex justify-end gap-2 mt-4"><button className="btn" type="button" disabled={remove.isPending} onClick={() => setDeleting(null)}>{t("cancel")}</button><button type="button" className="btn btn-error" disabled={remove.isPending} onClick={() => remove.mutate(deleting)}>{t("images.delete")}</button></div>
     </Modal>}
-    {searchOpen && <Modal title={t("images.search")} onClose={() => setSearchOpen(false)} pending={add.isPending}>
+    {searchOpen && !readOnly && <Modal title={t("images.search")} onClose={() => setSearchOpen(false)} pending={add.isPending}>
       {search.isPending ? <Loading/> : search.isError ? <ErrorNotice error={search.error} retry={() => search.mutate()}/> : search.data?.length ? <div className="space-y-3">
         {search.data.map(candidate => <article key={candidate.token} className="border border-base-300 rounded-box p-3 space-y-2">
           {candidate.previewDataUrl ? <img className="w-full h-40 object-contain bg-base-200 rounded-box" src={candidate.previewDataUrl} alt={candidate.attribution.title ?? t("images.vehicleImage")}/> : <p className="text-sm opacity-70">{t("images.noPreview")}</p>}
