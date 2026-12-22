@@ -124,5 +124,27 @@ ORDER BY [Mk], [Cn], [T], [Va], [Ve], [ec], [ep], [Ft]
 | Help.html, erneute Abnahmeprüfung | HTTP 503 | 0,20 s |
 | SQL, p=1, erneute Abnahmeprüfung | HTTP 503 | 0,11 s |
 | SQL, p=2, erneute Abnahmeprüfung | HTTP 503 | 0,12 s |
+| Help.html, abschließende Abnahmeprüfung | HTTP 503 | 0,18 s |
+| SQL, p=1, abschließende Abnahmeprüfung | HTTP 503 | 0,12 s |
+| SQL, p=2, abschließende Abnahmeprüfung | HTTP 503 | 0,10 s |
 
 Die Live-Antworten waren HTML-Fehlerseiten der EEA mit Hinweis auf eine temporäre Dienstunterbrechung. Der Abruf erfolgte öffentlich, mit jeweils 25 Sekunden Timeout und ohne private Daten. Es konnten weder das Spaltenschema noch die paginierte JSON-Antwort, Ergebnismenge und Laufzeit einer erfolgreichen deduplizierten Abfrage bestätigt werden. Entscheidungsstand zur späteren Betreiberabnahme: EEA als bevorzugte Option beibehalten, Etappe 17 bis zur erfolgreichen Prüfung der Quelle beziehungsweise Entscheidung über eine alternative Quelle zurückstellen. Die Prüfung umfasst vor produktiver Einbindung weiterhin die verifizierten Feldsemantiken und Einheiten, Ressourcenbegrenzung und deterministische vollständige Übertragung einer deduplizierten Variante.
+
+#### Ergänzende Prüfung offizieller Zugangswege
+
+Der [EU-Datenkatalog für den finalen EEA-Datensatz 2024](https://data.europa.eu/api/hub/search/datasets/5018ec17-2348-4c92-8761-6f2377bbd1c0) lieferte HTTP 200 mit 70.882 Bytes JSON-Metadaten. Die verlinkten Ressourcen sind der EEA-Indikator, der Elastic Data Viewer, der DOI, die statistische Methodik und die Tabellendefinition. Auch der [EEA DataHub](https://www.eea.europa.eu/en/datahub/datahubitem-view/fa8b1229-3db6-495d-b18e-9c9b3267c02b/download) war erreichbar. Eine weitere Datenverteilung mit den technischen Zulassungsfeldern ist in diesen Metadaten nicht ausgewiesen.
+
+Die EEA beschreibt zusätzlich zur festen Versionstabelle den Zugriff auf die jahresübergreifende Tabelle `[CO2Emission].[latest].[co2cars]`, mit `year = 2024 AND status = 'F'` zur Auswahl des finalen Jahresstands. Für den ebenfalls offiziell verlinkten [Elastic Data Viewer](https://co2cars.apps.eea.europa.eu/) beschreibt die [EEA-Softwaredokumentation](https://github.com/eea/eea.searchserver.js/blob/master/README.md#elastic-proxy) einen Elastic-Abfrageproxy. Er wäre ein weiterer Kandidat für serverseitige Aggregation. Für dessen erste Prüfung wurde eine Abfrage mit `size: 0`, dem Jahresfilter 2024 und einer auf vier Werte begrenzten Aggregation über den Status gewählt. So sollten ausschließlich Metadaten zur verfügbaren Version übertragen werden.
+
+| Offizieller Zugang | Ergebnis | Dauer |
+|---|---|---|
+| Jahresübergreifende Discodata-Tabelle, DISTINCT TOP 10, p=1, nrOfHits=5, 2024/F | HTTP 503 | 0,13 s |
+| Elastic Data Viewer, HTTPS-Startseite | TLS `unrecognized_name` | 0,17 s |
+| Elastic Data Viewer, offiziell verlinktes HTTP | Verbindung ohne Antwort geschlossen | 0,05 s |
+| Elastic Data Viewer, HTTPS-Abfrageproxy, Statusaggregat mit size=0 | TLS `unrecognized_name` | 0,06 s |
+| Offizielle [Tabellendefinition 2024 Final](https://sdi.eea.europa.eu/catalogue/api/records/5018ec17-2348-4c92-8761-6f2377bbd1c0/attachments/Table-definition-cars-2024-Final.xlsx), HEAD | HTTP 503 | 0,09 s |
+| Alternative SDI-Metadaten-API für die Referenzversion | HTTP 503 | 0,12 s |
+
+Die [öffentliche EEA-Indexierungsabfrage](https://github.com/eea/eea.esbootstrap.configs/blob/master/CO2_passenger_cars/query.sql) und das [zugehörige Elastic-Mapping](https://github.com/eea/eea.esbootstrap.configs/blob/master/CO2_passenger_cars/mapping.json) liefern vorläufige Spaltenhinweise. Die SQL-Abfrage verwendet `[ec (cm3)]` und `[ep (KW)]` als Spaltennamen einschließlich der Einheiten. Sie führt außerdem `version_file` und `status` und bildet letzteren als `scStatus` im Elastic-Index ab. Mit den präzisierten SQL-Spaltennamen wurden beide Abfragen erneut auf TOP 10 mit fünf Ergebnissen pro Seite beschränkt. Die feste Versionstabelle lieferte HTTP 503 nach 0,12 s, die jahresübergreifende Tabelle HTTP 503 nach 0,10 s. Die statische Konfiguration belegt noch nicht das tatsächlich vom öffentlichen Dienst ausgelieferte Schema oder die Vollständigkeit des Indexes.
+
+Die Abfragen belegen keine funktionierende Variantenbeschaffung über einen anderen offiziellen Zugang. Die technischen Felder, vollständige deterministische Deduplizierung, Seitenfolge, Versionstreue, Ergebnismenge und Ressourcenbedarf einer solchen Beschaffung bleiben offen. Es wurde kein Zulassungsrohdatensatz vollständig heruntergeladen. Die Voraussetzungen für Etappe 17 sind weiterhin unerfüllt.

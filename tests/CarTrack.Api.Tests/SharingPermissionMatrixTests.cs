@@ -20,7 +20,7 @@ public sealed partial class KeycloakAuthenticationTests
         using var a = await CreateMatrixAccountAsync(host, "basic");
         using var b = await CreateMatrixAccountAsync(host, "parallel-user");
         using var c = await CreateMatrixAccountAsync(host, "logout-user");
-        using var d = await CreateMatrixAccountAsync(host, "deactivatable");
+        using var d = await CreateMatrixAccountAsync(host, "sharing-driver");
         using var e = await CreateMatrixAccountAsync(host, "administrator");
         using var f = await CreateMatrixAccountAsync(host, "sharing-pending");
         var accounts = new[] { a, b, c, d, e, f };
