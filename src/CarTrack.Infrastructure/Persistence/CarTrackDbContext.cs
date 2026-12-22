@@ -29,6 +29,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
     public DbSet<DrivingEvent> DrivingEvents => Set<DrivingEvent>();
     public DbSet<OwnershipPeriod> OwnershipPeriods => Set<OwnershipPeriod>();
     public DbSet<OdometerReading> OdometerReadings => Set<OdometerReading>();
+    public DbSet<VehicleOdometerMeasurement> VehicleOdometerMeasurements => Set<VehicleOdometerMeasurement>();
     public DbSet<LicensePlate> LicensePlates => Set<LicensePlate>();
     public DbSet<PlateAssignment> PlateAssignments => Set<PlateAssignment>();
     public DbSet<PlateObservation> PlateObservations => Set<PlateObservation>();
@@ -76,6 +77,7 @@ public sealed class CarTrackDbContext(DbContextOptions<CarTrackDbContext> option
         modelBuilder.ApplyConfiguration(new DrivingEventConfiguration());
         modelBuilder.ApplyConfiguration(new OwnershipPeriodConfiguration());
         modelBuilder.ApplyConfiguration(new OdometerReadingConfiguration());
+        modelBuilder.ApplyConfiguration(new VehicleOdometerMeasurementConfiguration());
         PlateConfiguration.Configure(modelBuilder);
         CatalogSyncConfiguration.Configure(modelBuilder);
     }

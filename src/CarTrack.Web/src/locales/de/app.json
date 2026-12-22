@@ -368,14 +368,18 @@
     "purge_preview_required": "Lade vor dem Löschen die aktuelle Löschvorschau.",
     "invalid_purge_preview": "Die Löschvorschau ist ungültig. Lade sie erneut.",
     "deletion_preview_required": "Lade vor dem Löschen die aktuelle Löschvorschau.",
-    "invalid_deletion_preview": "Die Löschvorschau ist ungültig. Lade sie erneut."
+    "invalid_deletion_preview": "Die Löschvorschau ist ungültig. Lade sie erneut.",
+    "invalid_odometer_measurement": "Gib einen gültigen, nicht negativen Kilometerstand ein.",
+    "odometer_request_conflict": "Diese Messwert-ID wurde bereits mit abweichenden Werten verwendet."
   },
   "warnings": {
     "registration_before_build_year": "Die Erstzulassung liegt vor dem Baujahr.",
     "reversed_odometer": "Der Endkilometerstand liegt unter dem Startstand.",
     "overlapping_driving_events": "Die Fahrt überschneidet sich mit einer anderen Fahrt.",
     "ownership_possible_overlap": "Die Besitzzeiträume überschneiden sich möglicherweise.",
-    "plate_interval_possible_overlap": "Die Kennzeichenzuordnungen überschneiden sich möglicherweise."
+    "plate_interval_possible_overlap": "Die Kennzeichenzuordnungen überschneiden sich möglicherweise.",
+    "reversed_odometer_readings": "Der neue Kilometerstand ist niedriger als ein früherer.",
+    "ambiguous_odometer_order": "Die zeitliche Reihenfolge der Kilometerstände ist unsicher."
   },
   "technical": {
     "displacementCc": "Hubraum (cm³)",
@@ -478,5 +482,12 @@
     "expires": "Läuft ab am {{date}}",
     "noExpiry": "Kein Ablaufdatum",
     "revoke": "Widerrufen"
+  },
+  "vehicleOdometer": {
+    "title": "Fahrzeug-Kilometerstand",
+    "add": "Fahrzeugmesswert erfassen",
+    "measurement": "Fahrzeugmesswert",
+    "measuredAt": "Messzeitpunkt (optional, standardmäßig jetzt)",
+    "ambiguous": "Die zeitliche Reihenfolge der Messwerte ist unsicher. Der letzte Stand ist nicht bestimmbar."
   }
 }

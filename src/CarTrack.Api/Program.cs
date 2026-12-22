@@ -118,6 +118,7 @@ app.MapStatisticsEndpoints();
 app.MapCountryPreferenceEndpoints();
 app.MapDrivingEventEndpoints();
 app.MapOwnershipEndpoints();
+app.MapVehicleOdometerEndpoints();
 app.MapPlateEndpoints();
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {

@@ -27,6 +27,7 @@ internal static class HistoryRegistration
         services.AddScoped<VehicleTechnicalDetailsService>();
         services.AddScoped<DrivingEventService>();
         services.AddScoped<OwnershipService>();
+        services.AddScoped<VehicleOdometerService>();
         services.AddScoped<PlateService>();
         return services;
     }

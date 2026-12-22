@@ -11,6 +11,7 @@ import { VehicleProfileEditor } from "./VehicleProfileEditor";
 import { TechnicalProfileEditor, categoryName, convertedMetric, type TechnicalDetails } from "./TechnicalProfileEditor";
 import { DeleteRecordButton } from "../components/DeleteRecordButton";
 import { VehicleImageGallery } from "./VehicleImageGallery";
+import { VehicleOdometerSection } from "./VehicleOdometerSection";
 
 import { PlateHistorySection, OwnershipHistorySection, DrivingHistorySection } from "./VehicleHistorySections";
 
@@ -48,6 +49,7 @@ export function VehicleDetailsPage() {
       {details.isPending ? <Loading/> : details.isError ? <ErrorNotice error={details.error}/> : details.data ? <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">{Object.entries(details.data.profile).filter(([,value]) => value != null && (!Array.isArray(value) || value.length > 0)).map(([key,value]) => <div key={key}><dt className="text-xs opacity-75">{t(`technical.${key}`, { defaultValue: key })}</dt><dd className="font-medium">{Array.isArray(value) ? value.map(item => t(`stats.category.${categoryName(String(item))}`, { defaultValue: String(item) })).join(", ") : typeof value === "number" ? convertedMetric(key, value, language) : t(`stats.category.${categoryName(String(value))}`, { defaultValue: String(value) })}</dd></div>)}</dl> : <p className="text-sm opacity-75">{t("noData")}</p>}
     </section>
     <PlateHistorySection vehicleId={id}/>
+    <VehicleOdometerSection vehicleId={id}/>
     <OwnershipHistorySection vehicleId={id}/>
     <DrivingHistorySection vehicleId={id}/>
   </div>;

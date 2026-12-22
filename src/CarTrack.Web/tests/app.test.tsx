@@ -44,6 +44,7 @@ function mockSignedIn(language: "de" | "en", isAdmin = false, responses: Record<
       case "/api/v1/admin/catalog/runs?page=1&limit=25": return Response.json({ page: 1, limit: 25, total: 0, runs: [] });
       default:
         if (path.endsWith("/images")) return Response.json({ enabled: true, maxUploadBytes: 20_000_000, maxImages: 20, mainImageId: null, images: [] });
+        if (path.endsWith("/odometer")) return Response.json({ kilometers: null, ambiguous: false, readings: [] });
         throw new Error(`Unexpected request: ${path}`);
     }
   }, { preconnect: globalThis.fetch.preconnect }));
@@ -637,6 +638,7 @@ test("uploads private images as raw bytes and imports only the explicitly select
     if (path === "/auth/csrf") return Response.json({ requestToken: "fixture-csrf" });
     if (path === route) return Response.json(vehicle);
     if (path === route + "/technical-details") return new Response(null, { status: 404 });
+    if (path === route + "/odometer") return Response.json({ kilometers: null, ambiguous: false, readings: [] });
     if (path === route + "/plate-assignments") return Response.json([]);
     if (path.startsWith(route + "/driving-events")) return Response.json({ page: 1, limit: 25, total: 0, events: [] });
     if (path.startsWith(route + "/ownership-periods")) return Response.json({ page: 1, limit: 25, total: 0, periods: [] });
@@ -659,7 +661,9 @@ test("uploads private images as raw bytes and imports only the explicitly select
   expect(uploadRequest?.[1]?.body).toBe(file);
   expect(new Headers(uploadRequest?.[1]?.headers).get("Content-Type")).toBe("application/octet-stream");
   expect(new Headers(uploadRequest?.[1]?.headers).get("X-CSRF-TOKEN")).toBe("fixture-csrf");
-  fireEvent.click(screen.getByRole("button", { name: "Find model images" }));
+  const searchImages = screen.getByRole("button", { name: "Find model images" }) as HTMLButtonElement;
+  await waitFor(() => expect(searchImages.disabled).toBe(false));
+  fireEvent.click(searchImages);
   const dialog = await screen.findByRole("dialog", { name: "Find model images" });
   expect(await within(dialog).findByText("Fictional artist", { exact: false })).toBeDefined();
   expect(fetchMock.mock.calls.some(([url]) => url === images + "/wikimedia/import")).toBe(false);

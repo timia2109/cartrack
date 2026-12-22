@@ -1342,6 +1342,39 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarTrack.Domain.History.VehicleOdometerMeasurement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Kilometers")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTimeOffset>("MeasuredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PhysicalVehicleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordedByUserId");
+
+                    b.HasIndex("PhysicalVehicleId", "RecordedByUserId", "RequestId")
+                        .IsUnique();
+
+                    b.ToTable("VehicleOdometerMeasurements", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_VehicleOdometerMeasurements_Kilometers", "\"Kilometers\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("CarTrack.Domain.Images.PublicVehicleImageContent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2374,6 +2407,21 @@ namespace CarTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TransitionFromPeriodId", "UserId", "VehicleId")
                         .HasPrincipalKey("Id", "UserId", "VehicleId")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("CarTrack.Domain.History.VehicleOdometerMeasurement", b =>
+                {
+                    b.HasOne("CarTrack.Domain.Vehicles.PhysicalVehicle", null)
+                        .WithMany()
+                        .HasForeignKey("PhysicalVehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CarTrack.Domain.Users.CarTrackUser", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CarTrack.Domain.Images.VehicleImage", b =>

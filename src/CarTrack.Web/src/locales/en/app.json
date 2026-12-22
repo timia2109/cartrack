@@ -368,14 +368,18 @@
     "purge_preview_required": "Load the current deletion preview before deleting.",
     "invalid_purge_preview": "The deletion preview is invalid. Reload it.",
     "deletion_preview_required": "Load the current deletion preview before deleting.",
-    "invalid_deletion_preview": "The deletion preview is invalid. Reload it."
+    "invalid_deletion_preview": "The deletion preview is invalid. Reload it.",
+    "invalid_odometer_measurement": "Enter a valid non-negative odometer measurement.",
+    "odometer_request_conflict": "This measurement ID has already been used with different values."
   },
   "warnings": {
     "registration_before_build_year": "First registration predates the build year.",
     "reversed_odometer": "The ending odometer is below the starting reading.",
     "overlapping_driving_events": "The drive overlaps another drive.",
     "ownership_possible_overlap": "The ownership periods may overlap.",
-    "plate_interval_possible_overlap": "The plate assignments may overlap."
+    "plate_interval_possible_overlap": "The plate assignments may overlap.",
+    "reversed_odometer_readings": "The new odometer reading is lower than a previous reading.",
+    "ambiguous_odometer_order": "The chronological order of odometer readings is uncertain."
   },
   "technical": {
     "displacementCc": "Displacement (cc)",
@@ -478,5 +482,12 @@
     "expires": "Expires {{date}}",
     "noExpiry": "No expiry",
     "revoke": "Revoke"
+  },
+  "vehicleOdometer": {
+    "title": "Vehicle odometer",
+    "add": "Record vehicle reading",
+    "measurement": "Vehicle reading",
+    "measuredAt": "Measurement time (optional, defaults to now)",
+    "ambiguous": "The chronological order of readings is uncertain. The latest value cannot be determined."
   }
 }

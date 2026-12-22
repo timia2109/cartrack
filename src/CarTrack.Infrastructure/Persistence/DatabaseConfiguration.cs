@@ -53,6 +53,7 @@ public static class DatabaseConfiguration
         services.AddScoped<IHistoryOverviewStore, PostgresHistoryOverviewStore>();
         services.AddScoped<IDrivingEventStore, PostgresDrivingEventStore>();
         services.AddScoped<IOwnershipStore, PostgresOwnershipStore>();
+        services.AddScoped<IVehicleOdometerStore, PostgresVehicleOdometerStore>();
         services.AddScoped<IPlateStore, PostgresPlateStore>();
         return services;
     }
