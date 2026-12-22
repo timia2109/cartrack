@@ -7,6 +7,9 @@ using System.Text.Json;
 using Xunit;
 using CarTrack.Application.Images;
 using CarTrack.Domain.Images;
+using CarTrack.Domain.Vehicles;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using CarTrack.Domain.Catalog;
 using Microsoft.AspNetCore.Mvc.Testing;
 using CarTrack.Infrastructure.Persistence;
@@ -23,8 +26,12 @@ public sealed partial class KeycloakAuthenticationTests
         var sourceConnection = await postgres.CreateDatabaseAsync(CancellationToken);
         var targetConnection = await postgres.CreateDatabaseAsync(CancellationToken);
         await using var sourceHost = CreateHost(sourceConnection, new TestClock());
+        var interruption = new ImportWriteInterruption();
         await using var targetHost = CreateHost(targetConnection, new TestClock()).WithWebHostBuilder(builder => builder.ConfigureServices(services =>
-            services.AddSingleton<IVehicleImageProcessor, PortableFixtureImageProcessor>()));
+        {
+            services.AddSingleton<IVehicleImageProcessor, PortableFixtureImageProcessor>();
+            services.AddDbContext<CarTrackDbContext>(options => options.AddInterceptors(interruption));
+        }));
         using var source = CreateBrowserClient(sourceHost);
         using var target = CreateBrowserClient(targetHost);
         using var foreign = CreateBrowserClient(sourceHost);
@@ -98,12 +105,12 @@ public sealed partial class KeycloakAuthenticationTests
         await InspectManifest(await Export("?includeVin=true"), true, false);
         await InspectManifest(await Export("?includePlates=true"), false, true);
         var exported = await Export("?includeVin=true&includePlates=true");
-        async Task<HttpResponseMessage> Import(byte[] data)
+        async Task<HttpResponseMessage> Import(byte[] data, CancellationToken? requestToken = null)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/vehicles/profile-import") { Content = new ByteArrayContent(data) };
             request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
             request.Headers.Add("X-CSRF-TOKEN", targetCsrf);
-            return await target.SendAsync(request, CancellationToken);
+            return await target.SendAsync(request, requestToken ?? CancellationToken);
         }
         await InspectManifest(exported, true, true);
         using (var fallback = await Import(omitted))
@@ -116,6 +123,29 @@ public sealed partial class KeycloakAuthenticationTests
         }
         var targetModelId = await SeedCatalog(targetHost);
         Assert.NotEqual(sourceModelId, targetModelId);
+        async Task<int[]> CountsAsync()
+        {
+            await using var scope = targetHost.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<CarTrackDbContext>();
+            return [await db.Vehicles.CountAsync(CancellationToken), await db.PhysicalVehicles.CountAsync(CancellationToken),
+                await db.VehicleTechnicalDetails.CountAsync(CancellationToken), await db.PlateAssignments.CountAsync(CancellationToken),
+                await db.VehicleImages.CountAsync(CancellationToken), await db.PublicVehicleImageContents.CountAsync(CancellationToken)];
+        }
+        var beforeCancellation = await CountsAsync();
+        using (var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken))
+        {
+            interruption.Arm();
+            var pendingImport = Import(exported, cancellation.Token);
+            try
+            {
+                // The interceptor runs after an actual PostgreSQL write and only inside the import transaction.
+                await interruption.Entered.Task.WaitAsync(TimeSpan.FromSeconds(15), CancellationToken);
+            }
+            finally { await cancellation.CancelAsync(); }
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pendingImport);
+            await interruption.Interrupted.Task.WaitAsync(TimeSpan.FromSeconds(15), CancellationToken);
+        }
+        Assert.Equal(beforeCancellation, await CountsAsync());
         var attempts = await Task.WhenAll(Import(exported), Import(exported));
         using var imported = Assert.Single(attempts, response => response.StatusCode == HttpStatusCode.Created);
         using var rejectedConcurrentImport = Assert.Single(attempts, response => response.StatusCode == HttpStatusCode.Conflict);
@@ -171,6 +201,28 @@ public sealed partial class KeycloakAuthenticationTests
         using (var oversized = await Import(InvalidArchive("profile.json", 100_000_001))) Assert.Equal(HttpStatusCode.RequestEntityTooLarge, oversized.StatusCode);
         var vehicles = await target.GetFromJsonAsync<JsonElement>("/api/v1/vehicles", CancellationToken);
         Assert.Equal(2, vehicles.GetProperty("total").GetInt64());
+    }
+
+    private sealed class ImportWriteInterruption : SaveChangesInterceptor
+    {
+        private int armed;
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Interrupted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public void Arm() => Interlocked.Exchange(ref armed, 1);
+
+        public override async ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result,
+            CancellationToken cancellationToken = default)
+        {
+            var db = eventData.Context;
+            if (db?.Database.CurrentTransaction is not null && db.ChangeTracker.Entries<VehicleTechnicalDetails>().Any() &&
+                Interlocked.Exchange(ref armed, 0) == 1)
+            {
+                Entered.SetResult();
+                try { await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken); }
+                finally { Interrupted.SetResult(); }
+            }
+            return result;
+        }
     }
 
     // The host-level API test uses a fictional WebP fixture, exercising format checks, both

@@ -1151,3 +1151,8 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - Ein zusätzlicher PostgreSQL-Fall überträgt eine Fahrt an einen bereits aktiven Mitbesitzer desselben Fahrzeugs einschließlich FIN-Kollision mit dessen lebendem Profil. Wiederholte Annahme liefert dieselbe Fahrtprojektion. Die Chronik zeigt beide Fahrer; Fahrtenzahl und persönliche Fahrstrecke verbleiben beim jeweiligen Fahrer.
 - Release-Build (0 Warnungen/Fehler), 2/2 gezielte ZIP-/OpenAPI-/Keycloak-Tests (20,2 s), 1/1 erweiterter PostgreSQL-Transferfall und nativer AMD64-Bilddecoder-Containerfall bestanden. Die abschließende Gesamtprüfung steht in Etappe 18.
 - Commit: `fix: validate portable archive checksums and transfer coverage`
+
+## 21.12.2026 — Etappe 16: Abbruch während der Importtransaktion
+- Der reale ZIP-/Keycloak-/PostgreSQL-Test bricht die HTTP-Anfrage kontrolliert ab, nachdem ein SaveChanges-Interceptor eine tatsächliche Datenbankschreiboperation innerhalb der Importtransaktion beobachtet hat. Die Zahl der Fahrzeuge, physischer Identitäten, technischen Datensätze, Kennzeichenzuordnungen und Bilddaten bleibt exakt unverändert. Zwei unmittelbar folgende konkurrierende vollständige Importe erzeugen genau ein neues Fahrzeug; damit ist auch der Wiederanlauf nach dem Abbruch geprüft.
+- Release-Build (0 Warnungen/Fehler), erweiterter API-Test 1/1 erfolgreich (22,334 s).
+- Commit: `fix: verify rollback after interrupted profile import`
