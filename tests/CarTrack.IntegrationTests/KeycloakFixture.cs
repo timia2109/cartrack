@@ -221,6 +221,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
             CreateUser("deactivatable", ["user"]),
             CreateUser("logout-user", ["user"]),
             CreateUser("parallel-user", ["user"]),
+            CreateUser("sharing-pending", ["user"]),
             CreateUser("alternate-roles", ["driver", "operator"]),
             CreateUser("no-audience", [], noAudienceRoles: ["user"]),
         },

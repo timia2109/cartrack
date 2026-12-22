@@ -207,7 +207,8 @@ The MVP was accepted after a local verification run of 347 .NET tests, including
 The original design and implementation records are written in German.
 
 - [Product specification](docs/PRODUCT.md) — features, business rules, and acceptance criteria.
-- [Planned post-MVP requirements](docs/POST-MVP.md) — dashboard license plates, personal API keys, OpenAPI and Scalar, vehicle profile exchange, sharing, technical catalog enrichment, branding, and iPhone home-screen installation.
+- [Post-1.0 requirements and acceptance criteria](docs/POST-MVP.md) — dashboard license plates, personal API keys, OpenAPI and Scalar, vehicle profile exchange, sharing, technical catalog enrichment, branding, and iPhone home-screen installation. The [progress log](docs/PROGRESS.md) records the verified implementation and remaining acceptance checks.
+- [Vehicle profile exchange format](docs/PROFILE-EXCHANGE.md) — versioned ZIP structure, optional sensitive fields, and import limits.
 - [Architecture](docs/ARCHITECTURE.md) and [data model](docs/DATA-MODEL.md) — application structure and persistence.
 - [Catalog synchronization](docs/CATALOG-SYNC.md) — vehicle data, imports, and source handling.
 - [Deployment and operations](docs/DELIVERY.md) — configuration, Keycloak, installation, upgrades, and backups.
