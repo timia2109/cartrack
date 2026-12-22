@@ -120,5 +120,9 @@ ORDER BY [Mk], [Cn], [T], [Va], [Ve], [ec], [ep], [Ft]
 | Help.html | HTTP 503 | 3,85 s |
 | SQL, p=1, nrOfHits=5 | HTTP 503 | 0,18 s |
 | SQL, p=2, nrOfHits=5 | HTTP 503 | 3,62 s |
+| SQL, p=1, Wiederholung im weiteren Umsetzungsverlauf | HTTP 503 | 0,23 s |
+| Help.html, erneute Abnahmeprüfung | HTTP 503 | 0,20 s |
+| SQL, p=1, erneute Abnahmeprüfung | HTTP 503 | 0,11 s |
+| SQL, p=2, erneute Abnahmeprüfung | HTTP 503 | 0,12 s |
 
 Die Live-Antworten waren HTML-Fehlerseiten der EEA mit Hinweis auf eine temporäre Dienstunterbrechung. Der Abruf erfolgte öffentlich, mit jeweils 25 Sekunden Timeout und ohne private Daten. Es konnten weder das Spaltenschema noch die paginierte JSON-Antwort, Ergebnismenge und Laufzeit einer erfolgreichen deduplizierten Abfrage bestätigt werden. Entscheidungsstand zur späteren Betreiberabnahme: EEA als bevorzugte Option beibehalten, Etappe 17 bis zur erfolgreichen Prüfung der Quelle beziehungsweise Entscheidung über eine alternative Quelle zurückstellen. Die Prüfung umfasst vor produktiver Einbindung weiterhin die verifizierten Feldsemantiken und Einheiten, Ressourcenbegrenzung und deterministische vollständige Übertragung einer deduplizierten Variante.

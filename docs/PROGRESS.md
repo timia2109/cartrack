@@ -1136,3 +1136,7 @@ Code-Stand `d7d7c1f9f7752f5792d48f0e2e102b8f6085c9db` (Entwicklungsversion 0.1.0
 - Benutzerverzeichnis, eingehende und ausgehende Einladungen, Fahrerzuordnung, Besitzliste, Besitzende, historischer Profilstand, gemeinsamer Bildpapierkorb und portabler ZIP-Austausch in der deutsch- und englischsprachigen SPA integriert.
 - Bun-Typecheck, 42/42 Tests mit 272 Assertions und Produktionsbuild bestanden. 7/7 echte Chromium-Fälle mit PostgreSQL und Keycloak (42,296 s, keine Überspringung) einschließlich Eigentümerwechsel, gemeinsamer Messwerte, eingefrorenem Besitzstand, Fahrteinladung und ZIP-Download/-Import. Der Mobilablauf wurde in deutscher Sprache geprüft und ein Screenshot visuell kontrolliert.
 - Commit: `feat: add sharing and profile exchange interface`
+
+## 21.12.2026 — Etappe 17: Wiederholte EEA-Quellenprüfung
+- Die öffentliche Discodata-Hilfeseite sowie beide begrenzten Abfragen wurden wiederholt. Alle Antworten blieben HTTP 503; die einzelnen Laufzeiten sind in [CATALOG-SYNC.md](CATALOG-SYNC.md) festgehalten. Der verifizierte Datenzugang für den Import fehlt weiterhin. Etappe 17 bleibt bis zur erfolgreichen Quellenprüfung beziehungsweise Anbieterentscheidung offen.
+- Commit: `chore: record repeated EEA source outage`
