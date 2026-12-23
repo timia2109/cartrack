@@ -1189,3 +1189,21 @@ Die produzierbaren Artefakte dieser Prüfung wurden aus dem Code-Commit `2058105
 - Deutsche und englische Benutzeroberfläche verlangt bei Rückdatierung eine aktive Auswahl. Die heutige oder geplante Abgabe bleibt unverändert. Kein neuer Datenbank-Migrationsschritt erforderlich.
 - Release-Build (0 Warnungen/Fehler), 4/4 gezielte PostgreSQL-Sharing-Fälle (einschließlich bestätigtem und unbekanntem Profil, getrennter Datenlage, fremder Bild-ID und allgemeiner Historienroute), 1/1 API-/Keycloak-/Bearer-Fall mit fehlender Bestätigung und erfolgreicher Rückdatierung, Bun-Typecheck, 4/4 gezielte Sharing-Komponentenfälle und Produktionsbuild bestanden. Der vollständige Wiederholungslauf der Etappe 18 folgt für den aktualisierten Code-Commit.
 - Commit: `fix: preserve confirmed retroactive ownership snapshots`
+
+## 23.12.2026 — Etappe 18: Vollständige erneute Abnahme nach rückwirkender Besitzabgabe
+
+Geprüfter Produktionscode `1dc3d1d75581ee03ecba43510e00ab855c2027dd`. Nach dem Neustart der lokalen Umgebung wurden das SDK 10.0.405, die gepinnte Chromium-Revision und die beiden MeterApp-Referenzarchive v2.154.0 und v2.155.0 erneut bereitgestellt. Beide Referenzarchive einschließlich Datapackage bestanden die SHA-256-Prüfung. Das ARM64- und AMD64-Produktionsimage wurde jeweils aus einem Git-Archiv dieses Commits erneut gebaut.
+
+| Prüfbereich | Ergebnis |
+|---|---|
+| Build und Frontend | Locked Restore aller 11 Projekte, Release-Build mit 0 Warnungen/Fehlern, Bun-Typecheck, 43/43 Bun-Tests mit 278 Assertions und Produktionsbuild erfolgreich. |
+| .NET-Unit- und Integrationstests | 97/97 Unit-Tests (0,113 s), 216/216 PostgreSQL-Integrationstests (80,619 s), einschließlich der zwei neuen Rückdatierungsfälle mit bestätigtem beziehungsweise unbekanntem historischen Profil. Echte Referenzimporte, Migration, Sperren, Konflikte, Messwerte, gemeinsame Ressourcen und Papierkorb geprüft. |
+| API und Authentifizierung | 45/45 reale API-/Keycloak-Tests (74,158 s) einschließlich Sechs-Konten-Berechtigungsmatrix, HTTP-Rückdatierungsanfrage, fehlender Bestätigung, eingefrorenem Fahrzeugstand, ARM64-Containerwechsel, nativem Bilddecoder, Profiltransfer und Backup/Restore mit Schlüssel- und Sitzungsinvalidierung. |
+| Chromium | 8/8 Browserfälle (39,980 s), einschließlich Desktop-/Mobilansicht, Anmeldung, Kontentrennung, Freigaben, historischer Ansicht und ZIP-Austausch. |
+| Betriebsimages | Beide Images Linux/ARM64 und Linux/AMD64 mit UID 1654 und korrekter Commit-ID geprüft. Je 205 native Paketzeilen entsprechen exakt den bereits abgenommenen Vorgängerimages. Zusätzlich 2/2 AMD64-Containerwechsel- und native Decoder-/ZIP-Tests (58,086 s). |
+| Compose und Ausfall | Alle drei Compose-Varianten isoliert gestartet. Liveness, Readiness, SPA, Lizenzmanifest, OpenAPI, Scalar, Web-App-Manifest und sämtliche geprüften Icons lieferten HTTP 200; anonyme persönliche API HTTP 401. Getrennte Test-/Produktionsvolumes. Kontrollierter PostgreSQL-Stopp ergab Liveness 200 und Readiness 503; Wiederanlauf erneut Readiness 200. |
+| Release-Planung | 8/8 Simulationstests erfolgreich. Workflow-Dateien seit vorheriger Abnahme unverändert. |
+
+**Gesamtergebnis:** 366/366 .NET-Tests erfolgreich, 0 Fehler und 0 übersprungen; 43/43 Bun-Tests, 8/8 Release-Planungstests und 2/2 zusätzliche AMD64-Runtime-Tests erfolgreich. Die rückwirkende Besitzabgabe ist damit implementiert und geprüft. Als offene externe Abnahmepunkte verbleiben Etappe 17 (EEA-Datenzugang nicht verifizierbar) und die reale iPhone-Installation aus Etappe 9. Die Veröffentlichung eines neuen Releases benötigt die gesonderte Betreiberfreigabe.
+
+- Commit: `chore: verify retroactive ownership acceptance`
