@@ -1213,3 +1213,10 @@ Geprüfter Produktionscode `1dc3d1d75581ee03ecba43510e00ab855c2027dd`. Nach dem 
 - Der Betreiber hat die Veröffentlichung von `v1.1.0` freigegeben. Seit dem geprüften Produktionsstand `1dc3d1d` wurden ausschließlich Dokumentationsänderungen für die Abnahme und Versionierung vorgenommen. Die README nennt das versionierte Image für das Upgrade. Der Git-Tag liefert die Produktionsversion.
 - 8/8 lokale Tests der Release-Planung bestanden. Die Veröffentlichung und die Prüfung der Images folgen nach der GitHub-CI. Die EEA-Anbindung bleibt wegen der ausgefallenen Quelldienste zurückgestellt. Die Installation auf einem echten iPhone steht noch aus.
 - Commit: `chore: prepare CarTrack 1.1.0 for release`
+
+## 26.12.2026 — Zeitabhängige CI-Prüfungen bei der Freigabe
+
+- Die ersten beiden CI-Läufe für `v1.1.0` und der erste Lauf für `main` meldeten zwei statt drei Fahrzeuge nach dem Upgrade. Beide Testhosts bereinigen beim Start den Papierkorb. Das Testfahrzeug mit Löschdatum 02.01.2025 lag außerhalb der 30-Tage-Frist und konnte vor der Abfrage entfernt werden. Die Migration übernimmt alle Fahrzeug-IDs. Der Test verwendet jetzt einen aktuellen UTC-Zeitpunkt und prüft weiterhin alle drei Fahrzeuge einschließlich der gelöschten Gruppe.
+- Im ersten Tag-Lauf zerstörte der ausgelöste Seitenwechsel den Chromium-Ausführungskontext von `history.go()`. Der Kontowechseltest öffnet den zuvor verifizierten Verlaufseintrag jetzt direkt über die Chromium-Sitzung und prüft weiter den gesperrten Zugriff und die Abwesenheit des fremden Fahrzeugs.
+- Isolierte Prüfung der beiden Teständerungen auf Basis von `968d5a1`: Locked Restore, Release-Build (0 Warnungen, 0 Fehler), 1/1 PostgreSQL-Migrationsfall und 2/2 Chromium-Fälle mit Keycloak und PostgreSQL bestanden. Anwendung, Schema und Tag bleiben auf ihrem bisherigen Stand.
+- Commit: `fix: stabilize migration retention and browser history checks`

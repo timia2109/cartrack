@@ -26,7 +26,8 @@ public sealed class PhysicalVehicleMigrationTests(PostgresFixture postgres) : IC
         var archivedDrive = Guid.CreateVersion7();
         var version = Guid.CreateVersion7();
         var deletion = Guid.CreateVersion7();
-        var now = new DateTimeOffset(2025, 1, 2, 0, 0, 0, TimeSpan.Zero);
+        // Both hosts run recycle bin cleanup on startup. Keep the archived rows within retention.
+        var now = DateTimeOffset.UtcNow;
         await using (var original = new CarTrackDbContext(options))
         {
             await original.GetService<IMigrator>().MigrateAsync("20261218223945_AddVehicleImages", cancellationToken);

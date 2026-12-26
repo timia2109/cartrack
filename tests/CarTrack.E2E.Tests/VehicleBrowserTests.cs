@@ -320,7 +320,11 @@ public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<
             await page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Link, new() { Name = "Record a drive", Exact = true }).ClickAsync();
             await Expect(page.GetByText("Example Chromium fixture", new() { Exact = true })).ToBeVisibleAsync();
             Assert.True(await page.EvaluateAsync<bool>("() => !!history.state.usr.existingVehicleId && !history.state.usr.existingVehicle"));
-            var captureHistoryLength = await page.EvaluateAsync<int>("() => history.length");
+            // Navigate by Chromium history entry so the document being replaced need not return from history.go().
+            var session = await page.Context.NewCDPSessionAsync(page);
+            var history = (await session.SendAsync("Page.getNavigationHistory"))!.Value;
+            var capture = history.GetProperty("entries")[history.GetProperty("currentIndex").GetInt32()];
+            Assert.Equal(fixture.Origin + "/capture", capture.GetProperty("url").GetString());
             await page.GetByRole(AriaRole.Button, new() { Name = "Sign out", Exact = true }).ClickAsync();
             var confirmLogout = page.Locator("[name=confirmLogout]");
             var signIn = page.GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true });
@@ -330,10 +334,9 @@ public sealed class VehicleBrowserTests(BrowserFixture fixture) : IClassFixture<
             await LoginAsync(page, "administrator");
             await page.GotoAsync(fixture.Origin + "/vehicles");
             await Expect(page.GetByText("You have not recorded any vehicles yet.")).ToBeVisibleAsync();
-            var distance = captureHistoryLength - await page.EvaluateAsync<int>("() => history.length");
-            Assert.True(distance < 0);
-            await page.EvaluateAsync("distance => history.go(distance)", distance);
+            await session.SendAsync("Page.navigateToHistoryEntry", new() { ["entryId"] = capture.GetProperty("id").GetInt32() });
             await page.WaitForURLAsync(fixture.Origin + "/capture");
+            await session.DetachAsync();
             await Expect(page.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
             await Expect(page.GetByText("Example Chromium fixture", new() { Exact = true })).ToHaveCountAsync(0);
         }
