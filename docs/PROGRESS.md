@@ -1207,3 +1207,9 @@ Geprüfter Produktionscode `1dc3d1d75581ee03ecba43510e00ab855c2027dd`. Nach dem 
 **Gesamtergebnis:** 366/366 .NET-Tests erfolgreich, 0 Fehler und 0 übersprungen; 43/43 Bun-Tests, 8/8 Release-Planungstests und 2/2 zusätzliche AMD64-Runtime-Tests erfolgreich. Die rückwirkende Besitzabgabe ist damit implementiert und geprüft. Als offene externe Abnahmepunkte verbleiben Etappe 17 (EEA-Datenzugang nicht verifizierbar) und die reale iPhone-Installation aus Etappe 9. Die Veröffentlichung eines neuen Releases benötigt die gesonderte Betreiberfreigabe.
 
 - Commit: `chore: verify retroactive ownership acceptance`
+
+## 26.12.2026 — Freigabe von Version 1.1.0
+
+- Der Betreiber hat die Veröffentlichung von `v1.1.0` freigegeben. Seit dem geprüften Produktionsstand `1dc3d1d` wurden ausschließlich Dokumentationsänderungen für die Abnahme und Versionierung vorgenommen. Die README nennt das versionierte Image für das Upgrade. Der Git-Tag liefert die Produktionsversion.
+- 8/8 lokale Tests der Release-Planung bestanden. Die Veröffentlichung und die Prüfung der Images folgen nach der GitHub-CI. Die EEA-Anbindung bleibt wegen der ausgefallenen Quelldienste zurückgestellt. Die Installation auf einem echten iPhone steht noch aus.
+- Commit: `chore: prepare CarTrack 1.1.0 for release`

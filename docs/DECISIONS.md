@@ -160,3 +160,4 @@ Die auf Grundlage der Delegation getroffenen Entscheidungen einschließlich Bild
 - Für die optionale Wikimedia-Suche den öffentlichen Betreiberkontakt der eigenen Installation bereitstellen.
 - Lizenzhinweise und tatsächliche native Quellpaketverfügbarkeit je Veröffentlichungsimage prüfen. Technische Dokumentation und README für das öffentliche Repository in vereinbarter Sprache bereitstellen.
 - Die Freigabe für das öffentliche Repository und die erste Image-Veröffentlichung wurde am 20.12.2026 erteilt.
+- 26.12.2026 – Der Betreiber hat die Veröffentlichung von `v1.1.0` über den bestehenden Tag- und CI-Prozess beauftragt. Die kompatiblen Erweiterungen für gemeinsame Fahrzeuge, Profiltransfer und persönliche API-Schlüssel begründen die Minor-Version. Die EEA-Integration bleibt zurückgestellt, die Installation auf einem echten iPhone ist noch zu prüfen.

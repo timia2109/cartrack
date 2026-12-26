@@ -107,7 +107,7 @@ Open the HTTPS address of your CarTrack installation in Safari. From the Share m
 
 For production, copy [`.env.example`](.env.example) to `.env`. Set the public HTTPS origin, production Keycloak client, database settings, and trusted reverse proxy IP or network as described in the configuration template.
 
-Select a versioned CarTrack image through `CARTRACK_IMAGE`, for example `ghcr.io/timia2109/cartrack:1.0.0`. The release workflow publishes images to `ghcr.io/timia2109/cartrack` after successful CI. A push to `main` can publish the `edge` development image, while explicit `vX.Y.Z` Git tags produce versioned releases. You can also build from the source checkout and set `CARTRACK_IMAGE=cartrack:local`:
+Select a versioned CarTrack image through `CARTRACK_IMAGE`, for example `ghcr.io/timia2109/cartrack:1.1.0`. The release workflow publishes images to `ghcr.io/timia2109/cartrack` after successful CI. A push to `main` can publish the `edge` development image, while explicit `vX.Y.Z` Git tags produce versioned releases. You can also build from the source checkout and set `CARTRACK_IMAGE=cartrack:local`:
 
 ```sh
 docker build -t cartrack:local .
